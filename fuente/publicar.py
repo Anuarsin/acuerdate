@@ -38,6 +38,8 @@ print(f'pantalla versión {web}, apk {v["apk"]}, {len(archivos)} archivos')
 
 g = lambda *a: subprocess.run(['git', *a], cwd=APP, capture_output=True, text=True)
 g('add', '-A')
-c = g('commit', '-m', f'Versión {web}: {nota}' if nota else f'Versión {web}')
+c = g('commit', '-m', (f'Versión {web}: {nota}' if nota else f'Versión {web}') + '
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>')
 p = g('push', '-q', 'origin', 'HEAD:main')
 print(c.stdout.strip()[:200], p.stderr.strip()[-300:] or 'subido a GitHub: la app lo baja la próxima vez que se abra con internet')

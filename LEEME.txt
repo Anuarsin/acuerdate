@@ -41,3 +41,10 @@ VERSIÓN 2: PANTALLA COMPLETA, GYM, MENTE Y LOGROS
 
 ACTUALIZAR LA APP (para Claude)
 python fuente/apk.py 2   (número mayor cada vez). No borrar fuente/acuerdate.keystore.
+
+== Actualizaciones y cuentas (v5, dic 2026) ==
+- Código en https://github.com/Anuarsin/acuerdate (público; la llave de firma y fuente/clave.txt NO se suben).
+- Cambios de pantalla (www/): python fuente/publicar.py "nota"  → la app se actualiza sola al abrirse.
+- Cambios de Android: python fuente/apk.py N (N mayor) y luego publicar.py → la app ofrece "Instalar" con un toque.
+- Cuentas: servidor en servidor/ (Vercel, proyecto acuerdate-cuentas, base Neon propia acuerdate-db, separada de Kitty Velvet).
+  Desplegar: cd servidor && vercel deploy --prod --yes
