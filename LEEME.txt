@@ -1,0 +1,43 @@
+ACUÉRDATE: app para no olvidar las cosas
+========================================
+
+INSTALAR
+1. Pasa Acuerdate.apk al celular (WhatsApp a ti mismo, Drive o cable) y ábrelo.
+   Si pregunta, permite "instalar apps de este origen".
+2. Abre la app y acepta los avisos (notificaciones).
+3. Entra a Ajustes (la ruedita) y deja todo en verde:
+   - Avisos: activados
+   - Alarmas a la hora exacta: permitidas
+   - Batería sin restricciones: toca "Arreglar" y elige "Permitir"
+4. Toca "Probar cómo se ve un aviso".
+5. Pon el widget: mantén presionado el fondo de pantalla > Widgets > Acuérdate.
+
+SI TU CELULAR ES XIAOMI / REDMI / POCO
+Ajustes del celular > Apps > Acuérdate > Inicio automático: ACTIVADO
+y Ahorro de batería: "Sin restricciones". Si no, los avisos pueden no llegar.
+(Samsung: Ajustes > Batería > Límites de uso en segundo plano: que Acuérdate no esté en "apps en suspensión".)
+
+CÓMO USARLA
+- Escribe abajo lo que no quieres olvidar. Puedes escribir la hora en la misma frase:
+  "pagar la luz mañana a las 5", "llamar a mamá esta noche", "cita el jueves a las 10am",
+  "tomar la pastilla todos los días a las 8 am", "en 20 minutos sacar la ropa".
+- El micrófono sirve para dictarlo.
+- Cuando llega la hora te avisa. Si no tocas "Hecho", te vuelve a avisar
+  (Suave: cada hora, Normal: cada 20 min, Fuerte: cada 5 min).
+  Si lo ignoras 3 veces, el aviso sube de tono.
+- "Importante": suena y vibra más fuerte y te insiste cada 5 minutos.
+- En la barra de notificaciones queda una notificación fija y silenciosa con lo que te falta.
+- 8:00 a.m.: plan del día. 9:00 p.m.: repaso de la noche (se cambian en Ajustes).
+- De 10:30 p.m. a 7:00 a.m. no insiste (solo el primer aviso de lo importante).
+
+VERSIÓN 2: PANTALLA COMPLETA, GYM, MENTE Y LOGROS
+- Instálala ENCIMA de la anterior (no desinstales: se borrarían tus datos).
+- Ajustes > "Recordatorio en pantalla completa": permite "Encima de otras apps" y "Con el celular bloqueado".
+  Toca "Probar la pantalla de recordatorio". Xiaomi: Ajustes > Apps > Acuérdate > Otros permisos >
+  "Mostrar ventanas emergentes en segundo plano" y "Pantalla de bloqueo": ACTIVADOS.
+- Gym: llena "Mis datos" y activa los pasos (permiso "Actividad física").
+- Fotos de ejercicios: free-exercise-db (dominio público). Para regenerarlas: python fuente/gym/armar.py CARPETA
+  (nombres en fuente/gym/nombres_es.txt, técnica en fuente/gym/tecnica_es.txt).
+
+ACTUALIZAR LA APP (para Claude)
+python fuente/apk.py 2   (número mayor cada vez). No borrar fuente/acuerdate.keystore.

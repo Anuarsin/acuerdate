@@ -1,0 +1,10 @@
+# la llave de firma NUNCA va al repositorio (guárdala en un lugar seguro)
+*.keystore
+*.idsig
+fuente/_obra/
+/Acuerdate.apk
+__pycache__/
+www/web-version.txt
+
+
+fuente/clave.txt

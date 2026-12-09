@@ -1,0 +1,308 @@
+package com.acuerdate.app;
+
+import android.Manifest;
+import android.app.Activity;
+import android.app.AlarmManager;
+import android.app.NotificationManager;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.PowerManager;
+import android.provider.Settings;
+import android.speech.RecognizerIntent;
+import android.view.View;
+import android.view.Window;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebChromeClient;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import java.util.ArrayList;
+
+public class MainActivity extends Activity implements SensorEventListener {
+    private WebView web;
+    private String pendienteAbrir;
+    private boolean listo;
+    private static final int DICTAR = 7;
+
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        Motor.canales(this);
+        Window w = getWindow();
+        w.setStatusBarColor(0xFFF1E7D8);
+        w.setNavigationBarColor(0xFFFFFFFF);
+        w.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | (Build.VERSION.SDK_INT >= 26 ? View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR : 0));
+        web = new WebView(this);
+        web.setBackgroundColor(0xFFF3F2F0);
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setAllowFileAccess(true);
+        s.setTextZoom(100);
+        web.addJavascriptInterface(new Puente(), "Nativo");
+        web.setWebChromeClient(new WebChromeClient());
+        web.setWebViewClient(new WebViewClient() {
+            @Override public void onPageFinished(WebView v, String u) { listo = true; entregarAbrir(); }
+            @Override public android.webkit.WebResourceResponse shouldInterceptRequest(WebView v, android.webkit.WebResourceRequest r) { return Nube.servir(MainActivity.this, r); }
+            @Override public boolean shouldOverrideUrlLoading(WebView v, android.webkit.WebResourceRequest r) {
+                if (Nube.HOST.equals(r.getUrl().getHost())) return false;
+                try { startActivity(new Intent(Intent.ACTION_VIEW, r.getUrl())); } catch (Exception ignored) { }
+                return true;
+            }
+        });
+        setContentView(web);
+        pendienteAbrir = getIntent().getStringExtra("abrir");
+        web.loadUrl(Nube.ORIGEN + "index.html");
+        Motor.reprogramar(this);
+    }
+
+    @Override protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        pendienteAbrir = i.getStringExtra("abrir");
+        entregarAbrir();
+    }
+
+    private void entregarAbrir() {
+        if (!listo) return;
+        String a = pendienteAbrir; pendienteAbrir = null;
+        web.evaluateJavascript("window.alVolver && alVolver(" + JSONObject.quote(a == null ? "" : a) + ")", null);
+    }
+
+    @Override protected void onResume() {
+        super.onResume(); entregarAbrir();
+        // pasos en vivo mientras la app está abierta
+        if (Pasos.hayPermiso(this) && Pasos.haySensor(this)) {
+            SensorManager sm = getSystemService(SensorManager.class);
+            sm.registerListener(this, sm.getDefaultSensor(Sensor.TYPE_STEP_COUNTER), SensorManager.SENSOR_DELAY_NORMAL);
+        }
+    }
+    @Override protected void onPause() {
+        try { getSystemService(SensorManager.class).unregisterListener(this); } catch (Exception ignored) { }
+        super.onPause();
+    }
+    @Override public void onSensorChanged(SensorEvent e) { Pasos.registrar(this, e.values[0]); }
+    @Override public void onAccuracyChanged(Sensor s, int a) { }
+    @Override public void onRequestPermissionsResult(int req, String[] p, int[] r) {
+        super.onRequestPermissionsResult(req, p, r);
+        if (req == 5) { onPause(); onResume(); Motor.reprogramar(this); web.evaluateJavascript("window.alVolver && alVolver('')", null); }
+    }
+
+    @Override public void onBackPressed() {
+        web.evaluateJavascript("window.atras ? atras() : false", new android.webkit.ValueCallback<String>() {
+            public void onReceiveValue(String v) { if (!"true".equals(v)) MainActivity.super.onBackPressed(); }
+        });
+    }
+
+    @Override protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req != DICTAR) return;
+        String txt = "";
+        if (res == RESULT_OK && data != null) {
+            ArrayList<String> r = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+            if (r != null && !r.isEmpty()) txt = r.get(0);
+        }
+        web.evaluateJavascript("window.alDictar && alDictar(" + JSONObject.quote(txt) + ")", null);
+    }
+
+    /** Lo que la pantalla (JavaScript) puede pedirle al celular */
+    class Puente {
+        /** busca actualizaciones en segundo plano y avisa a la pantalla con alActualizar(json) */
+        @JavascriptInterface public void actualizar() {
+            new Thread(new Runnable() { public void run() {
+                final String r = Nube.revisar(MainActivity.this).toString();
+                runOnUiThread(new Runnable() { public void run() { web.evaluateJavascript("window.alActualizar && alActualizar(" + r + ")", null); } });
+            } }).start();
+        }
+        @JavascriptInterface public void instalarApk() {
+            new Thread(new Runnable() { public void run() {
+                final String r = Nube.instalarApk(MainActivity.this);
+                runOnUiThread(new Runnable() { public void run() { web.evaluateJavascript("window.alInstalar && alInstalar(" + JSONObject.quote(r) + ")", null); } });
+            } }).start();
+        }
+        @JavascriptInterface public String versiones() { return "{\"web\":" + Nube.webActual(MainActivity.this) + ",\"apk\":" + Nube.apkActual(MainActivity.this) + "}"; }
+        @JavascriptInterface public String datos() { return Datos.leer(MainActivity.this).toString(); }
+        @JavascriptInterface public long version() { return Datos.version(MainActivity.this); }
+
+        /** guarda o actualiza una tarea (por id) sin pisar cambios hechos desde los avisos */
+        @JavascriptInterface public String guardarTarea(String json) {
+            try {
+                JSONObject t = new JSONObject(json), d = Datos.leer(MainActivity.this);
+                JSONArray a = d.getJSONArray("tareas"); boolean hay = false;
+                for (int i = 0; i < a.length(); i++) if (t.optString("id").equals(a.getJSONObject(i).optString("id"))) { a.put(i, t); hay = true; break; }
+                if (!hay) a.put(t);
+                Datos.guardar(MainActivity.this, d);
+                getSystemService(NotificationManager.class).cancel(Motor.nid(t.optString("id")));
+                Motor.reprogramar(MainActivity.this);
+            } catch (Exception ignored) { }
+            return datos();
+        }
+        @JavascriptInterface public String borrarTarea(String id) {
+            JSONObject d = Datos.leer(MainActivity.this);
+            JSONArray a = d.optJSONArray("tareas"), n = new JSONArray();
+            for (int i = 0; a != null && i < a.length(); i++) if (!id.equals(a.optJSONObject(i).optString("id"))) n.put(a.opt(i));
+            try { d.put("tareas", n); } catch (Exception ignored) { }
+            Datos.guardar(MainActivity.this, d);
+            getSystemService(NotificationManager.class).cancel(Motor.nid(id));
+            Motor.reprogramar(MainActivity.this);
+            return datos();
+        }
+        @JavascriptInterface public String accion(String id, String tipo) { Motor.accion(MainActivity.this, id, tipo); return datos(); }
+        @JavascriptInterface public String quitarPremio(String id) {
+            JSONObject d = Datos.leer(MainActivity.this); Motor.quitarPremio(d, id); Datos.guardar(MainActivity.this, d); return datos();
+        }
+        /** un juego terminó: guarda el récord y da puntos (solo las 3 primeras partidas del día de cada juego, máximo 15) */
+        @JavascriptInterface public String juego(String j, int puntaje, int pts) {
+            try {
+                long ahora = System.currentTimeMillis();
+                JSONObject d = Datos.leer(MainActivity.this), p = Motor.pr(d);
+                JSONObject js = p.optJSONObject("jg"); if (js == null) { js = new JSONObject(); p.put("jg", js); }
+                JSONObject g = js.optJSONObject(j); if (g == null) { g = new JSONObject(); js.put(j, g); }
+                String hoy = Motor.dia(ahora);
+                if (!hoy.equals(g.optString("dia"))) { g.put("dia", hoy); g.put("hoy", 0); }
+                int dado = g.optInt("hoy") < 3 ? Math.max(0, Math.min(pts, 15)) : 0;
+                Motor.suma(g, "hoy", 1); Motor.suma(g, "veces", 1);
+                g.put("mejor", Math.max(g.optInt("mejor"), puntaje)); g.put("ultimo", puntaje);
+                if (!hoy.equals(p.optString("mUlt"))) { p.put("mUlt", hoy); Motor.suma(p, "mDias", 1); }
+                Motor.suma(p, "pts", dado); p.put("ultJ", dado);
+                Datos.guardar(MainActivity.this, d);
+            } catch (Exception ignored) { }
+            return datos();
+        }
+        /** guarda datos de recompensas y logros (recompensas propias, canjes, logros ya vistos, niveles de los juegos) */
+        @JavascriptInterface public String guardarPr(String json) {
+            try {
+                JSONObject d = Datos.leer(MainActivity.this), p = Motor.pr(d), n = new JSONObject(json);
+                JSONArray k = n.names();
+                for (int i = 0; k != null && i < k.length(); i++) p.put(k.getString(i), n.get(k.getString(i)));
+                Datos.guardar(MainActivity.this, d);
+            } catch (Exception ignored) { }
+            return datos();
+        }
+        @JavascriptInterface public String guardarAjustes(String json) {
+            try {
+                JSONObject d = Datos.leer(MainActivity.this), aj = d.getJSONObject("aj"), n = new JSONObject(json);
+                JSONArray k = n.names();
+                for (int i = 0; k != null && i < k.length(); i++) aj.put(k.getString(i), n.get(k.getString(i)));
+                Datos.guardar(MainActivity.this, d);
+                Motor.reprogramar(MainActivity.this);
+            } catch (Exception ignored) { }
+            return datos();
+        }
+        @JavascriptInterface public String importar(String json) {
+            try {
+                JSONObject n = new JSONObject(json);
+                if (!n.has("tareas")) return "";
+                Datos.guardar(MainActivity.this, n);
+                Motor.reprogramar(MainActivity.this);
+            } catch (Exception e) { return ""; }
+            return datos();
+        }
+        @JavascriptInterface public String permisos() {
+            JSONObject o = new JSONObject();
+            try {
+                NotificationManager nm = getSystemService(NotificationManager.class);
+                AlarmManager am = getSystemService(AlarmManager.class);
+                PowerManager pm = getSystemService(PowerManager.class);
+                o.put("notis", nm.areNotificationsEnabled());
+                o.put("exactas", Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms());
+                o.put("bateria", pm.isIgnoringBatteryOptimizations(getPackageName()));
+                o.put("encima", Settings.canDrawOverlays(MainActivity.this));
+                o.put("completa", Build.VERSION.SDK_INT < 34 || nm.canUseFullScreenIntent());
+            } catch (Exception ignored) { }
+            return o.toString();
+        }
+        @JavascriptInterface public void pedirNotis() {
+            runOnUiThread(new Runnable() { public void run() {
+                if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                        && !getSharedPreferences("acuerdate", MODE_PRIVATE).getBoolean("pidioNotis", false)) {
+                    getSharedPreferences("acuerdate", MODE_PRIVATE).edit().putBoolean("pidioNotis", true).apply();
+                    requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 3);
+                } else {
+                    startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()));
+                }
+            }});
+        }
+        @JavascriptInterface public void abrirExactas() {
+            if (Build.VERSION.SDK_INT >= 31) {
+                try { startActivity(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + getPackageName()))); }
+                catch (Exception e) { abrirApp(); }
+            }
+        }
+        @JavascriptInterface public void abrirBateria() {
+            try { startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName()))); }
+            catch (Exception e) { abrirApp(); }
+        }
+        @JavascriptInterface public void abrirEncima() {
+            try { startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()))); }
+            catch (Exception e) { abrirApp(); }
+        }
+        @JavascriptInterface public void abrirCompleta() {
+            try { startActivity(new Intent("android.settings.MANAGE_APP_USE_FULL_SCREEN_INTENT", Uri.parse("package:" + getPackageName()))); }
+            catch (Exception e) { abrirApp(); }
+        }
+        @JavascriptInterface public void pruebaPantalla() {
+            startActivity(new Intent(MainActivity.this, Pantalla.class).putExtra("id", "__prueba").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        }
+        @JavascriptInterface public void abrirApp() {
+            startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
+        }
+        @JavascriptInterface public boolean dictar() {
+            try {
+                Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                        .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                        .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "es-419")
+                        .putExtra(RecognizerIntent.EXTRA_PROMPT, "¿Qué no quieres olvidar?");
+                startActivityForResult(i, DICTAR);
+                return true;
+            } catch (Exception e) { return false; }
+        }
+        @JavascriptInterface public void prueba() { Motor.prueba(MainActivity.this); }
+        /** el color de la barra de arriba sigue al tono de cada sección */
+        @JavascriptInterface public void barra(final String hex) {
+            runOnUiThread(new Runnable() { public void run() { try { getWindow().setStatusBarColor(android.graphics.Color.parseColor(hex)); } catch (Exception ignored) { } } });
+        }
+
+        // ---------- gimnasio (se guarda aparte para no cargar los recordatorios) ----------
+        @JavascriptInterface public String gymLeer() { return getSharedPreferences("gym", MODE_PRIVATE).getString("datos", "{}"); }
+        @JavascriptInterface public void gymGuardar(String json) { getSharedPreferences("gym", MODE_PRIVATE).edit().putString("datos", json).apply(); }
+        @JavascriptInterface public String pasos() { return Pasos.json(MainActivity.this); }
+        @JavascriptInterface public void pedirPasos() {
+            runOnUiThread(new Runnable() { public void run() {
+                if (Build.VERSION.SDK_INT >= 29 && !Pasos.hayPermiso(MainActivity.this)) {
+                    if (getSharedPreferences("acuerdate", MODE_PRIVATE).getBoolean("pidioPasos", false) && !shouldShowRequestPermissionRationale(Manifest.permission.ACTIVITY_RECOGNITION)) abrirApp();
+                    else { getSharedPreferences("acuerdate", MODE_PRIVATE).edit().putBoolean("pidioPasos", true).apply(); requestPermissions(new String[]{Manifest.permission.ACTIVITY_RECOGNITION}, 5); }
+                }
+            }});
+        }
+        /** puntos del gimnasio: cada "clave" paga una sola vez (ej. pasos-2026-12-08, ses-abc, pr-abc) */
+        @JavascriptInterface public String premioGym(String clave, int pts, String stat) {
+            try {
+                JSONObject d = Datos.leer(MainActivity.this), p = Motor.pr(d);
+                JSONObject dados = p.optJSONObject("gymDados"); if (dados == null) { dados = new JSONObject(); p.put("gymDados", dados); }
+                if (!dados.has(clave)) {
+                    dados.put(clave, System.currentTimeMillis());
+                    Motor.suma(p, "pts", Math.max(0, Math.min(pts, 50)));
+                    if (stat != null && !stat.isEmpty()) Motor.suma(p, stat, 1);
+                    // no guardar claves de hace más de 60 días
+                    long lim = System.currentTimeMillis() - 60L * 86_400_000L;
+                    JSONArray k = dados.names();
+                    for (int i = 0; k != null && i < k.length(); i++) if (dados.optLong(k.getString(i)) < lim) dados.remove(k.getString(i));
+                    Datos.guardar(MainActivity.this, d);
+                }
+            } catch (Exception ignored) { }
+            return datos();
+        }
+        @JavascriptInterface public void compartir(String texto) {
+            Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, texto);
+            startActivity(Intent.createChooser(i, "Guardar respaldo"));
+        }
+    }
+}

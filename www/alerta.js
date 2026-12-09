@@ -1,0 +1,103 @@
+'use strict';
+/* La pantalla que salta cuando toca hacer algo. Si hay varias cosas vencidas, las muestra una tras otra. */
+
+const N = window.Nativo || {   // en la computadora: simulador
+  id: () => new URLSearchParams(location.search).get('id') || '',
+  datos: () => localStorage.getItem('acuerdate-prueba') || '{"tareas":[],"pr":{}}',
+  version: () => 0, accion: () => 20, cerrar: () => { document.body.innerHTML = '<p style="padding:40px">(se cerró)</p>'; }, abrirApp() {},
+};
+const $ = id => document.getElementById(id);
+const MIN = 60000, DIA = 86400000;
+const pad = n => String(n).padStart(2, '0');
+const ymd = t => { const d = new Date(t); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function hora(t) {
+  const d = new Date(t); let h = d.getHours(); const m = d.getMinutes(), pm = h >= 12;
+  h = h % 12 || 12; return h + (m ? ':' + pad(m) : '') + (pm ? ' p.m.' : ' a.m.');
+}
+function hace(min) {
+  if (min < 60) return 'hace ' + min + ' min';
+  const h = Math.floor(min / 60); if (h < 24) return 'hace ' + h + (h === 1 ? ' hora' : ' horas');
+  const d = Math.floor(h / 24); return 'hace ' + d + (d === 1 ? ' día' : ' días');
+}
+
+let D, actual, ver = -1, mostradas = 0, ocupado = false;
+const leer = () => { D = JSON.parse(N.datos()); };
+
+/** lo mismo que calcula Motor.premiar, para decirte cuánto ganas si lo haces ya */
+function posibles(t) {
+  const p = D.pr || {}, hoy = ymd(Date.now()), ayer = ymd(Date.now() - DIA);
+  let r = p.racha || 0; if (p.ultDia !== hoy) r = p.ultDia === ayer ? r + 1 : 1;
+  const aT = !!t.cuando && Date.now() <= t.cuando + 15 * MIN && !t.pos;
+  return { g: 10 + (aT ? 10 : 0) + (t.imp ? 5 : 0) + Math.min(r, 10), aT };
+}
+
+function cargar(id) {
+  leer();
+  if (id === '__prueba') actual = { id: '__prueba', t: 'Así te voy a recordar las cosas', cuando: Date.now(), n: 'Aparezco encima de lo que estés haciendo hasta que elijas qué hacer.', si: 'después de leer esto', avisos: 0, pos: 0 };
+  else actual = (D.tareas || []).find(t => t.id === id);
+  if (!actual || actual.hecha) return siguiente();
+  pinta();
+}
+
+function vencidas() {
+  const ahora = Date.now();
+  return (D.tareas || []).filter(t => !t.hecha && t.cuando && t.cuando <= ahora + 30000 && (!actual || t.id !== actual.id)).sort((a, b) => a.cuando - b.cuando);
+}
+function siguiente() {
+  leer();
+  const v = vencidas();
+  if (v.length && mostradas < 6) { actual = v[0]; mostradas++; pinta(); }
+  else N.cerrar();
+}
+
+function pinta() {
+  const t = actual, ahora = Date.now(), tarde = (ahora - t.cuando) / MIN >= 2, n = t.avisos || 0;
+  $('m').classList.toggle('tarde', tarde);
+  $('que').textContent = n >= 3 ? 'Ya te lo recordé ' + n + ' veces' : tarde ? 'Se te está pasando' : t.imp ? 'Importante, es ahora' : 'Es ahora';
+  $('tit').textContent = t.t;
+  $('cuando').textContent = !t.cuando ? '' : tarde ? 'Era para las ' + hora(t.cuando) + ', ' + hace(Math.round((ahora - t.cuando) / MIN)) : 'Para las ' + hora(t.cuando);
+  $('plan').hidden = !t.si; if (t.si) $('plan').innerHTML = '<b>Tu plan</b>' + esc(t.si);
+  $('nota').hidden = !t.n; $('nota').textContent = t.n || '';
+  const p = posibles(t);
+  $('premio').innerHTML = p.aT ? `Hazlo ahora y ganas <b>+${p.g} puntos</b>. Si lo pospones, pierdes los 10 de puntualidad.`
+    : `Hazlo ahora y ganas <b>+${p.g} puntos</b>.`;
+  // reinicia la animación del hilo
+  const h = document.querySelector('.hilo path'); h.style.animation = 'none'; void h.offsetWidth; h.style.animation = '';
+}
+
+function celebra(g, luego) {
+  $('gan').textContent = '+' + g;
+  const p = D.pr || {};
+  $('ganTxt').textContent = (p.racha > 1 ? 'Llevas ' + p.racha + ' días seguidos cumpliendo. ' : '') + 'Una cosa menos en la cabeza.';
+  $('logrado').hidden = false;
+  setTimeout(() => { $('logrado').hidden = true; luego(); }, 1500);
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-t]'); if (!b || ocupado) return;
+  const tp = b.dataset.t;
+  if (tp === 'cerrar') return N.cerrar();
+  if (tp === 'app') return N.abrirApp(actual.id === '__prueba' ? 'hoy' : actual.id);
+  if (actual.id === '__prueba') { if (tp === 'hecho') { ocupado = true; celebra(posibles(actual).g, () => N.cerrar()); } else N.cerrar(); return; }
+  ocupado = true;
+  const g = +N.accion(actual.id, tp);
+  leer();
+  if (tp === 'hecho') celebra(g, () => { ocupado = false; siguiente(); });
+  else { ocupado = false; siguiente(); }
+});
+
+// "atrás" no la cierra: hay que decidir
+window.atras = () => { const b = document.querySelector('.botones'); b.classList.remove('sacude'); void b.offsetWidth; b.classList.add('sacude'); };
+window.nuevo = id => { mostradas = 0; ocupado = false; $('logrado').hidden = true; cargar(id); };
+
+// si lo marcas desde la notificación o la app, esta pantalla se entera
+setInterval(() => {
+  if (ocupado || !actual || actual.id === '__prueba') return;
+  const v = +N.version(); if (v === ver) return; ver = v;
+  leer(); const t = (D.tareas || []).find(x => x.id === actual.id);
+  if (!t || t.hecha || t.cuando > Date.now() + 30000) siguiente(); else { actual = t; pinta(); }
+}, 1500);
+
+cargar(N.id());
+ver = +N.version();

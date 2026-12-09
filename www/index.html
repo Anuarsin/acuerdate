@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#F2F3F8">
+  <title>Acuérdate</title>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <main id="app">
+    <header class="top">
+      <div>
+        <p class="fecha" id="fecha"></p>
+        <h1 class="saludo" id="saludo">Acuérdate</h1>
+        <button class="puntos" id="bPuntos" aria-label="Logros y premios"></button>
+      </div>
+      <nav class="top-btns">
+        <button class="ico" id="bMas" aria-label="Agregar"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+        <button class="ico" id="bHechas" aria-label="Lo que ya hiciste"><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></svg></button>
+        <button class="ico" id="bAjustes" aria-label="Ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M21.2 12h-2.6M5.4 12H2.8M18.5 5.5l-1.8 1.8M7.3 16.7l-1.8 1.8M18.5 18.5l-1.8-1.8M7.3 7.3L5.5 5.5"/></svg></button>
+      </nav>
+    </header>
+
+    <section id="vHoy" class="vista"></section>
+    <section id="vHechas" class="vista" hidden></section>
+    <section id="vAjustes" class="vista" hidden></section>
+    <section id="vLogros" class="vista" hidden></section>
+    <section id="vMente" class="vista" hidden></section>
+    <section id="vGym" class="vista" hidden></section>
+  </main>
+
+  <!-- anotar rápido: siempre abajo -->
+  <form class="captura" id="fCaptura" autocomplete="off">
+    <button type="button" class="mic" id="bMic" aria-label="Dictar"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21"/></svg></button>
+    <input id="iCaptura" maxlength="140" placeholder="¿Qué no quieres olvidar?" enterkeyhint="next">
+    <button class="enviar" id="bEnviar" aria-label="Anotar"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  </form>
+
+  <!-- pestañas -->
+  <nav class="tabs" id="tabs" aria-label="Secciones">
+    <button data-tab="hoy"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.2 1.2L7 5M3.5 12l1.2 1.2L7 11M3.5 18l1.2 1.2L7 17"/></svg><span>Pendientes</span></button>
+    <button data-tab="gym"><svg viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg><span>Gym</span></button>
+    <button data-tab="mente"><svg viewBox="0 0 24 24"><path d="M9.5 4.5a3 3 0 00-3 3 3 3 0 00-2 5.2 3 3 0 002.5 4.8 3 3 0 005.5 1.5V6a2.5 2.5 0 00-3-1.5zM14.5 4.5a3 3 0 013 3 3 3 0 012 5.2 3 3 0 01-2.5 4.8 3 3 0 01-5.5 1.5"/></svg><span>Mente</span></button>
+    <button data-tab="logros"><svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="5.5"/><path d="M8.5 13.5L7 21l5-2.5 5 2.5-1.5-7.5"/></svg><span>Logros</span></button>
+  </nav>
+
+  <!-- gimnasio: entrenamiento en curso y pantallas -->
+  <div class="sesion" id="sesion" hidden></div>
+  <div class="panel" id="panel" hidden></div>
+
+  <div class="velo" id="velo" hidden></div>
+  <div class="hoja" id="hoja" hidden role="dialog" aria-modal="true"></div>
+  <div class="aviso" id="aviso" hidden></div>
+
+  <!-- juegos de memoria: pantalla completa -->
+  <div class="juego" id="juego" hidden role="dialog" aria-modal="true">
+    <header class="j-top">
+      <button class="ico" id="jCerrar" aria-label="Salir del juego"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <h2 id="jTit"></h2>
+      <span id="jInfo"></span>
+    </header>
+    <div class="j-cuerpo" id="jCuerpo"></div>
+  </div>
+
+  <script src="gym/ejercicios.js"></script>
+  <script src="juegos.js"></script>
+  <script src="gym.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

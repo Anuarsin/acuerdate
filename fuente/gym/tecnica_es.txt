@@ -1,0 +1,95 @@
+Barbell_Squat|Barra sobre los trapecios, pies al ancho de hombros con puntas un poco afuera / Toma aire, aprieta el abdomen y baja llevando la cadera atrás y las rodillas en dirección a las puntas de los pies / Baja hasta que el muslo quede al menos paralelo al suelo, sin redondear la espalda / Sube empujando el suelo con todo el pie y suelta el aire arriba
+Barbell_Full_Squat|Barra sobre los trapecios, pies al ancho de hombros / Baja con el pecho alto todo lo que permita tu movilidad sin redondear la zona lumbar / Rodillas siguen la línea de los pies / Sube empujando con todo el pie
+Front_Barbell_Squat|Barra apoyada sobre la parte frontal de los hombros, codos altos / Torso más vertical que en la sentadilla trasera / Baja controlado hasta la profundidad que mantengas los codos arriba / Sube empujando con todo el pie
+Goblet_Squat|Sostén una mancuerna o pesa rusa pegada al pecho / Baja entre las piernas con el torso erguido y los codos por dentro de las rodillas / Sube empujando el suelo con todo el pie
+Barbell_Deadlift|Pies bajo la barra, la barra sobre la mitad del pie / Agarra la barra justo por fuera de las piernas, baja la cadera y estira la espalda / Aprieta el abdomen, saca el pecho y empuja el suelo con las piernas pegando la barra al cuerpo / Termina de pie con glúteos apretados, sin echarte hacia atrás; baja con el mismo recorrido
+Romanian_Deadlift|De pie con la barra en las manos, rodillas apenas flexionadas / Lleva la cadera hacia atrás bajando la barra pegada a los muslos con la espalda recta / Baja hasta sentir estiramiento fuerte en los femorales (normalmente debajo de la rodilla) / Sube empujando la cadera adelante
+Stiff-Legged_Dumbbell_Deadlift|Mancuernas frente a los muslos, rodillas casi rectas / Baja llevando la cadera atrás y la espalda recta / Siente el estiramiento en los femorales y sube apretando glúteos
+Sumo_Deadlift|Pies muy abiertos y puntas afuera, agarre por dentro de las piernas / Rodillas empujan hacia afuera, pecho alto / Empuja el suelo y lleva la cadera hacia la barra
+Trap_Bar_Deadlift|Párate en el centro de la barra hexagonal / Agarra las manijas, cadera baja, espalda recta / Empuja el suelo hasta quedar de pie, baja controlado
+Barbell_Bench_Press_-_Medium_Grip|Acostado, ojos debajo de la barra, pies firmes en el suelo / Junta y baja los omóplatos, arco natural en la espalda / Baja la barra controlada a la mitad del pecho con los codos a unos 45° del cuerpo / Empuja hacia arriba y un poco hacia atrás hasta estirar los brazos
+Dumbbell_Bench_Press|Acostado con una mancuerna en cada mano a la altura del pecho / Omóplatos juntos y abajo, pies firmes / Empuja hasta estirar los brazos sin chocar las mancuernas / Baja lento hasta sentir estiramiento en el pecho
+Barbell_Incline_Bench_Press_-_Medium_Grip|Banco a 30–45° / Baja la barra a la parte alta del pecho con codos a 45° / Empuja hasta estirar los brazos manteniendo los omóplatos juntos
+Incline_Dumbbell_Press|Banco a 30–45°, mancuernas a la altura del pecho / Empuja hacia arriba juntándolas un poco arriba / Baja lento hasta sentir estiramiento en el pecho
+Decline_Barbell_Bench_Press|Banco declinado con piernas sujetas / Baja la barra a la parte baja del pecho / Empuja hasta estirar los brazos
+Close-Grip_Barbell_Bench_Press|Agarre al ancho de hombros / Codos pegados al cuerpo al bajar / Baja a la parte baja del pecho y empuja con los tríceps
+Dumbbell_Flyes|Acostado con mancuernas arriba y codos un poco flexionados / Abre los brazos en arco hasta sentir estiramiento en el pecho / Vuelve arriba como abrazando un barril
+Incline_Dumbbell_Flyes|Banco a 30°, codos un poco flexionados / Abre en arco hasta sentir estiramiento / Cierra arriba apretando el pecho
+Cable_Crossover|Poleas altas, un paso adelante, torso un poco inclinado / Junta las manos frente a ti en arco con codos suavemente flexionados / Vuelve lento hasta sentir estiramiento
+Butterfly|Espalda pegada al respaldo, manos o antebrazos en las agarraderas / Junta los brazos al frente apretando el pecho / Abre lento sin soltar la tensión
+Pushups|Manos un poco más abiertas que los hombros, cuerpo recto de cabeza a talones / Baja el pecho casi al suelo con los codos a 45° / Empuja hasta estirar los brazos sin hundir la cadera
+Dips_-_Chest_Version|Inclina el torso adelante y abre un poco los codos / Baja hasta sentir estiramiento en el pecho / Empuja hasta estirar los brazos
+Dips_-_Triceps_Version|Torso erguido y codos pegados al cuerpo / Baja hasta que los codos lleguen a 90° / Empuja hasta estirar los brazos
+Bench_Dips|Manos en el borde del banco detrás de ti, piernas al frente / Baja doblando los codos hasta 90° / Empuja con los tríceps hasta estirar
+Pullups|Agarre prono un poco más abierto que los hombros / Baja los omóplatos y sube llevando el pecho hacia la barra / Pasa la barbilla por encima y baja controlado hasta estirar
+Chin-Up|Agarre supino al ancho de hombros / Sube llevando los codos hacia las costillas hasta pasar la barbilla / Baja lento hasta estirar los brazos
+Band_Assisted_Pull-Up|Engancha la banda en la barra y pon una rodilla o pie en ella / Haz la dominada completa; la banda te ayuda abajo / Usa bandas más delgadas a medida que progresas
+Wide-Grip_Lat_Pulldown|Agarre abierto, muslos sujetos bajo el apoyo / Pecho alto, lleva la barra a la parte alta del pecho bajando los codos / Sube controlado hasta estirar los brazos
+Close-Grip_Front_Lat_Pulldown|Agarre cerrado, pecho alto / Lleva la barra al pecho con los codos hacia abajo y atrás / Sube lento hasta estirar
+V-Bar_Pulldown|Agarre neutro con la barra V / Tira hacia la parte alta del pecho inclinándote apenas atrás / Sube controlado
+Bent_Over_Barbell_Row|Cadera atrás y torso a unos 45°, espalda recta / Tira la barra hacia el ombligo juntando los omóplatos / Baja controlado sin perder la postura
+One-Arm_Dumbbell_Row|Una mano y una rodilla en el banco, espalda recta / Tira la mancuerna hacia la cadera con el codo pegado / Baja hasta estirar el brazo
+Seated_Cable_Rows|Sentado con rodillas un poco flexionadas y espalda recta / Tira el agarre hacia el abdomen juntando omóplatos / Vuelve estirando los brazos sin encorvar la espalda
+T-Bar_Row_with_Handle|Pies a los lados de la barra, torso inclinado y espalda recta / Tira el agarre hacia el pecho / Baja controlado
+Inverted_Row|Cuélgate bajo una barra con el cuerpo recto / Tira el pecho hacia la barra juntando omóplatos / Baja controlado
+Face_Pull|Polea a la altura de la cara con cuerda / Tira hacia la frente separando las manos y abriendo los codos / Aprieta la parte de atrás de los hombros y vuelve lento
+Straight-Arm_Pulldown|Polea alta, brazos casi rectos / Baja la barra en arco hasta los muslos apretando los dorsales / Sube lento
+Standing_Military_Press|Barra a la altura de la clavícula, agarre un poco más abierto que hombros / Aprieta glúteos y abdomen / Empuja la barra arriba pasando la cabeza hasta estirar los brazos / Baja controlado a la clavícula
+Barbell_Shoulder_Press|Sentado o de pie, barra a la altura de la clavícula / Empuja hasta estirar los brazos sobre la cabeza / Baja controlado
+Dumbbell_Shoulder_Press|Mancuernas a la altura de los hombros, palmas al frente / Empuja hasta casi juntarlas arriba / Baja hasta la altura de las orejas
+Seated_Dumbbell_Press|Sentado con respaldo, mancuernas a la altura de los hombros / Empuja arriba sin arquear la espalda / Baja controlado
+Arnold_Dumbbell_Press|Empieza con las palmas hacia ti frente a la cara / Gira las palmas al frente mientras empujas hacia arriba / Invierte el giro al bajar
+Side_Lateral_Raise|De pie con mancuernas a los lados y codos un poco flexionados / Eleva los brazos a los lados hasta la altura de los hombros / Baja lento sin balancearte
+Front_Dumbbell_Raise|Mancuernas frente a los muslos / Eleva al frente hasta la altura de los hombros / Baja controlado
+Seated_Bent-Over_Rear_Delt_Raise|Sentado inclinado hacia adelante con mancuernas bajo las piernas / Abre los brazos a los lados con codos un poco flexionados / Aprieta la parte de atrás del hombro y baja lento
+Reverse_Machine_Flyes|Pecho contra el respaldo de la máquina / Abre los brazos hacia atrás / Vuelve lento
+Upright_Barbell_Row|Agarre al ancho de hombros / Sube la barra pegada al cuerpo hasta la parte baja del pecho, codos arriba / Baja controlado
+Barbell_Shrug|Barra frente a los muslos con brazos rectos / Sube los hombros hacia las orejas / Sostén un segundo y baja
+Dumbbell_Shrug|Mancuernas a los lados / Sube los hombros hacia las orejas sin girarlos / Baja controlado
+Barbell_Curl|De pie, agarre supino al ancho de hombros, codos pegados / Sube la barra doblando los codos sin balancear el cuerpo / Baja lento hasta estirar
+Dumbbell_Bicep_Curl|Mancuernas a los lados, palmas al frente / Sube doblando los codos sin moverlos de lugar / Baja lento
+Dumbbell_Alternate_Bicep_Curl|Alterna un brazo y luego el otro / Gira la palma hacia arriba al subir / Baja lento
+Hammer_Curls|Palmas enfrentadas (agarre martillo) / Sube doblando los codos pegados al cuerpo / Baja controlado
+Preacher_Curl|Brazos apoyados en el banco predicador / Sube la barra sin despegar los brazos / Baja hasta casi estirar
+Concentration_Curls|Sentado, codo apoyado en el interior del muslo / Sube la mancuerna hacia el hombro / Baja lento
+EZ-Bar_Curl|Agarre en la parte inclinada de la barra Z / Sube sin mover los codos / Baja lento
+Incline_Dumbbell_Curl|Banco inclinado a 45°, brazos colgando / Sube sin mover los codos / Baja hasta estirar por completo
+Triceps_Pushdown|Polea alta, codos pegados al cuerpo / Empuja hacia abajo hasta estirar los brazos / Sube lento hasta 90°
+Triceps_Pushdown_-_Rope_Attachment|Polea alta con cuerda, codos pegados / Empuja abajo separando la cuerda al final / Sube lento
+Cable_Rope_Overhead_Triceps_Extension|De espaldas a la polea, cuerda detrás de la cabeza / Estira los brazos hacia adelante y arriba / Vuelve lento sintiendo el estiramiento
+Lying_Triceps_Press|Acostado con la barra arriba / Dobla solo los codos bajando la barra a la frente / Estira los brazos sin mover los codos
+EZ-Bar_Skullcrusher|Acostado con la barra Z arriba / Baja a la frente doblando solo los codos / Estira hasta arriba
+Standing_Dumbbell_Triceps_Extension|Mancuerna con dos manos sobre la cabeza / Bájala detrás de la cabeza doblando los codos / Estira hasta arriba
+Tricep_Dumbbell_Kickback|Torso inclinado, codo pegado al cuerpo a 90° / Estira el brazo hacia atrás / Vuelve controlado
+Leg_Press|Espalda pegada al respaldo, pies al ancho de hombros en la plataforma / Baja hasta que las rodillas lleguen a unos 90° sin despegar la cadera / Empuja sin bloquear del todo las rodillas
+Hack_Squat|Espalda contra el respaldo, pies al ancho de hombros / Baja hasta que los muslos queden paralelos / Empuja con todo el pie
+Leg_Extensions|Rodillas alineadas con el eje de la máquina / Estira las piernas hasta arriba apretando el cuádriceps / Baja lento
+Lying_Leg_Curls|Boca abajo, rodillo sobre los tobillos / Dobla las rodillas llevando los talones a los glúteos / Baja lento
+Seated_Leg_Curl|Sentado, rodillo sobre las pantorrillas / Dobla las rodillas hacia abajo / Vuelve lento
+Barbell_Lunge|Barra sobre los trapecios / Da un paso al frente y baja hasta que ambas rodillas estén a 90° / Empuja con la pierna de adelante para volver
+Dumbbell_Lunges|Mancuernas a los lados / Paso al frente y baja hasta que la rodilla de atrás casi toque el suelo / Vuelve empujando con el talón de adelante
+Split_Squat_with_Dumbbells|Pie de atrás sobre un banco (búlgara) o en el suelo / Baja recto hasta que la rodilla de atrás casi toque el suelo / Sube empujando con la pierna de adelante
+Dumbbell_Step_Ups|Sube a un cajón con un pie empujando con esa pierna / Termina de pie arriba / Baja controlado
+Barbell_Hip_Thrust|Espalda alta apoyada en el banco, barra sobre la cadera con protector / Pies firmes, empuja la cadera arriba hasta alinear rodillas, cadera y hombros / Aprieta los glúteos un segundo y baja
+Barbell_Glute_Bridge|Acostado en el suelo con la barra sobre la cadera / Empuja la cadera arriba apretando los glúteos / Baja controlado
+Butt_Lift_Bridge|Acostado boca arriba con rodillas flexionadas / Sube la cadera apretando los glúteos / Baja lento
+One-Legged_Cable_Kickback|Tobillera en la polea baja / Lleva la pierna hacia atrás apretando el glúteo sin arquear la espalda / Vuelve lento
+Thigh_Abductor|Sentado en la máquina con las piernas juntas / Abre las piernas contra la resistencia / Cierra lento
+Thigh_Adductor|Sentado con las piernas abiertas / Cierra las piernas contra la resistencia / Abre lento
+Standing_Calf_Raises|Puntas de los pies sobre el borde, talones al aire / Sube lo más alto posible / Baja hasta sentir estiramiento en la pantorrilla
+Seated_Calf_Raise|Sentado con el apoyo sobre los muslos / Sube los talones lo más alto posible / Baja con estiramiento completo
+Good_Morning|Barra sobre los trapecios, rodillas un poco flexionadas / Inclina el torso llevando la cadera atrás con la espalda recta / Sube apretando glúteos
+Hyperextensions_Back_Extensions|Cadera apoyada en el banco / Baja el torso con la espalda recta / Sube hasta alinear el cuerpo, sin pasarte
+Plank|Antebrazos en el suelo bajo los hombros / Cuerpo recto de cabeza a talones, abdomen y glúteos apretados / Mantén la posición respirando normal
+Crunches|Boca arriba con rodillas flexionadas / Sube los hombros del suelo acercando las costillas a la cadera / Baja lento
+Hanging_Leg_Raise|Colgado de la barra / Sube las piernas sin balancearte / Baja controlado
+Cable_Crunch|De rodillas frente a la polea alta con cuerda / Lleva los codos hacia los muslos enrollando la espalda / Vuelve lento
+Russian_Twist|Sentado con el torso inclinado atrás y pies elevados / Gira el torso de lado a lado / Mantén el abdomen apretado
+Ab_Roller|De rodillas con la rueda en las manos / Rueda hacia adelante sin hundir la cadera / Vuelve usando el abdomen
+Dead_Bug|Boca arriba con brazos y rodillas arriba / Estira un brazo y la pierna contraria sin despegar la espalda baja / Vuelve y cambia de lado
+Farmers_Walk|Peso pesado en cada mano, de pie y erguido / Camina con pasos cortos y firmes / Mantén hombros atrás y abdomen apretado
+Burpees|De pie, baja a cuclillas y apoya las manos / Lanza los pies atrás a plancha / Vuelve a cuclillas y salta arriba
+Mountain_Climbers|Posición de plancha con brazos estirados / Lleva las rodillas al pecho alternando rápido / Mantén la cadera baja
+One-Arm_Kettlebell_Swings|Pies al ancho de hombros, pesa entre las piernas / Impulsa con la cadera (no con los brazos) hasta la altura del pecho / Deja caer entre las piernas y repite
+Bodyweight_Squat|Pies al ancho de hombros / Baja con la cadera atrás y pecho alto / Sube empujando con todo el pie
+Rack_Pulls|Barra en soportes a la altura de la rodilla / Agarra y sube como un peso muerto / Baja controlado a los soportes
