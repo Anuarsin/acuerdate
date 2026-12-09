@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1F2350">
+  <title>Acuérdate</title>
+  <link rel="stylesheet" href="alerta.css">
+</head>
+<body>
+  <main class="alerta" id="m">
+    <svg class="hilo" viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M-10 22 C 70 14, 130 30, 190 22 C 226 17, 240 44, 226 50 C 210 56, 204 30, 228 24 C 262 15, 320 32, 410 18"/>
+    </svg>
+    <p class="que" id="que">Es ahora</p>
+    <h1 id="tit"></h1>
+    <p class="cuando" id="cuando"></p>
+    <p class="plan" id="plan" hidden></p>
+    <p class="nota" id="nota" hidden></p>
+    <p class="premio" id="premio"></p>
+
+    <div class="botones">
+      <button class="hecho" data-t="hecho">
+        <svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg> Ya lo hice
+      </button>
+      <p class="pregunta">¿Todavía no? Te vuelvo a avisar en</p>
+      <div class="luego">
+        <button data-t="p5">5 min</button>
+        <button data-t="p15">15 min</button>
+        <button data-t="p60">1 hora</button>
+      </div>
+      <div class="abajo">
+        <button data-t="app">Abrir en la app</button>
+        <button data-t="cerrar">Cerrar por ahora</button>
+      </div>
+    </div>
+  </main>
+
+  <div class="logrado" id="logrado" hidden>
+    <b id="gan">+20</b>
+    <span>puntos</span>
+    <small id="ganTxt">Bien hecho</small>
+  </div>
+
+  <script src="alerta.js"></script>
+</body>
+</html>

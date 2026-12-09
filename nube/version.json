@@ -1,0 +1,17 @@
+{
+ "web": 1,
+ "apk": 4,
+ "nota": "Diseño nuevo y actualizaciones automáticas",
+ "archivos": [
+  "alerta.css",
+  "alerta.html",
+  "alerta.js",
+  "app.css",
+  "app.js",
+  "gym/ejercicios.js",
+  "gym.js",
+  "index.html",
+  "juegos.js"
+ ],
+ "necesitaApk": 0
+}

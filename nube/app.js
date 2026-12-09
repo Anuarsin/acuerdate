@@ -1,0 +1,555 @@
+'use strict';
+/* Acuérdate: anota rápido, te avisa a tiempo y te insiste hasta que lo hagas.
+   Los datos viven en el celular (Java: Datos.java). Aquí solo se muestran y se editan. */
+
+// ---------- puente con el celular (en la computadora usa un simulador con localStorage) ----------
+const N = window.Nativo || (() => {
+  const K = 'acuerdate-prueba';
+  const lee = () => { const d = JSON.parse(localStorage.getItem(K) || '{"tareas":[],"aj":{},"ver":0}');
+    d.aj = Object.assign({ manana: '08:00', noche: '21:00', silIni: '22:30', silFin: '07:00', fija: true, resumen: true, pantalla: true }, d.aj);
+    d.pr = d.pr || { pts: 0, hechas: 0 }; return d; };
+  const suma = (o, k, n) => { o[k] = (o[k] || 0) + n; };
+  const gu = d => { d.ver++; localStorage.setItem(K, JSON.stringify(d)); return JSON.stringify(d); };
+  return {
+    datos: () => JSON.stringify(lee()), version: () => lee().ver,
+    guardarTarea: j => { const d = lee(), t = JSON.parse(j), i = d.tareas.findIndex(x => x.id === t.id); i < 0 ? d.tareas.push(t) : d.tareas[i] = t; return gu(d); },
+    borrarTarea: id => { const d = lee(); d.tareas = d.tareas.filter(t => t.id !== id); return gu(d); },
+    accion: (id, tipo) => { const d = lee(), t = d.tareas.find(x => x.id === id), ahora = Date.now();
+      if (tipo === 'hecho') { if (t.hecha) return gu(d);
+        const p = d.pr, aT = !!t.cuando && ahora <= t.cuando + 15 * MIN && !t.pos, pri = !!t.cuando && (t.avisos || 0) <= 1 && !t.pos, tem = new Date().getHours() < 9;
+        const hoy = ymd(ahora), ayer = ymd(ahora - DIA); let r = p.racha || 0; if (p.ultDia !== hoy) r = p.ultDia === ayer ? r + 1 : 1;
+        const g = 10 + (aT ? 10 : 0) + (t.imp ? 5 : 0) + Math.min(r, 10);
+        Object.assign(p, { racha: r, mejor: Math.max(r, p.mejor || 0), ultDia: hoy }); suma(p, 'pts', g); suma(p, 'hechas', 1);
+        if (aT) suma(p, 'aTiempo', 1); if (pri) suma(p, 'alPrimero', 1); if (t.imp) suma(p, 'imp', 1); if (tem) suma(p, 'temprano', 1);
+        p.ult = { id, g, aT, pr: pri, imp: !!t.imp, tem };
+        const s = t.rep && t.cuando ? siguienteRep(t.cuando, t.rep, ahora) : 0; s ? (t.cuando = s) : (t.hecha = ahora); t.pos = 0; }
+      else { if (tipo[0] === 'p') t.cuando = ahora + (+tipo.slice(1)) * 60000;
+        else if (tipo === 'noche') t.cuando = proxima('20:00'); else if (tipo === 'manana') t.cuando = enDias(1, '09:00');
+        t.pos = (t.pos || 0) + 1; }
+      t.sig = 0; t.avisos = 0; return gu(d); },
+    quitarPremio: id => { const d = lee(), p = d.pr, u = p.ult; if (u && u.id === id) { suma(p, 'pts', -u.g); suma(p, 'hechas', -1);
+        if (u.aT) suma(p, 'aTiempo', -1); if (u.pr) suma(p, 'alPrimero', -1); if (u.imp) suma(p, 'imp', -1); if (u.tem) suma(p, 'temprano', -1); delete p.ult; } return gu(d); },
+    juego: (j, puntaje, pts) => { const d = lee(), p = d.pr, hoy = ymd(Date.now()); p.jg = p.jg || {}; const g = p.jg[j] = p.jg[j] || {};
+      if (g.dia !== hoy) { g.dia = hoy; g.hoy = 0; } const dado = g.hoy < 3 ? Math.max(0, Math.min(pts, 15)) : 0;
+      suma(g, 'hoy', 1); suma(g, 'veces', 1); g.mejor = Math.max(g.mejor || 0, puntaje); g.ultimo = puntaje;
+      if (p.mUlt !== hoy) { p.mUlt = hoy; suma(p, 'mDias', 1); } suma(p, 'pts', dado); p.ultJ = dado; return gu(d); },
+    guardarPr: j => { const d = lee(); Object.assign(d.pr, JSON.parse(j)); return gu(d); },
+    guardarAjustes: j => { const d = lee(); Object.assign(d.aj, JSON.parse(j)); return gu(d); },
+    importar: j => { const n = JSON.parse(j); return n.tareas ? gu(n) : ''; },
+    permisos: () => JSON.stringify({ notis: true, exactas: true, bateria: false, encima: false, completa: true }),
+    pedirNotis() {}, abrirExactas() {}, abrirBateria() {}, abrirApp() {}, abrirEncima() {}, abrirCompleta() {}, dictar: () => false, prueba() {},
+    pruebaPantalla: () => window.open('alerta.html?id=__prueba'),
+    gymLeer: () => localStorage.getItem('acuerdate-gym') || '{}', gymGuardar: j => localStorage.setItem('acuerdate-gym', j),
+    pasos: () => JSON.stringify({ perm: !!localStorage.getItem('pasos-ok'), sensor: true, dias: { [ymd(Date.now())]: 5234, [ymd(Date.now() - DIA)]: 9120, [ymd(Date.now() - 2 * DIA)]: 7400 } }),
+    pedirPasos: () => localStorage.setItem('pasos-ok', '1'),
+    premioGym: (clave, pts, stat) => { const d = lee(), p = d.pr; p.gymDados = p.gymDados || {};
+      if (!p.gymDados[clave]) { p.gymDados[clave] = Date.now(); suma(p, 'pts', Math.max(0, Math.min(pts, 50))); if (stat) suma(p, stat, 1); } return gu(d); },
+    compartir: t => navigator.clipboard && navigator.clipboard.writeText(t),
+  };
+})();
+
+let D = JSON.parse(N.datos());
+let ver = D.ver;
+const $ = id => document.getElementById(id);
+const MIN = 60000, DIA = 86400000;
+
+// ---------- tiempo ----------
+const pad = n => String(n).padStart(2, '0');
+const hhmm = t => { const d = new Date(t); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+const ymd = t => { const d = new Date(t); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+const inicioDia = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+const enDias = (n, hora) => { const d = new Date(); d.setDate(d.getDate() + n); const [h, m] = hora.split(':'); d.setHours(+h, +m, 0, 0); return d.getTime(); };
+const proxima = hora => { const t = enDias(0, hora); return t > Date.now() ? t : t + DIA; };
+const diasEntre = t => Math.round((inicioDia(t) - inicioDia(Date.now())) / DIA);
+const DSEM = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+
+function hora(t) {
+  const d = new Date(t); let h = d.getHours(); const m = d.getMinutes(), pm = h >= 12;
+  h = h % 12 || 12;
+  return h + (m ? ':' + pad(m) : '') + (pm ? ' p.m.' : ' a.m.');
+}
+function diaTxt(t) {
+  const n = diasEntre(t), d = new Date(t);
+  if (n === 0) return 'hoy';
+  if (n === 1) return 'mañana';
+  if (n === -1) return 'ayer';
+  if (n > 1 && n < 7) return DSEM[d.getDay()];
+  return DSEM[d.getDay()].slice(0, 3) + ' ' + d.getDate() + ' de ' + MESES[d.getMonth()];
+}
+function falta(t) {
+  const m = Math.round((t - Date.now()) / MIN), a = Math.abs(m);
+  let s;
+  if (a < 1) return 'ahora';
+  if (a < 60) s = a + ' min';
+  else if (a < 60 * 24) { const h = Math.floor(a / 60), r = a % 60; s = h + ' h' + (r && h < 5 ? ' ' + r + ' min' : ''); }
+  else { const d = Math.round(a / 1440); s = d + (d === 1 ? ' día' : ' días'); }
+  return m > 0 ? 'en ' + s : 'hace ' + s;
+}
+function siguienteRep(cuando, rep, ahora) {
+  const d = new Date(cuando); let g = 0;
+  do {
+    if (rep === 'dia') d.setDate(d.getDate() + 1);
+    else if (rep === 'lab') { do d.setDate(d.getDate() + 1); while (d.getDay() === 0 || d.getDay() === 6); }
+    else if (rep === 'sem') d.setDate(d.getDate() + 7);
+    else if (rep === 'mes') d.setMonth(d.getMonth() + 1);
+    else if (rep === 'ano') d.setFullYear(d.getFullYear() + 1);
+    else return 0;
+  } while (d.getTime() <= ahora && ++g < 5000);
+  return d.getTime();
+}
+const REP = { '': 'No se repite', dia: 'Cada día', lab: 'De lunes a viernes', sem: 'Cada semana', mes: 'Cada mes', ano: 'Cada año' };
+const INS = { suave: ['Suave', 'cada hora'], normal: ['Normal', 'cada 20 min'], fuerte: ['Fuerte', 'cada 5 min'] };
+
+// ---------- entender lo que escribes: "pagar la luz mañana a las 5" ----------
+function entender(texto) {
+  let t = ' ' + texto.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '') + ' ';
+  const quitar = [];
+  const usa = (re, fn) => { const m = t.match(re); if (m) { quitar.push(m[0].trim()); t = t.replace(m[0], ' '); fn(m); return true; } return false; };
+  let dia = null, h = null, m = 0, rel = null, rep = '';
+  usa(/\ben (\d{1,3}|media|una|un) ?(minutos?|mins?|horas?|hrs?|h)\b/, x => {
+    const n = x[1] === 'media' ? 30 : (x[1] === 'una' || x[1] === 'un') ? 1 : +x[1];
+    rel = /^h/.test(x[2]) ? (x[1] === 'media' ? 30 : n * 60) : n;
+  });
+  usa(/\b(todos los dias|cada dia|diario)\b/, () => rep = 'dia') ||
+  usa(/\b(cada semana|semanal)\b/, () => rep = 'sem') ||
+  usa(/\b(cada mes|mensual)\b/, () => rep = 'mes');
+  usa(/\bpasado manana\b/, () => dia = 2) ||
+  usa(/\bmanana(?! (en|por) la)\b(?!\s*a las \d.*de la manana)/, () => dia = 1) ||
+  usa(/\bhoy\b/, () => dia = 0);
+  usa(/\b(el |este |proximo )?(lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b/, x => {
+    const obj = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'].indexOf(x[2]);
+    let n = (obj - new Date().getDay() + 7) % 7; if (n === 0) n = 7; dia = n;
+  });
+  usa(/\b(a las|a la|alas|tipo|como a las) (\d{1,2})(?::(\d{2}))? ?(am|a\.m\.|pm|p\.m\.|de la manana|de la tarde|de la noche)?\b/, x => {
+    h = +x[2]; m = +(x[3] || 0); const s = x[4] || '';
+    if (/p|tarde|noche/.test(s) && h < 12) h += 12;
+    else if (/a|manana/.test(s) && h === 12) h = 0;
+    else if (!s && h >= 1 && h <= 7) h += 12;              // "a las 5" casi siempre es de la tarde
+  }) || usa(/\b(\d{1,2})(?::(\d{2}))? ?(am|pm|a\.m\.|p\.m\.)\b/, x => {
+    h = +x[1]; m = +(x[2] || 0); if (/p/.test(x[3]) && h < 12) h += 12; if (/a/.test(x[3]) && h === 12) h = 0;
+  });
+  usa(/\besta noche\b|\bpor la noche\b|\ben la noche\b/, () => { if (h === null) h = 20; if (dia === null) dia = 0; }) ||
+  usa(/\besta tarde\b|\bpor la tarde\b|\ben la tarde\b/, () => { if (h === null) h = 15; if (dia === null) dia = 0; }) ||
+  usa(/\b(por|en) la manana\b/, () => { if (h === null) h = 9; });
+  let cuando = null;
+  if (rel !== null) cuando = Date.now() + rel * MIN;
+  else if (dia !== null || h !== null) {
+    const d = new Date(); d.setDate(d.getDate() + (dia || 0));
+    d.setHours(h === null ? 9 : h, h === null ? 0 : m, 0, 0);
+    if (d.getTime() <= Date.now() && dia === null) d.setDate(d.getDate() + 1);
+    cuando = d.getTime();
+  }
+  if (cuando === null && !rep) return null;
+  // quitar las palabras de tiempo del título, respetando mayúsculas y tildes originales
+  let titulo = texto;
+  for (const q of quitar) {
+    const sin = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+    const base = sin(titulo), i = base.indexOf(q);
+    if (i >= 0) titulo = titulo.slice(0, i) + titulo.slice(i + q.length);
+  }
+  titulo = titulo.replace(/\s{2,}/g, ' ').replace(/\s+([,.])/g, '$1').replace(/[\s,]+$/, '').trim();
+  return { cuando, rep, titulo: titulo || texto };
+}
+
+// ---------- datos ----------
+const pendientes = () => D.tareas.filter(t => !t.hecha);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+function usar(json) { if (json) { D = JSON.parse(json); ver = D.ver; } pinta(); }
+function guarda(t) { usar(N.guardarTarea(JSON.stringify(t))); }
+
+function ordenar(l) {
+  return l.sort((a, b) => (a.cuando || 9e15) - (b.cuando || 9e15) || a.creada - b.creada);
+}
+
+// ---------- pantallas ----------
+let vista = 'hoy';
+const AURA = { hoy: '#F1E7D8', hechas: '#F1E7D8', gym: '#F4D3CD', mente: '#E2DAF2', logros: '#EEE4D2', ajustes: '#F3F2F0' };
+const VISTAS = { hoy: 'vHoy', hechas: 'vHechas', ajustes: 'vAjustes', logros: 'vLogros', mente: 'vMente', gym: 'vGym' };
+function ir(v) {
+  vista = v;
+  for (const k in VISTAS) $(VISTAS[k]).hidden = v !== k;
+  $('bHechas').classList.toggle('on', v === 'hechas'); $('bAjustes').classList.toggle('on', v === 'ajustes');
+  $('bPuntos').classList.toggle('on', v === 'logros');
+  document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-current', b.dataset.tab === (v === 'hechas' ? 'hoy' : v) ? 'page' : 'false'));
+  $('fCaptura').hidden = v !== 'hoy' && v !== 'hechas';
+  document.body.classList.toggle('con-captura', !$('fCaptura').hidden);
+  document.body.dataset.vista = v;
+  $('bMas').hidden = !(v === 'hoy' || v === 'gym'); $('bHechas').hidden = v !== 'hoy' && v !== 'hechas';
+  if (N.barra) N.barra(AURA[v] || '#F3F2F0');
+  pinta(); window.scrollTo(0, 0);
+}
+
+function pinta() {
+  const ahora = new Date();
+  $('fecha').textContent = DSEM[ahora.getDay()] + ' ' + ahora.getDate() + ' de ' + MESES[ahora.getMonth()];
+  const p = pendientes(), atr = p.filter(t => t.cuando && t.cuando <= Date.now()).length;
+  $('saludo').textContent = vista === 'hechas' ? 'Lo que ya hiciste' : vista === 'ajustes' ? 'Ajustes' : vista === 'logros' ? 'Logros y premios' : vista === 'mente' ? 'Entrena tu memoria' : vista === 'gym' ? 'Gimnasio'
+    : !p.length ? 'Todo al día' : atr ? (atr === 1 ? 'Se te pasó 1 cosa' : 'Se te pasaron ' + atr) : p.length === 1 ? 'Tienes 1 pendiente' : 'Tienes ' + p.length + ' pendientes';
+  pintaPuntos();
+  if (vista === 'hoy') pintaHoy(); else if (vista === 'hechas') pintaHechas(); else if (vista === 'logros') pintaLogros();
+  else if (vista === 'mente') pintaMente(); else if (vista === 'gym') pintaGym(); else pintaAjustes();
+  revisarLogros();
+}
+
+const ICO = {
+  check: '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  rep: '<svg viewBox="0 0 24 24"><path d="M17 2.5l3 3-3 3M4 11V9.5a4 4 0 014-4h12M7 21.5l-3-3 3-3M20 13v1.5a4 4 0 01-4 4H4"/></svg>',
+  imp: '<svg viewBox="0 0 24 24"><path d="M12 3v11M12 19.5v.5"/></svg>',
+  reloj: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+  luego: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+};
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+function alertaPermisos() {
+  let p = {}; try { p = JSON.parse(N.permisos()); } catch (e) { }
+  if (apkNueva) return `<div class="alerta"><p><b>Hay una versión nueva de la app</b>Trae mejoras por dentro. Se instala encima y tus datos se quedan.</p><button data-perm="apk">Instalar</button></div>`;
+  if (p.notis === false) return `<div class="alerta"><p><b>Los avisos están apagados</b>Sin ellos no te puedo recordar nada.</p><button data-perm="notis">Activar</button></div>`;
+  if (p.exactas === false) return `<div class="alerta"><p><b>Falta permitir alarmas</b>Para avisarte a la hora exacta.</p><button data-perm="exactas">Permitir</button></div>`;
+  if (D.aj.pantalla !== false && p.encima === false && pendientes().length && !localStorage.getItem('encima-no')) return `<div class="alerta"><p><b>Que el recordatorio salte en tu pantalla</b>Permite "mostrar encima de otras apps" para que aparezca aunque estés usando el celular.</p><button data-perm="encima">Permitir</button></div>`;
+  if (D.aj.pantalla !== false && p.completa === false) return `<div class="alerta"><p><b>Falta permitir pantalla completa</b>Para que el recordatorio aparezca con el celular bloqueado.</p><button data-perm="completa">Permitir</button></div>`;
+  if (p.bateria === false && pendientes().length && !localStorage.getItem('bat-ok')) return `<div class="alerta"><p><b>Que el celular no me apague</b>Algunos celulares cierran la app y los avisos no llegan.</p><button data-perm="bateria">Arreglar</button></div>`;
+  return '';
+}
+
+let yaAto = false;
+function pintaHoy() {
+  const p = ordenar(pendientes()), ahora = Date.now();
+  let h = alertaPermisos();
+  const conHora = p.filter(t => t.cuando);
+  const primero = conHora[0] || p[0];
+  if (!p.length) {
+    h += `<div class="vacio"><h2>Tu cabeza no es una lista</h2><p>Escribe abajo lo que tengas pendiente, aunque sea pequeño. Yo me encargo de recordártelo.</p></div>`;
+  } else {
+    const tarde = primero.cuando && primero.cuando <= ahora;
+    const cuando = !primero.cuando ? 'Sin hora todavía: ponle una para que te avise'
+      : tarde ? 'Era para ' + (diasEntre(primero.cuando) === 0 ? 'las ' : diaTxt(primero.cuando) + ' a las ') + hora(primero.cuando) + ', ' + falta(primero.cuando)
+      : (diasEntre(primero.cuando) === 0 ? 'Hoy a las ' : diaTxt(primero.cuando).replace(/^./, c => c.toUpperCase()) + ' a las ') + hora(primero.cuando) + ', ' + falta(primero.cuando);
+    h += `<article class="siguiente${tarde ? ' tarde' : ''}" data-id="${primero.id}">
+      <svg class="hilo" viewBox="0 0 400 44" preserveAspectRatio="none" aria-hidden="true">
+        <path class="${yaAto ? '' : 'trazo'}" d="M-10 14 C 60 10, 120 18, 180 14 C 214 12, 226 30, 214 34 C 200 39, 196 20, 216 16 C 246 10, 300 20, 410 12"/>
+      </svg>
+      <p class="que">${tarde ? 'Se te está pasando' : 'Lo siguiente'}</p>
+      <h2>${esc(primero.t)}</h2>
+      <p class="cuando">${cuando}</p>
+      ${primero.si ? `<p class="plan"><b>Tu plan</b>${esc(primero.si)}</p>` : ''}
+      ${primero.n ? `<p class="nota">${esc(primero.n)}</p>` : ''}
+      <div class="acciones">
+        <button class="btn btn-tinta" data-hecho="${primero.id}">${ICO.check} Hecho</button>
+        <button class="btn btn-claro" data-luego="${primero.id}">${primero.cuando ? 'Luego' : 'Ponerle hora'}</button>
+      </div>
+    </article>`;
+    const resto = p.filter(t => t !== primero);
+    const g = { tarde: [], hoy: [], manana: [], semana: [], despues: [], sin: [] };
+    for (const t of resto) {
+      if (!t.cuando) g.sin.push(t);
+      else if (t.cuando <= ahora) g.tarde.push(t);
+      else { const n = diasEntre(t.cuando); (n === 0 ? g.hoy : n === 1 ? g.manana : n < 7 ? g.semana : g.despues).push(t); }
+    }
+    const T = { tarde: 'Atrasado', hoy: 'Hoy', manana: 'Mañana', semana: 'Esta semana', despues: 'Más adelante', sin: 'Sin hora' };
+    for (const k of Object.keys(g)) if (g[k].length) {
+      h += `<section class="grupo${k === 'tarde' ? ' tarde' : ''}"><h3>${T[k]} <span>${g[k].length}</span></h3><ul class="lista">${g[k].map(fila).join('')}</ul></section>`;
+    }
+  }
+  $('vHoy').innerHTML = h;
+  if (p.length) yaAto = true;
+}
+
+function fila(t) {
+  const ahora = Date.now(), tarde = t.cuando && t.cuando <= ahora;
+  const partes = [];
+  if (t.cuando) partes.push(`<span class="${tarde ? 'rojo' : ''}">${tarde ? falta(t.cuando).replace(/^./, c => c.toUpperCase()) : (diasEntre(t.cuando) > 1 ? diaTxt(t.cuando) + ', ' : '') + hora(t.cuando)}</span>`);
+  if (t.rep) partes.push(`<span class="marca">${ICO.rep} ${REP[t.rep].toLowerCase()}</span>`);
+  if (t.imp) partes.push(`<span class="marca rojo">${ICO.imp}importante</span>`);
+  if (t.n) partes.push('<span>con nota</span>');
+  return `<li class="fila${t.imp ? ' imp' : ''}" data-id="${t.id}">
+    <button class="check" data-hecho="${t.id}" aria-label="Marcar como hecho"><i>${ICO.check}</i></button>
+    <button class="txt" data-editar="${t.id}"><b>${esc(t.t)}</b>${partes.length ? `<small>${partes.join('')}</small>` : ''}</button></li>`;
+}
+
+function pintaHechas() {
+  const l = D.tareas.filter(t => t.hecha).sort((a, b) => b.hecha - a.hecha);
+  let h = '';
+  if (!l.length) h = `<div class="vacio"><h2>Aquí verás lo que cumpliste</h2><p>Cada vez que marques algo como hecho, aparece en esta lista.</p></div>`;
+  else {
+    const dias = {};
+    for (const t of l.slice(0, 200)) (dias[ymd(t.hecha)] = dias[ymd(t.hecha)] || []).push(t);
+    for (const k of Object.keys(dias)) {
+      const t0 = dias[k][0].hecha;
+      h += `<section class="grupo"><h3>${diaTxt(t0).replace(/^./, c => c.toUpperCase())} <span>${dias[k].length}</span></h3><ul class="lista">` +
+        dias[k].map(t => `<li class="fila lista-hecha"><button class="check" data-reabrir="${t.id}" aria-label="Volver a pendiente"><i>${ICO.check}</i></button>
+          <div class="txt"><b>${esc(t.t)}</b><small>${hora(t.hecha)}</small></div></li>`).join('') + '</ul></section>';
+    }
+    h += `<button class="enlace" id="bLimpiar">Borrar lo hecho hace más de 30 días</button>`;
+  }
+  $('vHechas').innerHTML = h;
+}
+
+function pintaAjustes() {
+  let p = {}; try { p = JSON.parse(N.permisos()); } catch (e) { }
+  const aj = D.aj, est = (ok, t, s, perm, b) => `<div class="estado${ok ? '' : ' mal'}"><span class="punto"></span><div>${t}<small>${s}</small></div>${ok ? '' : `<button data-perm="${perm}">${b}</button>`}</div>`;
+  $('vAjustes').innerHTML = `
+    <p class="texto-tenue">Revisa que todo esté en verde para que ningún aviso se pierda.</p>
+    <div class="tarjeta">
+      ${est(p.notis !== false, 'Avisos', p.notis !== false ? 'Activados' : 'Apagados: no te puedo avisar', 'notis', 'Activar')}
+      ${est(p.exactas !== false, 'Alarmas a la hora exacta', p.exactas !== false ? 'Permitidas' : 'Sin permiso: pueden llegar tarde', 'exactas', 'Permitir')}
+      ${est(p.bateria !== false, 'Batería sin restricciones', p.bateria !== false ? 'El celular no cerrará la app' : 'El celular puede cerrar la app y perder avisos', 'bateria', 'Arreglar')}
+      <button class="enlace" id="bProbar">Probar cómo se ve un aviso</button>
+    </div>
+    <div class="tarjeta">
+      <div class="interruptor"><div><b>Recordatorio en pantalla completa</b><small>Cuando llega la hora, aparece encima de todo y no se quita hasta que elijas: hecho o posponer</small></div>
+        <button class="sw" role="switch" aria-checked="${aj.pantalla !== false}" data-aj="pantalla"></button></div>
+      ${aj.pantalla !== false ? `
+      ${est(p.encima !== false, 'Encima de otras apps', p.encima !== false ? 'Salta aunque estés usando el celular' : 'Sin permiso: solo verás la notificación', 'encima', 'Permitir')}
+      ${est(p.completa !== false, 'Con el celular bloqueado', p.completa !== false ? 'Enciende la pantalla y aparece' : 'Sin permiso: no enciende la pantalla', 'completa', 'Permitir')}
+      <button class="enlace" id="bProbarPantalla">Probar la pantalla de recordatorio</button>` : ''}
+    </div>
+    <div class="tarjeta">
+      <div class="interruptor"><div><b>Pendientes siempre a la vista</b><small>Una notificación fija y silenciosa con lo que te falta</small></div>
+        <button class="sw indigo" role="switch" aria-checked="${aj.fija}" data-aj="fija"></button></div>
+      <div class="interruptor"><div><b>Plan del día y repaso de la noche</b><small>En la mañana: lo que tienes hoy. En la noche: lo que viene y lo que no anotaste</small></div>
+        <button class="sw indigo" role="switch" aria-checked="${aj.resumen}" data-aj="resumen"></button></div>
+      <div class="fila-hora"><div>Plan del día<small>Cuándo te digo lo que tienes</small></div><input type="time" value="${aj.manana}" data-hora="manana"></div>
+      <div class="fila-hora"><div>Repaso de la noche<small>Para dejar todo anotado antes de dormir</small></div><input type="time" value="${aj.noche}" data-hora="noche"></div>
+    </div>
+    <div class="tarjeta">
+      <div class="fila-hora"><div>Silencio desde<small>No te insisto mientras duermes</small></div><input type="time" value="${aj.silIni}" data-hora="silIni"></div>
+      <div class="fila-hora"><div>Hasta<small>Lo pendiente vuelve a sonar a esta hora</small></div><input type="time" value="${aj.silFin}" data-hora="silFin"></div>
+    </div>
+    <div class="tarjeta">
+      <button class="enlace" id="bExportar">Guardar una copia de mis pendientes</button>
+      <button class="enlace" id="bImportar">Recuperar desde una copia</button>
+    </div>
+    <p class="texto-tenue">Si algo importante no se puede olvidar, márcalo como importante: suena más fuerte y te insiste cada 5 minutos.</p>
+    <p class="texto-tenue">${(() => { try { const v = JSON.parse(N.versiones()); return `Versión ${v.apk}.${v.web}. Se actualiza sola cuando tienes internet.`; } catch (e) { return ''; } })()}</p>`;
+}
+
+// ---------- hojas ----------
+let hojaAbierta = null;
+function abreHoja(html, alAbrir) {
+  $('hoja').innerHTML = html; $('hoja').hidden = false; $('velo').hidden = false; hojaAbierta = true;
+  $('hoja').scrollTop = 0; if (alAbrir) alAbrir($('hoja'));
+}
+function cierraHoja() { $('hoja').hidden = true; $('velo').hidden = true; $('hoja').innerHTML = ''; hojaAbierta = null; }
+$('velo').onclick = cierraHoja;
+
+function opcionesCuando() {
+  const h = new Date().getHours(), o = [['p60', 'En 1 hora', hora(Date.now() + 60 * MIN)]];
+  if (h < 14) o.push(['t15', 'Esta tarde', '3 p.m.']);
+  if (h < 19) o.push(['t20', 'Esta noche', '8 p.m.']);
+  o.push(['m9', 'Mañana', '9 a.m.']);
+  if (h >= 19) o.push(['m15', 'Mañana en la tarde', '3 p.m.']);
+  o.push(['elegir', 'Elegir día y hora', ''], ['sin', 'Sin hora', 'solo anotarlo']);
+  return o;
+}
+function tiempoDe(op) {
+  return { p60: Date.now() + 60 * MIN, t15: enDias(0, '15:00'), t20: enDias(0, '20:00'), m9: enDias(1, '09:00'), m15: enDias(1, '15:00'), sin: 0 }[op];
+}
+
+/** hoja para anotar o editar. t = tarea existente o null */
+function hojaTarea(t, textoNuevo) {
+  const nuevo = !t;
+  let det = null;
+  if (nuevo) {
+    det = entender(textoNuevo);
+    t = { id: uid(), t: det ? det.titulo : textoNuevo, n: '', cuando: det && det.cuando ? det.cuando : 0, imp: false, rep: det ? det.rep : '', ins: 'normal', hecha: 0, creada: Date.now(), sig: 0, avisos: 0 };
+  }
+  const x = Object.assign({}, t);
+  let elegido = nuevo ? (det && det.cuando ? 'det' : null) : (x.cuando ? 'elegir' : 'sin');
+  const ops = opcionesCuando();
+  abreHoja(`
+    ${nuevo ? '<h2>¿Cuándo te aviso?</h2><p class="sub">Elige una hora y te recuerdo. Si no lo haces, te insisto.</p>' : '<h2>Editar</h2><p class="sub">Cambia lo que necesites.</p>'}
+    <label class="campo"><span>Qué tienes que hacer</span><input id="eT" maxlength="140" value="${esc(x.t)}"></label>
+    ${det && det.cuando ? `<div class="detectado">${ICO.reloj}<span>Entendí: ${diaTxt(det.cuando)} a las ${hora(det.cuando)}</span></div>` : ''}
+    <div class="chips grandes" id="eOps">
+      ${ops.map(o => `<button class="chip" data-op="${o[0]}">${o[1]}${o[2] ? `<small>${o[2]}</small>` : ''}</button>`).join('')}
+    </div>
+    <div class="dos" id="eFecha" hidden style="margin-top:12px">
+      <label class="campo"><span>Día</span><input type="date" id="eDia"></label>
+      <label class="campo"><span>Hora</span><input type="time" id="eHora"></label>
+    </div>
+    <div class="interruptor" style="margin-top:8px"><div><b>Importante</b><small>Suena más fuerte, te insiste cada 5 min y suena aunque sea de noche</small></div>
+      <button class="sw" role="switch" id="eImp" aria-checked="${!!x.imp}"></button></div>
+    <label class="campo"><span>Se repite</span><select id="eRep">${Object.keys(REP).map(k => `<option value="${k}"${x.rep === k ? ' selected' : ''}>${REP[k]}</option>`).join('')}</select></label>
+    <div class="campo"><span>Si no lo marcas como hecho, te vuelvo a avisar</span>
+      <div class="chips" id="eIns">${Object.keys(INS).map(k => `<button class="chip${x.ins === k ? ' on' : ''}" data-ins="${k}">${INS[k][0]}<small>${INS[k][1]}</small></button>`).join('')}</div></div>
+    <label class="campo"><span>¿Dónde o después de qué lo harás? (opcional)</span><input id="eSi" maxlength="120" value="${esc(x.si || '')}" placeholder="Ej.: apenas llegue a la casa, después de almorzar">
+      <small class="ayuda">Decidir el momento exacto hace mucho más probable que lo hagas.</small></label>
+    <label class="campo"><span>Nota (opcional)</span><textarea id="eN" maxlength="600" placeholder="Detalles, número, dirección…">${esc(x.n || '')}</textarea></label>
+    <div class="pie">
+      ${nuevo ? '' : '<button class="btn btn-rojo" id="eBorrar">Borrar</button>'}
+      <button class="btn btn-tinta" id="eOk">${nuevo ? 'Guardar' : 'Guardar cambios'}</button>
+    </div>`, h => {
+    const marcaOp = op => {
+      elegido = op;
+      h.querySelectorAll('[data-op]').forEach(b => b.classList.toggle('on', b.dataset.op === op));
+      $('eFecha').hidden = op !== 'elegir';
+      if (op === 'elegir') {
+        const base = x.cuando || enDias(0, '18:00') > Date.now() && enDias(0, '18:00') || enDias(1, '09:00');
+        if (!$('eDia').value) { $('eDia').value = ymd(base); $('eHora').value = hhmm(base); }
+      }
+    };
+    h.querySelectorAll('[data-op]').forEach(b => b.onclick = () => marcaOp(b.dataset.op));
+    if (elegido && elegido !== 'det') marcaOp(elegido);
+    if (!nuevo && x.cuando) { $('eDia').value = ymd(x.cuando); $('eHora').value = hhmm(x.cuando); }
+    $('eImp').onclick = e => { const v = e.currentTarget.getAttribute('aria-checked') !== 'true'; e.currentTarget.setAttribute('aria-checked', v);
+      if (v) h.querySelectorAll('[data-ins]').forEach(b => b.classList.toggle('on', b.dataset.ins === 'fuerte')); };
+    h.querySelectorAll('[data-ins]').forEach(b => b.onclick = () => h.querySelectorAll('[data-ins]').forEach(c => c.classList.toggle('on', c === b)));
+    if (nuevo && !(det && det.cuando)) setTimeout(() => {}, 0);
+    $('eOk').onclick = () => {
+      const tit = $('eT').value.trim();
+      if (!tit) { $('eT').focus(); return; }
+      let cuando = x.cuando;
+      if (elegido === 'det') cuando = det.cuando;
+      else if (elegido === 'elegir') {
+        if (!$('eDia').value || !$('eHora').value) { toast('Elige el día y la hora'); return; }
+        const [y, mo, d] = $('eDia').value.split('-'), [hh, mm] = $('eHora').value.split(':');
+        cuando = new Date(+y, mo - 1, +d, +hh, +mm).getTime();
+      } else if (elegido) cuando = tiempoDe(elegido);
+      else if (nuevo) { toast('Elige cuándo te aviso, o "Sin hora"'); h.querySelector('#eOps').scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+      const cambioHora = cuando !== t.cuando;
+      Object.assign(x, { t: tit, n: $('eN').value.trim(), si: $('eSi').value.trim(), cuando, imp: $('eImp').getAttribute('aria-checked') === 'true', rep: $('eRep').value,
+        ins: (h.querySelector('[data-ins].on') || {}).dataset ? h.querySelector('[data-ins].on').dataset.ins : 'normal' });
+      if (cambioHora || nuevo) { x.sig = 0; x.avisos = 0; }
+      guarda(x); cierraHoja();
+      toast(nuevo ? (cuando ? 'Te aviso ' + diaTxt(cuando) + ' a las ' + hora(cuando) : 'Anotado') : 'Cambios guardados');
+    };
+    if (!nuevo) $('eBorrar').onclick = () => { const copia = Object.assign({}, t); usar(N.borrarTarea(t.id)); cierraHoja();
+      toast('Borrado', () => guarda(copia)); };
+  });
+}
+
+function hojaLuego(t) {
+  if (!t.cuando) return hojaTarea(t);
+  const h = new Date().getHours();
+  const ops = [['p15', 'En 15 min'], ['p60', 'En 1 hora'], ['p180', 'En 3 horas']];
+  if (h < 19) ops.push(['noche', 'Esta noche', '8 p.m.']);
+  ops.push(['manana', 'Mañana', '9 a.m.'], ['otra', 'Otro día y hora']);
+  abreHoja(`<h2>${esc(t.t)}</h2><p class="sub">¿Para cuándo lo dejas? Te vuelvo a avisar.</p>
+    <div class="chips grandes">${ops.map(o => `<button class="chip" data-p="${o[0]}">${o[1]}${o[2] ? `<small>${o[2]}</small>` : ''}</button>`).join('')}</div>`, hj => {
+    hj.querySelectorAll('[data-p]').forEach(b => b.onclick = () => {
+      if (b.dataset.p === 'otra') { cierraHoja(); return hojaTarea(t); }
+      usar(N.accion(t.id, b.dataset.p)); cierraHoja();
+      const n = D.tareas.find(x => x.id === t.id); toast('Te aviso ' + diaTxt(n.cuando) + ' a las ' + hora(n.cuando));
+    });
+  });
+}
+
+// ---------- hecho, con deshacer ----------
+function hecho(id, el) {
+  const antes = Object.assign({}, D.tareas.find(t => t.id === id));
+  const fila = el && el.closest('.fila');
+  const listo = () => {
+    usar(N.accion(id, 'hecho'));
+    const n = D.tareas.find(t => t.id === id), u = D.pr && D.pr.ult, g = u && u.id === id ? u.g : 0;
+    const gano = g ? ' Ganaste ' + g + ' puntos.' : '';
+    toast(n && !n.hecha ? 'Hecho.' + gano + ' Próxima: ' + diaTxt(n.cuando) + ' a las ' + hora(n.cuando) : 'Hecho.' + gano, () => { usar(N.quitarPremio(id)); guarda(antes); });
+  };
+  if (fila) { fila.classList.add('lista-hecha'); setTimeout(() => fila.classList.add('sale'), 260); setTimeout(listo, 520); }
+  else listo();
+}
+
+// ---------- aviso corto (toast) ----------
+let tt;
+function toast(txt, deshacer) {
+  const a = $('aviso'); clearTimeout(tt);
+  a.innerHTML = '<span></span>' + (deshacer ? '<button>Deshacer</button>' : '');
+  a.firstChild.textContent = txt; a.hidden = false;
+  if (deshacer) a.querySelector('button').onclick = () => { a.hidden = true; deshacer(); };
+  tt = setTimeout(() => a.hidden = true, deshacer ? 5000 : 2600);
+}
+
+// ---------- eventos ----------
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const ds = b.dataset, buscar = id => D.tareas.find(t => t.id === id);
+  if (ds.hecho) hecho(ds.hecho, b);
+  else if (ds.luego) hojaLuego(buscar(ds.luego));
+  else if (ds.editar) hojaTarea(buscar(ds.editar));
+  else if (ds.reabrir) { const t = buscar(ds.reabrir); t.hecha = 0; t.sig = 0; t.avisos = 0; if (t.cuando && t.cuando < Date.now()) t.cuando = 0; guarda(t); toast('Volvió a pendientes'); }
+  else if (ds.perm) {
+    if (ds.perm === 'notis') N.pedirNotis(); else if (ds.perm === 'exactas') N.abrirExactas();
+    else if (ds.perm === 'apk') { b.disabled = true; b.textContent = 'Bajando…'; N.instalarApk(); }
+    else if (ds.perm === 'encima') N.abrirEncima(); else if (ds.perm === 'completa') N.abrirCompleta();
+    else { N.abrirBateria(); localStorage.setItem('bat-ok', '1'); }
+  } else if (ds.aj) { const v = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', v); usar(N.guardarAjustes(JSON.stringify({ [ds.aj]: v }))); }
+});
+document.addEventListener('change', e => {
+  const i = e.target; if (i.dataset && i.dataset.hora && i.value) usar(N.guardarAjustes(JSON.stringify({ [i.dataset.hora]: i.value })));
+});
+$('bHechas').onclick = () => ir(vista === 'hechas' ? 'hoy' : 'hechas');
+$('bAjustes').onclick = () => ir(vista === 'ajustes' ? 'hoy' : 'ajustes');
+$('bPuntos').onclick = () => ir(vista === 'logros' ? 'hoy' : 'logros');
+$('bMas').onclick = () => { if (vista === 'gym') { if (!G || !G.perfil) hojaPerfil(); else hojaMas(); } else { if (vista !== 'hoy') ir('hoy'); $('iCaptura').focus(); } };
+document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => ir(b.dataset.tab));
+['click', 'input', 'change'].forEach(t => $('sesion').addEventListener(t, sesEvento));
+$('vHechas').addEventListener('click', e => {
+  if (e.target.id !== 'bLimpiar') return;
+  const lim = Date.now() - 30 * DIA; D.tareas.filter(t => t.hecha && t.hecha < lim).forEach(t => usar(N.borrarTarea(t.id))); toast('Listo');
+});
+$('vAjustes').addEventListener('click', e => {
+  if (e.target.id === 'bProbar') { N.prueba(); toast('Mira tus notificaciones'); }
+  if (e.target.id === 'bProbarPantalla') N.pruebaPantalla();
+  if (e.target.id === 'bExportar') N.compartir(JSON.stringify(D));
+  if (e.target.id === 'bImportar') abreHoja(`<h2>Recuperar desde una copia</h2><p class="sub">Pega aquí el texto de la copia que guardaste. Reemplaza lo que tienes ahora.</p>
+    <label class="campo"><textarea id="iCopia" rows="6"></textarea></label><div class="pie"><button class="btn btn-tinta" id="bRecuperar">Recuperar</button></div>`, () => {
+    $('bRecuperar').onclick = () => { const r = (() => { try { return N.importar($('iCopia').value.trim()); } catch (x) { return ''; } })();
+      if (!r) return toast('Ese texto no es una copia de Acuérdate'); usar(r); cierraHoja(); toast('Recuperado'); };
+  });
+});
+
+$('fCaptura').onsubmit = e => {
+  e.preventDefault();
+  const v = $('iCaptura').value.trim();
+  if (!v) { $('iCaptura').focus(); return; }
+  $('iCaptura').value = ''; $('iCaptura').blur();
+  hojaTarea(null, v);
+};
+$('bMic').onclick = () => { if (!N.dictar()) toast('Este celular no tiene dictado por voz'); };
+window.alDictar = txt => { if (txt) { $('iCaptura').value = txt; $('fCaptura').requestSubmit(); } };
+
+// desde un aviso, la notificación fija o el widget
+window.alVolver = que => {
+  refrescar(true);
+  if (!que) return;
+  cierraHoja(); if (vista !== 'hoy') ir('hoy');
+  if (que === 'nuevo') setTimeout(() => $('iCaptura').focus(), 250);
+  else if (que !== 'hoy') { const t = D.tareas.find(x => x.id === que); if (t && !t.hecha) hojaLuego(t); }
+};
+window.atras = () => {
+  if (hojaAbierta) { cierraHoja(); return true; }
+  if (!$('juego').hidden) { cierraJuego(); return true; }
+  if (pilaPanel.length) { cierraPanel(); return true; }
+  if (!$('sesion').hidden) { minimizaSesion(); return true; }
+  if (vista !== 'hoy') { ir('hoy'); return true; }
+  return false;
+};
+
+// si algo cambió desde un aviso (Hecho / Posponer), se ve al instante
+function refrescar(forzar) {
+  const v = +N.version();
+  if (forzar || v !== ver) { D = JSON.parse(N.datos()); ver = D.ver; if (libre()) pinta(); }
+}
+setInterval(() => { if (!document.hidden) refrescar(); }, 1500);
+const libre = () => !hojaAbierta && $('juego').hidden && $('panel').hidden && $('sesion').hidden;
+setInterval(() => { if (!document.hidden && libre()) pinta(); }, 30000);
+setInterval(() => { if (!document.hidden && vista === 'gym' && libre()) gRefrescarPasos(); }, 4000);   // pasos en vivo   // "en 5 min" se mantiene al día
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refrescar(true); });
+
+// ---------- actualizaciones: la app se pone al día sola desde el servidor ----------
+let apkNueva = 0, recargar = false, ultRevision = 0;
+function revisarNube() { if (N.actualizar && Date.now() - ultRevision > 30 * 60000) { ultRevision = Date.now(); N.actualizar(); } }
+window.alActualizar = r => {
+  if (r.apk && r.apk !== apkNueva) { apkNueva = r.apk; if (libre()) pinta(); }
+  if (r.web) { recargar = true; sessionStorage.setItem('nota-act', r.nota || 'Ya tienes lo último'); }
+};
+window.alInstalar = r => { if (r !== 'ok') toast(r); pinta(); };
+setInterval(() => { if (recargar && libre() && !document.hidden) location.reload(); }, 2000);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { if (recargar && libre()) location.reload(); } else revisarNube();
+});
+setTimeout(revisarNube, 1500);
+if (sessionStorage.getItem('nota-act')) { const n = sessionStorage.getItem('nota-act'); sessionStorage.removeItem('nota-act'); setTimeout(() => toast('App actualizada: ' + n), 600); }
+
+ir('hoy');
+if (!localStorage.getItem('pidio')) { localStorage.setItem('pidio', '1'); try { if (JSON.parse(N.permisos()).notis === false) N.pedirNotis(); } catch (e) { } }
