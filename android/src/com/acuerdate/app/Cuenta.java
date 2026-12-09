@@ -65,7 +65,7 @@ public class Cuenta {
         int cod = h.getResponseCode();
         InputStream in = cod < 400 ? h.getInputStream() : h.getErrorStream();
         JSONObject r = new JSONObject(new String(Nube.leer(in), "UTF-8"));
-        if (cod == 401 && ruta.startsWith("datos")) { p(c).edit().remove("token").apply(); }
+        if (cod == 401 && !ruta.equals("cuenta")) { p(c).edit().remove("token").putBoolean("vencio", true).apply(); }
         if (cod >= 400) throw new Exception(r.optString("error", "Error " + cod));
         return r;
     }
@@ -94,16 +94,44 @@ public class Cuenta {
         return llego;
     }
 
-    /** crear o entrar. Devuelve {ok} o {preguntar: true} si la cuenta y el celular tienen cosas distintas. */
-    static JSONObject entrar(Context c, String accion, String correo, String clave) throws Exception {
-        JSONObject r = pedir(c, "POST", "cuenta", new JSONObject().put("accion", accion).put("correo", correo).put("clave", clave));
-        SharedPreferences.Editor e = p(c).edit().clear().putString("token", r.getString("token")).putString("correo", r.getString("correo"));
-        e.commit();
-        if ("crear".equals(accion)) { elegir(c, "celular"); return new JSONObject().put("ok", true); }
+    /** identificador fijo de este celular (sobrevive a cerrar sesión) */
+    static String dispositivo(Context c) {
+        SharedPreferences n = Nube.prefs(c);
+        String id = n.getString("dispositivo", null);
+        if (id == null) { id = java.util.UUID.randomUUID().toString(); n.edit().putString("dispositivo", id).apply(); }
+        return id;
+    }
+    static String nombreCelular() {
+        String m = android.os.Build.MANUFACTURER, mo = android.os.Build.MODEL;
+        if (mo.toLowerCase().startsWith(m.toLowerCase())) return mo;
+        return m.substring(0, 1).toUpperCase() + m.substring(1) + " " + mo;
+    }
+
+    /** crear, entrar o recuperar (con código de rescate). Devuelve {ok, rescate?} o {preguntar: true} si la cuenta y el celular tienen cosas distintas. */
+    static JSONObject entrar(Context c, String accion, String correo, String clave, String codigo, boolean confianza) throws Exception {
+        JSONObject r = pedir(c, "POST", "cuenta", new JSONObject().put("accion", accion).put("correo", correo).put("clave", clave).put("codigo", codigo)
+            .put("dispositivo", dispositivo(c)).put("nombre", nombreCelular()).put("confianza", confianza));
+        p(c).edit().clear().putString("token", r.getString("token")).putString("correo", r.getString("correo")).putBoolean("confianza", confianza).commit();
+        JSONObject res = new JSONObject().put("ok", true);
+        if (r.has("rescate")) res.put("rescate", r.getString("rescate"));
+        if ("crear".equals(accion)) { elegir(c, "celular"); return res; }
         JSONObject docs = pedir(c, "GET", "datos", null).getJSONObject("docs");
-        if (docs.length() == 0) { elegir(c, "celular"); return new JSONObject().put("ok", true); }
-        if (vacioLocal(c)) { elegir(c, "nube"); return new JSONObject().put("ok", true).put("llego", true); }
-        return new JSONObject().put("preguntar", true);
+        if (docs.length() == 0) { elegir(c, "celular"); return res; }
+        if (vacioLocal(c)) { elegir(c, "nube"); return res.put("llego", true); }
+        return res.put("ok", false).put("preguntar", true);
+    }
+    static JSONObject rescateNuevo(Context c, String clave) throws Exception {
+        return new JSONObject().put("rescate", pedir(c, "POST", "cuenta", new JSONObject().put("accion", "rescate").put("clave", clave)).getString("rescate"));
+    }
+    static JSONObject dispositivos(Context c) throws Exception { return pedir(c, "GET", "dispositivos", null); }
+    static JSONObject quitar(Context c, String id) throws Exception {
+        pedir(c, "POST", "dispositivos", new JSONObject().put("accion", "quitar").put("id", id));
+        return dispositivos(c);
+    }
+    static JSONObject confiar(Context c, String id, boolean si) throws Exception {
+        JSONObject r = pedir(c, "POST", "dispositivos", new JSONObject().put("accion", "confianza").put("id", id).put("confianza", si));
+        if (r.has("token")) p(c).edit().putString("token", r.getString("token")).putBoolean("confianza", si).apply();
+        return dispositivos(c);
     }
 
     /** "nube": quedarse con lo de la cuenta. "celular": subir lo de este celular a la cuenta. */
@@ -129,7 +157,7 @@ public class Cuenta {
     static void salir(Context c) { p(c).edit().clear().commit(); }
 
     static String estado(Context c) {
-        try { return new JSONObject().put("correo", p(c).getString("correo", "")).put("conectada", conectada(c)).put("ult", p(c).getLong("ult", 0)).put("error", p(c).getString("error", "")).toString(); }
+        try { return new JSONObject().put("correo", p(c).getString("correo", "")).put("conectada", conectada(c)).put("vencio", p(c).getBoolean("vencio", false)).put("confianza", p(c).getBoolean("confianza", true)).put("ult", p(c).getLong("ult", 0)).put("error", p(c).getString("error", "")).toString(); }
         catch (Exception e) { return "{}"; }
     }
 

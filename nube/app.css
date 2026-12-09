@@ -631,3 +631,19 @@ tr.ok .s-ok { background: var(--tinta); }
 .enlace.peligro { color: #B42318; font-weight: 400; font-size: 15px; padding-bottom: 0; }
 .c-error { color: #B42318; font-weight: 700; min-height: 1.2em; margin: 0 0 6px; }
 .btn-rojo-lleno { background: #B42318; }
+.cuenta small.mal { color: #B42318; }
+.c-filas { margin-top: 14px; border-top: 1px solid var(--linea); }
+.c-filas button { display: block; width: 100%; text-align: left; padding: 13px 0; border-bottom: 1px solid var(--linea); background: none; }
+.c-filas button small { display: block; color: var(--tenue); font-size: 14px; }
+.c-recordar { display: flex; gap: 12px; align-items: flex-start; margin: 4px 0 12px; cursor: pointer; }
+.c-recordar input { width: 24px; height: 24px; margin: 2px 0 0; accent-color: var(--tinta); flex: none; }
+.c-recordar small { display: block; color: var(--tenue); font-size: 14px; }
+.c-codigo { font: 700 20px/1 ui-monospace, 'Courier New', monospace; letter-spacing: .06em; text-transform: uppercase; }
+.c-rescate { margin: 8px 0 18px; padding: 20px 12px; border-radius: 18px; background: var(--bronce-suave); text-align: center;
+  font: 700 24px/1 ui-monospace, 'Courier New', monospace; letter-spacing: .08em; color: #4A3820; user-select: all; }
+.c-olvide { margin: 6px auto 0; color: var(--tenue); font-weight: 400; }
+.c-lista { list-style: none; padding: 0; margin: 0 0 8px; }
+.c-lista li { padding: 14px 0; border-bottom: 1px solid var(--linea); }
+.c-cel b em { font-style: normal; font-size: 12px; background: var(--tinta); color: #fff; border-radius: 8px; padding: 2px 7px; margin-left: 6px; vertical-align: 2px; }
+.c-cel small { display: block; color: var(--tenue); font-size: 14px; }
+.interruptor.chico { margin-top: 10px; padding: 0; }

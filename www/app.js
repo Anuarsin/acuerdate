@@ -3,6 +3,7 @@
    Los datos viven en el celular (Java: Datos.java). Aquí solo se muestran y se editan. */
 
 // ---------- puente con el celular (en la computadora usa un simulador con localStorage) ----------
+const simCel = { este: 'a', lista: [{ id: 'a', nombre: 'Xiaomi Redmi Note 13', confianza: true, ultimo: new Date().toISOString() }, { id: 'b', nombre: 'Samsung Galaxy A54', confianza: false, ultimo: new Date(Date.now() - 3 * 864e5).toISOString() }] };
 const N = window.Nativo || (() => {
   const K = 'acuerdate-prueba';
   const lee = () => { const d = JSON.parse(localStorage.getItem(K) || '{"tareas":[],"aj":{},"ver":0}');
@@ -41,8 +42,14 @@ const N = window.Nativo || (() => {
     pruebaPantalla: () => window.open('alerta.html?id=__prueba'),
     cuenta: () => localStorage.getItem('sim-cuenta') || '{"conectada":false}',
     cuentaLlego: () => false,
-    cuentaEntrar: (a, c, k) => setTimeout(() => { if (k.length < 6) return alCuenta({ error: 'La clave necesita al menos 6 caracteres.' });
-      localStorage.setItem('sim-cuenta', JSON.stringify({ conectada: true, correo: c, ult: Date.now() })); alCuenta(a === 'entrar' && localStorage.getItem('sim-preguntar') ? { preguntar: true } : { ok: true }); }, 400),
+    cuentaEntrar: (a, c, k, cod, conf) => setTimeout(() => { if (k.length < 6) return alCuenta({ error: 'La clave necesita al menos 6 caracteres.' });
+      if (a === 'recuperar' && cod.replace(/-/g, '').length !== 16) return alCuenta({ error: 'Ese código de rescate no corresponde a este correo.' });
+      localStorage.setItem('sim-cuenta', JSON.stringify({ conectada: true, correo: c, ult: Date.now(), confianza: conf }));
+      alCuenta(a === 'entrar' && localStorage.getItem('sim-preguntar') ? { preguntar: true } : { ok: true, ...(a !== 'entrar' ? { rescate: 'K7QM-2XPA-9TRB-HW4N' } : {}) }); }, 400),
+    cuentaRescate: k => setTimeout(() => alRescate(k.length < 6 ? { error: 'La clave no es correcta.' } : { rescate: 'P3VN-8KQA-ZT2M-X9RD' }), 300),
+    cuentaCelulares: () => setTimeout(() => alCelulares(simCel), 300),
+    cuentaQuitar: id => setTimeout(() => { simCel.lista = simCel.lista.filter(x => x.id !== id); alCelulares(simCel); }, 300),
+    cuentaConfiar: (id, v) => setTimeout(() => { simCel.lista.find(x => x.id === id).confianza = v; alCelulares(simCel); }, 300),
     cuentaElegir: () => setTimeout(() => alCuenta({ ok: true }), 300),
     cuentaBorrar: () => setTimeout(() => { localStorage.removeItem('sim-cuenta'); alCuenta({ ok: true, borrada: true }); }, 300),
     cuentaSalir: () => localStorage.removeItem('sim-cuenta'),
@@ -217,6 +224,7 @@ function alertaPermisos() {
   if (D.aj.pantalla !== false && p.encima === false && pendientes().length && !localStorage.getItem('encima-no')) return `<div class="alerta"><p><b>Que el recordatorio salte en tu pantalla</b>Permite "mostrar encima de otras apps" para que aparezca aunque estés usando el celular.</p><button data-perm="encima">Permitir</button></div>`;
   if (D.aj.pantalla !== false && p.completa === false) return `<div class="alerta"><p><b>Falta permitir pantalla completa</b>Para que el recordatorio aparezca con el celular bloqueado.</p><button data-perm="completa">Permitir</button></div>`;
   if (p.bateria === false && pendientes().length && !localStorage.getItem('bat-ok')) return `<div class="alerta"><p><b>Que el celular no me apague</b>Algunos celulares cierran la app y los avisos no llegan.</p><button data-perm="bateria">Arreglar</button></div>`;
+  if (cuentaDe().vencio && !cuentaDe().conectada) return `<div class="alerta"><p><b>Tu sesión terminó</b>Entra otra vez para que tus cosas se sigan guardando en la nube.</p><button data-perm="entrar">Entrar</button></div>`;
   if (!cuentaDe().conectada && !localStorage.getItem('cuenta-no') && (D.tareas.length >= 2 || (G && G.ses && G.ses.length))) return `<div class="alerta"><p><b>Guarda tus cosas en una cuenta</b>Si cambias de celular o desinstalas la app, no pierdes nada.</p><button data-perm="cuenta">Crear</button></div>`;
   return '';
 }
@@ -480,6 +488,7 @@ document.addEventListener('click', e => {
   else if (ds.perm) {
     if (ds.perm === 'notis') N.pedirNotis(); else if (ds.perm === 'exactas') N.abrirExactas();
     else if (ds.perm === 'cuenta') hojaCuenta('crear');
+    else if (ds.perm === 'entrar') hojaCuenta('entrar');
     else if (ds.perm === 'apk') { b.disabled = true; b.textContent = 'Bajando…'; N.instalarApk(); }
     else if (ds.perm === 'encima') N.abrirEncima(); else if (ds.perm === 'completa') N.abrirCompleta();
     else { N.abrirBateria(); localStorage.setItem('bat-ok', '1'); }
@@ -555,31 +564,55 @@ function haceCuanto(t) {
 }
 function tarjetaCuenta() {
   const c = cuentaDe();
+  if (!c.conectada && c.vencio && c.correo) return `<div class="tarjeta cuenta"><b>Tu cuenta</b><p>${esc(c.correo)}<small class="mal">La sesión terminó en este celular. Entra otra vez para seguir guardando en la nube.</small></p>
+    <div class="pie"><button class="btn btn-tinta" data-cta="entrar">Entrar</button></div></div>`;
   if (!c.conectada) return `<div class="tarjeta cuenta"><b>Tu cuenta</b><p>Crea una cuenta y tus pendientes, entrenamientos, puntos y pasos se guardan solos en la nube. Si desinstalas o cambias de celular, entras y vuelve todo.</p>
     <div class="pie"><button class="btn btn-claro" data-cta="entrar">Ya tengo cuenta</button><button class="btn btn-tinta" data-cta="crear">Crear</button></div></div>`;
   return `<div class="tarjeta cuenta"><b>Tu cuenta</b><p>${esc(c.correo)}<small>${c.error ? 'No se pudo guardar la última vez: ' + esc(c.error) + '. Lo intento de nuevo solo.' : c.ult ? 'Guardado en la nube ' + haceCuanto(c.ult) : 'Conectada'}</small></p>
     <div class="pie"><button class="btn btn-claro" data-cta="salir">Cerrar sesión</button><button class="btn btn-tinta" data-cta="sync">Guardar ahora</button></div>
+    <div class="c-filas">
+      <button data-cta="celulares"><b>Tus celulares</b><small>${c.confianza === false ? 'Este celular no se recuerda: pide entrar cada 24 h' : 'Este celular se recuerda'}</small></button>
+      <button data-cta="rescate"><b>Código de rescate</b><small>Para poner una clave nueva si la olvidas</small></button>
+    </div>
     <button class="enlace peligro" data-cta="borrar">Borrar mi cuenta y lo que hay en la nube</button></div>`;
 }
+const SW_RECORDAR = `<label class="c-recordar"><input type="checkbox" id="cRecordar" checked><span><b>Recordar este celular</b><small>No te vuelve a pedir la clave aquí. Desmárcalo si el celular no es tuyo.</small></span></label>`;
 function hojaCuenta(modo) {
-  const crear = modo === 'crear';
-  abreHoja(`<h2>${crear ? 'Crear tu cuenta' : 'Entrar a tu cuenta'}</h2>
-    <p class="sub">${crear ? 'Con tu correo y una clave. Lo que tienes en este celular se guarda en tu cuenta.' : 'Con el correo y la clave que usaste al crearla.'}</p>
-    <label class="campo"><span>Correo</span><input id="cCorreo" type="email" autocomplete="email" inputmode="email" autocapitalize="off"></label>
-    <label class="campo"><span>Clave</span><input id="cClave" type="password" autocomplete="${crear ? 'new-password' : 'current-password'}" minlength="6"></label>
-    ${crear ? '<p class="texto-tenue">Al menos 6 caracteres. Anótala: sin ella no se puede recuperar la cuenta.</p>' : ''}
+  const crear = modo === 'crear', rec = modo === 'recuperar', previo = cuentaDe().correo || '';
+  const tit = crear ? 'Crear tu cuenta' : rec ? 'Recuperar tu cuenta' : 'Entrar a tu cuenta';
+  const sub = crear ? 'Con tu correo y una clave. Lo que tienes en este celular se guarda en tu cuenta.' : rec ? 'Escribe el código de rescate que guardaste al crear la cuenta y elige una clave nueva.' : 'Con el correo y la clave que usaste al crearla.';
+  abreHoja(`<h2>${tit}</h2><p class="sub">${sub}</p>
+    <label class="campo"><span>Correo</span><input id="cCorreo" type="email" autocomplete="email" inputmode="email" autocapitalize="off" value="${esc(previo)}"></label>
+    ${rec ? `<label class="campo"><span>Código de rescate</span><input id="cCodigo" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX" maxlength="19" class="c-codigo"></label>` : ''}
+    <label class="campo"><span>${rec ? 'Clave nueva' : 'Clave'}</span><input id="cClave" type="password" autocomplete="${crear || rec ? 'new-password' : 'current-password'}" minlength="6"></label>
+    ${crear || rec ? '<p class="texto-tenue">Al menos 6 caracteres.</p>' : ''}
+    ${SW_RECORDAR}
     <p class="c-error" id="cError" role="alert"></p>
-    <div class="pie"><button class="btn btn-claro" id="cOtro">${crear ? 'Ya tengo cuenta' : 'Crear una nueva'}</button><button class="btn btn-tinta" id="cOk">${crear ? 'Crear cuenta' : 'Entrar'}</button></div>`, h => {
-    $('cOtro').onclick = () => hojaCuenta(crear ? 'entrar' : 'crear');
+    <div class="pie"><button class="btn btn-claro" id="cOtro">${crear ? 'Ya tengo cuenta' : rec ? 'Volver' : 'Crear una nueva'}</button><button class="btn btn-tinta" id="cOk">${crear ? 'Crear cuenta' : rec ? 'Cambiar clave' : 'Entrar'}</button></div>
+    ${modo === 'entrar' ? '<button class="enlace c-olvide" id="cOlvide">Olvidé mi clave</button>' : ''}`, h => {
+    $('cOtro').onclick = () => hojaCuenta(crear ? 'entrar' : rec ? 'entrar' : 'crear');
+    if ($('cOlvide')) $('cOlvide').onclick = () => { const v = $('cCorreo').value; hojaCuenta('recuperar'); $('cCorreo').value = v; };
+    if (rec) $('cCodigo').oninput = e => { const p = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16); e.target.value = p.replace(/(.{4})(?=.)/g, '$1-'); };
     const ir = () => {
-      const correo = $('cCorreo').value.trim(), clave = $('cClave').value;
+      const correo = $('cCorreo').value.trim(), clave = $('cClave').value, codigo = rec ? $('cCodigo').value : '';
       if (!/^\S+@\S+\.\S+$/.test(correo)) return $('cError').textContent = 'Escribe un correo válido.';
+      if (rec && codigo.replace(/-/g, '').length !== 16) return $('cError').textContent = 'El código de rescate tiene 16 letras y números.';
       if (clave.length < 6) return $('cError').textContent = 'La clave necesita al menos 6 caracteres.';
       $('cError').textContent = ''; $('cOk').disabled = true; $('cOk').textContent = 'Un momento…';
-      N.cuentaEntrar(crear ? 'crear' : 'entrar', correo, clave);
+      N.cuentaEntrar(modo, correo, clave, codigo, $('cRecordar').checked);
     };
     $('cOk').onclick = ir; $('cClave').onkeydown = e => { if (e.key === 'Enter') ir(); };
-    setTimeout(() => $('cCorreo').focus(), 50);
+    setTimeout(() => (previo && !rec ? $('cClave') : $('cCorreo')).focus(), 50);
+  });
+}
+/* muestra el código de rescate una sola vez; "después" sigue con lo que tocaba */
+function hojaRescate(codigo, despues) {
+  abreHoja(`<h2>Tu código de rescate</h2>
+    <p class="sub">Si olvidas la clave, con este código pones una nueva. Guárdalo fuera del celular: una foto en otro lado, un papel o tu gestor de claves. No te lo vuelvo a mostrar.</p>
+    <p class="c-rescate" id="cCod">${esc(codigo)}</p>
+    <div class="pie"><button class="btn btn-claro" id="cCopiar">Copiar</button><button class="btn btn-tinta" id="cGuarde">Ya lo guardé</button></div>`, () => {
+    $('cCopiar').onclick = () => { try { navigator.clipboard.writeText(codigo); toast('Copiado'); } catch (e) { toast('Mantén presionado el código para copiarlo'); } };
+    $('cGuarde').onclick = () => { cierraHoja(); if (despues) despues(); };
   });
 }
 window.alCuenta = r => {
@@ -592,8 +625,36 @@ window.alCuenta = r => {
     });
   cierraHoja();
   if (r.borrada) { toast('Cuenta borrada. Lo que hay en este celular sigue aquí.'); return pinta(); }
-  if (r.llego) { sessionStorage.setItem('nota-act', 'volvieron tus cosas de la nube'); return location.reload(); }
-  toast('Listo, tu cuenta guarda todo sola'); pinta();
+  const seguir = () => {
+    if (r.llego) { sessionStorage.setItem('nota-act', 'volvieron tus cosas de la nube'); return location.reload(); }
+    toast('Listo, tu cuenta guarda todo sola'); pinta();
+  };
+  if (r.rescate) hojaRescate(r.rescate, seguir); else seguir();
+};
+window.alRescate = r => {
+  if (r.error) { if ($('cError')) { $('cError').textContent = r.error; $('cOk').disabled = false; $('cOk').textContent = 'Intentar otra vez'; } else toast(r.error); return; }
+  hojaRescate(r.rescate);
+};
+window.alCelulares = r => {
+  if (r.error) { toast(r.error); if (hojaAbierta) cierraHoja(); return pinta(); }
+  const fila = d => { const este = d.id === r.este;
+    return `<li><div class="c-cel"><b>${esc(d.nombre || 'Celular')}${este ? ' <em>Este celular</em>' : ''}</b>
+      <small>${este ? 'Abierto ahora' : 'Último uso ' + haceCuanto(new Date(d.ultimo).getTime())}</small></div>
+      <div class="interruptor chico"><div><b>Recordar</b><small>${d.confianza ? 'no pide la clave' : 'pide entrar cada 24 h'}</small></div>
+        <button class="sw" role="switch" aria-checked="${d.confianza}" aria-label="Recordar ${esc(d.nombre || 'celular')}" data-conf="${esc(d.id)}"></button></div>
+      ${este ? '' : `<button class="enlace peligro" data-quitar="${esc(d.id)}">Quitar este celular</button>`}</li>`; };
+  const html = `<h2>Tus celulares</h2><p class="sub">Donde tu cuenta está abierta. Si perdiste uno o ya no es tuyo, quítalo: tendrá que volver a entrar con la clave.</p>
+    <ul class="c-lista">${r.lista.map(fila).join('')}</ul>
+    <div class="pie"><button class="btn btn-tinta" id="cListo">Listo</button></div>`;
+  const montar = h => {
+    $('cListo').onclick = () => { cierraHoja(); pinta(); };
+    h.onclick = e => {
+      const q = e.target.closest('[data-quitar]'), s = e.target.closest('[data-conf]');
+      if (q) { q.disabled = true; q.textContent = 'Quitando…'; N.cuentaQuitar(q.dataset.quitar); }
+      if (s) { const v = s.getAttribute('aria-checked') !== 'true'; s.setAttribute('aria-checked', v); N.cuentaConfiar(s.dataset.conf, v); }
+    };
+  };
+  if (hojaAbierta && $('cListo')) { $('hoja').innerHTML = html; montar($('hoja')); } else abreHoja(html, montar);
 };
 window.alNube = r => {
   if (r.llego) { recargar = true; sessionStorage.setItem('nota-act', 'llegaron cambios de tu cuenta'); }
@@ -603,6 +664,11 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-cta]'); if (!b) return;
   const a = b.dataset.cta;
   if (a === 'crear' || a === 'entrar') hojaCuenta(a);
+  else if (a === 'celulares') { abreHoja('<h2>Tus celulares</h2><p class="sub">Cargando…</p>'); N.cuentaCelulares(); }
+  else if (a === 'rescate') abreHoja(`<h2>Código de rescate nuevo</h2><p class="sub">Si perdiste el que tenías, crea uno nuevo. El anterior deja de servir.</p>
+    <label class="campo"><span>Tu clave, para confirmar</span><input id="cClave" type="password" autocomplete="current-password"></label><p class="c-error" id="cError" role="alert"></p>
+    <div class="pie"><button class="btn btn-claro" id="sNo">Cancelar</button><button class="btn btn-tinta" id="cOk">Crear código</button></div>`, () => {
+      $('sNo').onclick = cierraHoja; $('cOk').onclick = () => { $('cOk').disabled = true; $('cOk').textContent = 'Un momento…'; N.cuentaRescate($('cClave').value); }; });
   else if (a === 'sync') { N.cuentaSync(); toast('Guardando…'); }
   else if (a === 'salir') abreHoja(`<h2>¿Cerrar sesión?</h2><p class="sub">Tus cosas se quedan en este celular, pero los cambios nuevos ya no se guardan en la nube hasta que vuelvas a entrar.</p>
     <div class="pie"><button class="btn btn-claro" id="sNo">Cancelar</button><button class="btn btn-tinta" id="sSi">Cerrar sesión</button></div>`, () => {

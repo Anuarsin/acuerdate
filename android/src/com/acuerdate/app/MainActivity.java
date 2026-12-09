@@ -132,8 +132,20 @@ public class MainActivity extends Activity implements SensorEventListener {
     class Puente {
         @JavascriptInterface public String cuenta() { return Cuenta.estado(MainActivity.this); }
         @JavascriptInterface public boolean cuentaLlego() { boolean b = Cuenta.p(MainActivity.this).getBoolean("llego", false); if (b) Cuenta.p(MainActivity.this).edit().remove("llego").apply(); return b; }
-        @JavascriptInterface public void cuentaEntrar(final String accion, final String correo, final String clave) {
-            enFondo("alCuenta", new Trabajo() { public JSONObject hacer() throws Exception { return Cuenta.entrar(MainActivity.this, accion, correo, clave); } });
+        @JavascriptInterface public void cuentaEntrar(final String accion, final String correo, final String clave, final String codigo, final boolean confianza) {
+            enFondo("alCuenta", new Trabajo() { public JSONObject hacer() throws Exception { return Cuenta.entrar(MainActivity.this, accion, correo, clave, codigo, confianza); } });
+        }
+        @JavascriptInterface public void cuentaRescate(final String clave) {
+            enFondo("alRescate", new Trabajo() { public JSONObject hacer() throws Exception { return Cuenta.rescateNuevo(MainActivity.this, clave); } });
+        }
+        @JavascriptInterface public void cuentaCelulares() {
+            enFondo("alCelulares", new Trabajo() { public JSONObject hacer() throws Exception { return Cuenta.dispositivos(MainActivity.this); } });
+        }
+        @JavascriptInterface public void cuentaQuitar(final String id) {
+            enFondo("alCelulares", new Trabajo() { public JSONObject hacer() throws Exception { return Cuenta.quitar(MainActivity.this, id); } });
+        }
+        @JavascriptInterface public void cuentaConfiar(final String id, final boolean si) {
+            enFondo("alCelulares", new Trabajo() { public JSONObject hacer() throws Exception { return Cuenta.confiar(MainActivity.this, id, si); } });
         }
         @JavascriptInterface public void cuentaElegir(final String cual) {
             enFondo("alCuenta", new Trabajo() { public JSONObject hacer() throws Exception { Cuenta.elegir(MainActivity.this, cual); return new JSONObject().put("ok", true).put("llego", "nube".equals(cual)); } });
