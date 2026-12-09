@@ -16,6 +16,7 @@ public class Receptor extends BroadcastReceiver {
                 Motor.canales(ctx);
                 if ("com.acuerdate.ACCION".equals(a) && id != null) Motor.accion(ctx, id, tipo);
                 else if ("com.acuerdate.ALARMA".equals(a)) Motor.alarma(ctx);
+                else if ("com.acuerdate.PRUEBA".equals(a)) Motor.pruebaSuena(ctx);
                 else Motor.alarma(ctx);   // reinicio, cambio de hora, app actualizada
             } finally { pr.finish(); }
         }}).start();

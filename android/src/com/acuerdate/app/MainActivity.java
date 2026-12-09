@@ -306,6 +306,29 @@ public class MainActivity extends Activity implements SensorEventListener {
             } catch (Exception e) { return false; }
         }
         @JavascriptInterface public void prueba() { Motor.prueba(MainActivity.this); }
+        @JavascriptInterface public void pruebaCerrada() { Motor.pruebaCerrada(MainActivity.this); }
+        @JavascriptInterface public String marca() { return Build.MANUFACTURER == null ? "" : Build.MANUFACTURER.toLowerCase(); }
+        /** Xiaomi, Oppo, Vivo, Huawei... tienen su propio "inicio automático" que bloquea las alarmas si está apagado */
+        @JavascriptInterface public void abrirAutoinicio() {
+            String[][] cs = {
+                {"com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"},
+                {"com.coloros.safecenter", "com.coloros.safecenter.permission.startup.StartupAppListActivity"},
+                {"com.coloros.safecenter", "com.coloros.safecenter.startupapp.StartupAppListActivity"},
+                {"com.oplus.safecenter", "com.oplus.safecenter.permission.startup.StartupAppListActivity"},
+                {"com.vivo.permissionmanager", "com.vivo.permissionmanager.activity.BgStartUpManagerActivity"},
+                {"com.iqoo.secure", "com.iqoo.secure.ui.phoneoptimize.AddWhiteListActivity"},
+                {"com.huawei.systemmanager", "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity"},
+                {"com.huawei.systemmanager", "com.huawei.systemmanager.optimize.process.ProtectActivity"},
+                {"com.transsion.phonemaster", "com.cyin.himgr.autostart.AutoStartActivity"},
+                {"com.samsung.android.lool", "com.samsung.android.sm.battery.ui.BatteryActivity"},
+                {"com.asus.mobilemanager", "com.asus.mobilemanager.autostart.AutoStartActivity"},
+            };
+            for (String[] c : cs) {
+                try { startActivity(new Intent().setComponent(new android.content.ComponentName(c[0], c[1])).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return; }
+                catch (Exception ignored) { }
+            }
+            abrirApp();
+        }
         /** el color de la barra de arriba sigue al tono de cada sección */
         @JavascriptInterface public void barra(final String hex) {
             runOnUiThread(new Runnable() { public void run() { try { getWindow().setStatusBarColor(android.graphics.Color.parseColor(hex)); } catch (Exception ignored) { } } });

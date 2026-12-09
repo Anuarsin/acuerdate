@@ -324,7 +324,7 @@ public final class Motor {
     public static void reprogramar(Context c) {
         long ahora = System.currentTimeMillis();
         JSONObject d = Datos.leer(c), aj = d.optJSONObject("aj");
-        long prox = Long.MAX_VALUE;
+        long prox = Long.MAX_VALUE, otra = Long.MAX_VALUE;   // prox: recordatorios; otra: resúmenes y pasos
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         for (JSONObject t : pendientes(d)) {
             if (t.optLong("cuando") == 0) continue;
@@ -339,19 +339,30 @@ public final class Motor {
                 if (s.getId() >= 1000 && !vivos.contains(s.getId())) nm.cancel(s.getId());
         } catch (Exception ignored) { }
         if (aj.optBoolean("resumen", true)) {
-            prox = Math.min(prox, proximaA(ahora, aj.optString("manana")));
-            prox = Math.min(prox, proximaA(ahora, aj.optString("noche")));
+            otra = Math.min(otra, proximaA(ahora, aj.optString("manana")));
+            otra = Math.min(otra, proximaA(ahora, aj.optString("noche")));
         }
-        if (Pasos.hayPermiso(c) && Pasos.haySensor(c)) prox = Math.min(prox, proximaA(ahora, "23:58"));   // cerrar los pasos del día
+        if (Pasos.hayPermiso(c) && Pasos.haySensor(c)) otra = Math.min(otra, proximaA(ahora, "23:58"));   // cerrar los pasos del día
         AlarmManager am = c.getSystemService(AlarmManager.class);
-        Intent i = new Intent(c, Receptor.class).setAction("com.acuerdate.ALARMA");
-        PendingIntent pi = PendingIntent.getBroadcast(c, 1, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        boolean exactas = Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms();
+        // Recordatorios: alarma tipo despertador. Es la única que todas las marcas (Xiaomi, Samsung, Oppo...)
+        // respetan aunque la app esté cerrada y el celular en reposo profundo.
+        PendingIntent pi = PendingIntent.getBroadcast(c, 1, new Intent(c, Receptor.class).setAction("com.acuerdate.ALARMA"), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         am.cancel(pi);
         if (prox != Long.MAX_VALUE) {
-            boolean exactas = Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms();
-            if (exactas) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, prox, pi);
-            else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, prox, pi);
+            try {
+                if (exactas) am.setAlarmClock(new AlarmManager.AlarmClockInfo(prox, abrir(c, "hoy", 32)), pi);
+                else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, prox, pi);
+            } catch (Exception e) { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, prox, pi); }
         }
+        // resúmenes de la mañana/noche y cierre de pasos: alarma exacta normal (no hace falta el ícono de despertador)
+        PendingIntent pi2 = PendingIntent.getBroadcast(c, 2, new Intent(c, Receptor.class).setAction("com.acuerdate.ALARMA"), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        am.cancel(pi2);
+        if (otra != Long.MAX_VALUE) {
+            try { if (exactas) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, otra, pi2); else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, otra, pi2); }
+            catch (Exception ignored) { }
+        }
+        Vigia.asegurar(c);
         fija(c, d, ahora);
         Widget.actualizar(c);
     }
@@ -401,6 +412,31 @@ public final class Motor {
         String linea = sigt != null ? "Sigue: " + sigt.optString("t") + ", " + (mismoDia(sigt.optLong("cuando"), ahora) ? hora(sigt.optLong("cuando")) : new SimpleDateFormat("EEE d", ES).format(sigt.optLong("cuando")))
                 : (sin > 0 ? sin + " sin hora: dales una hora" : "Toca para ver");
         return new String[]{titulo, linea, sb.toString().trim()};
+    }
+
+    /** prueba con la app cerrada: suena en 1 minuto con la misma alarma tipo despertador */
+    public static void pruebaCerrada(Context c) {
+        AlarmManager am = c.getSystemService(AlarmManager.class);
+        PendingIntent pi = PendingIntent.getBroadcast(c, 3, new Intent(c, Receptor.class).setAction("com.acuerdate.PRUEBA"), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        long t = System.currentTimeMillis() + 60_000;
+        try { am.setAlarmClock(new AlarmManager.AlarmClockInfo(t, abrir(c, "hoy", 33)), pi); }
+        catch (Exception e) { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, pi); }
+    }
+    static void pruebaSuena(Context c) {
+        JSONObject aj = Datos.leer(c).optJSONObject("aj");
+        Notification.Builder b = new Notification.Builder(c, CANAL_IMP)
+                .setSmallIcon(R.drawable.ic_aviso).setColor(0xFFE5483D)
+                .setContentTitle("¡Funciona con la app cerrada!")
+                .setContentText("Así te van a llegar los recordatorios aunque no abras la app.")
+                .setCategory(Notification.CATEGORY_REMINDER).setAutoCancel(true)
+                .setContentIntent(abrir(c, "hoy", 34));
+        Intent pi = null;
+        if (aj == null || aj.optBoolean("pantalla", true)) {
+            pi = new Intent(c, Pantalla.class).putExtra("id", "__prueba").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            b.setFullScreenIntent(PendingIntent.getActivity(c, 35, pi, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE), true);
+        }
+        c.getSystemService(NotificationManager.class).notify(999, b.build());
+        if (pi != null && Settings.canDrawOverlays(c)) try { c.startActivity(pi); } catch (Exception ignored) { }
     }
 
     public static void prueba(Context c) {

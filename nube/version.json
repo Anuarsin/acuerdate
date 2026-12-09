@@ -1,7 +1,7 @@
 {
- "web": 5,
- "apk": 6,
- "nota": "Gym: experiencia personalizada (tiempo, constancia, pausas)",
+ "web": 6,
+ "apk": 7,
+ "nota": "Avisos aunque la app esté cerrada (alarma tipo despertador + vigilante de respaldo)",
  "archivos": [
   "alerta.css",
   "alerta.html",

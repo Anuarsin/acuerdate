@@ -38,7 +38,7 @@ const N = window.Nativo || (() => {
     guardarAjustes: j => { const d = lee(); Object.assign(d.aj, JSON.parse(j)); return gu(d); },
     importar: j => { const n = JSON.parse(j); return n.tareas ? gu(n) : ''; },
     permisos: () => JSON.stringify({ notis: true, exactas: true, bateria: false, encima: false, completa: true }),
-    pedirNotis() {}, abrirExactas() {}, abrirBateria() {}, abrirApp() {}, abrirEncima() {}, abrirCompleta() {}, dictar: () => false, prueba() {},
+    pedirNotis() {}, abrirExactas() {}, abrirBateria() {}, abrirApp() {}, abrirAutoinicio() {}, pruebaCerrada() {}, marca: () => '', abrirEncima() {}, abrirCompleta() {}, dictar: () => false, prueba() {},
     pruebaPantalla: () => window.open('alerta.html?id=__prueba'),
     cuenta: () => localStorage.getItem('sim-cuenta') || '{"conectada":false}',
     cuentaLlego: () => false,
@@ -223,7 +223,8 @@ function alertaPermisos() {
   if (p.exactas === false) return `<div class="alerta"><p><b>Falta permitir alarmas</b>Para avisarte a la hora exacta.</p><button data-perm="exactas">Permitir</button></div>`;
   if (D.aj.pantalla !== false && p.encima === false && pendientes().length && !localStorage.getItem('encima-no')) return `<div class="alerta"><p><b>Que el recordatorio salte en tu pantalla</b>Permite "mostrar encima de otras apps" para que aparezca aunque estés usando el celular.</p><button data-perm="encima">Permitir</button></div>`;
   if (D.aj.pantalla !== false && p.completa === false) return `<div class="alerta"><p><b>Falta permitir pantalla completa</b>Para que el recordatorio aparezca con el celular bloqueado.</p><button data-perm="completa">Permitir</button></div>`;
-  if (p.bateria === false && pendientes().length && !localStorage.getItem('bat-ok')) return `<div class="alerta"><p><b>Que el celular no me apague</b>Algunos celulares cierran la app y los avisos no llegan.</p><button data-perm="bateria">Arreglar</button></div>`;
+  if (autoinicio() && !localStorage.getItem('auto-ok') && pendientes().length) return `<div class="alerta"><p><b>Para que te avise con la app cerrada</b>En tu celular hay que activar "Inicio automático" para Acuérdate.</p><button data-perm="auto">Activar</button></div>`;
+  if (p.bateria === false && pendientes().length) return `<div class="alerta"><p><b>Que el celular no me apague</b>Algunos celulares cierran la app y los avisos no llegan.</p><button data-perm="bateria">Arreglar</button></div>`;
   if (cuentaDe().vencio && !cuentaDe().conectada) return `<div class="alerta"><p><b>Tu sesión terminó</b>Entra otra vez para que tus cosas se sigan guardando en la nube.</p><button data-perm="entrar">Entrar</button></div>`;
   if (!cuentaDe().conectada && !localStorage.getItem('cuenta-no') && (D.tareas.length >= 2 || (G && G.ses && G.ses.length))) return `<div class="alerta"><p><b>Guarda tus cosas en una cuenta</b>Si cambias de celular o desinstalas la app, no pierdes nada.</p><button data-perm="cuenta">Crear</button></div>`;
   return '';
@@ -302,6 +303,8 @@ function pintaHechas() {
   $('vHechas').innerHTML = h;
 }
 
+// marcas que traen su propio "inicio automático" (si está apagado, las alarmas no despiertan la app)
+const autoinicio = () => { try { return /xiaomi|redmi|poco|oppo|realme|oneplus|vivo|iqoo|huawei|honor|tecno|infinix|itel|asus/.test(N.marca ? N.marca() : ''); } catch (e) { return false; } };
 function pintaAjustes() {
   let p = {}; try { p = JSON.parse(N.permisos()); } catch (e) { }
   const aj = D.aj, est = (ok, t, s, perm, b) => `<div class="estado${ok ? '' : ' mal'}"><span class="punto"></span><div>${t}<small>${s}</small></div>${ok ? '' : `<button data-perm="${perm}">${b}</button>`}</div>`;
@@ -312,7 +315,9 @@ function pintaAjustes() {
       ${est(p.notis !== false, 'Avisos', p.notis !== false ? 'Activados' : 'Apagados: no te puedo avisar', 'notis', 'Activar')}
       ${est(p.exactas !== false, 'Alarmas a la hora exacta', p.exactas !== false ? 'Permitidas' : 'Sin permiso: pueden llegar tarde', 'exactas', 'Permitir')}
       ${est(p.bateria !== false, 'Batería sin restricciones', p.bateria !== false ? 'El celular no cerrará la app' : 'El celular puede cerrar la app y perder avisos', 'bateria', 'Arreglar')}
+      ${autoinicio() ? `<div class="estado${localStorage.getItem('auto-ok') ? '' : ' mal'}"><span class="punto"></span><div>Inicio automático<small>${localStorage.getItem('auto-ok') ? 'Lo activaste' : 'En este celular hay que activarlo para que avise con la app cerrada'}</small></div><button data-perm="auto">${localStorage.getItem('auto-ok') ? 'Ver' : 'Activar'}</button></div>` : ''}
       <button class="enlace" id="bProbar">Probar cómo se ve un aviso</button>
+      <button class="enlace" id="bProbarCerrada">Probar con la app cerrada (avisa en 1 minuto)</button>
     </div>
     <div class="tarjeta">
       <div class="interruptor"><div><b>Recordatorio en pantalla completa</b><small>Cuando llega la hora, aparece encima de todo y no se quita hasta que elijas: hecho o posponer</small></div>
@@ -491,7 +496,8 @@ document.addEventListener('click', e => {
     else if (ds.perm === 'entrar') hojaCuenta('entrar');
     else if (ds.perm === 'apk') { b.disabled = true; b.textContent = 'Bajando…'; N.instalarApk(); }
     else if (ds.perm === 'encima') N.abrirEncima(); else if (ds.perm === 'completa') N.abrirCompleta();
-    else { N.abrirBateria(); localStorage.setItem('bat-ok', '1'); }
+    else if (ds.perm === 'auto') { N.abrirAutoinicio && N.abrirAutoinicio(); localStorage.setItem('auto-ok', '1'); setTimeout(pintaAjustes, 800); }
+    else N.abrirBateria();
   } else if (ds.aj) { const v = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', v); usar(N.guardarAjustes(JSON.stringify({ [ds.aj]: v }))); }
 });
 document.addEventListener('change', e => {
@@ -510,6 +516,7 @@ $('vHechas').addEventListener('click', e => {
 $('vAjustes').addEventListener('click', e => {
   if (e.target.id === 'bProbar') { N.prueba(); toast('Mira tus notificaciones'); }
   if (e.target.id === 'bProbarPantalla') N.pruebaPantalla();
+  if (e.target.id === 'bProbarCerrada') { N.pruebaCerrada(); toast('Cierra la app (quítala de recientes) y espera 1 minuto'); }
   if (e.target.id === 'bExportar') N.compartir(JSON.stringify(D));
   if (e.target.id === 'bImportar') abreHoja(`<h2>Recuperar desde una copia</h2><p class="sub">Pega aquí el texto de la copia que guardaste. Reemplaza lo que tienes ahora.</p>
     <label class="campo"><textarea id="iCopia" rows="6"></textarea></label><div class="pie"><button class="btn btn-tinta" id="bRecuperar">Recuperar</button></div>`, () => {
