@@ -108,6 +108,22 @@ function combo(l) {
 }
 const objTexto = () => { const l = objs(), c = l.length > 1 && combo(l); return c ? c[0].toLowerCase() : l.map(o => OBJ_NOM[o]).join(' y '); };
 
+// ---------- experiencia real ----------
+/* Lo que cuenta no es el tiempo desde que empezaste, sino el entrenamiento efectivo: con pausas y pocas
+   sesiones por semana se avanza menos. Meses efectivos = meses totales × constancia × frecuencia. */
+const CONST_F = { mucha: 1, bastante: 0.8, ratos: 0.5 }, DIAS_F = { '1-2': 0.7, '3-4': 1, '5+': 1.1 };
+function experiencia(p) {
+  p = p || G.perfil || {};
+  if (!p.expMeses && p.expMeses !== 0) return { nivel: p.exp || 'nuevo', ef: null, volviendo: false };   // perfil antiguo
+  const ef = Math.min(p.expMeses, Math.round(p.expMeses * (CONST_F[p.constancia] || 0.8) * (DIAS_F[p.dias] || 1)));
+  const nivel = ef < 9 ? 'nuevo' : ef < 36 ? 'medio' : 'avanzado';
+  return { nivel, ef, volviendo: p.ahora === 'pausa' && p.expMeses > 0, pausa: p.pausa };
+}
+const NIVEL_NOM = { nuevo: 'Principiante', medio: 'Intermedio', avanzado: 'Avanzado' };
+const mesesTxt = m => m < 12 ? `${m} ${m === 1 ? 'mes' : 'meses'}` : `${Math.floor(m / 12)} ${Math.floor(m / 12) === 1 ? 'año' : 'años'}${m % 12 ? ` y ${m % 12} ${m % 12 === 1 ? 'mes' : 'meses'}` : ''}`;
+/* series semanales por músculo según el nivel: los principiantes crecen con menos, los avanzados necesitan más */
+const seriesMeta = () => ({ nuevo: [8, 12], medio: [10, 16], avanzado: [14, 20] })[experiencia().nivel];
+
 // ---------- la sugerencia para hoy (doble progresión) ----------
 function rango(e) {
   if (e.c === 'estira' || e.c === 'cardio') return null;
@@ -122,15 +138,23 @@ function rango(e) {
 function incremento(e) {
   const pierna = e.m.some(m => ['cua', 'fem', 'glu'].includes(m));
   if (e.e === 'mancuerna' || e.e === 'pesarusa') return gU() === 'lb' ? 5 / LB : 2;
-  if (pierna && e.k) return gU() === 'lb' ? 10 / LB : 5;
-  return gU() === 'lb' ? 5 / LB : 2.5;
+  const av = experiencia().nivel === 'avanzado';   // en avanzados el progreso es lento: saltos más chicos
+  if (pierna && e.k) return av ? (gU() === 'lb' ? 5 / LB : 2.5) : gU() === 'lb' ? 10 / LB : 5;
+  return gU() === 'lb' ? 5 / LB : av && !e.k ? 1.25 : 2.5;
 }
 function sugerir(id) {
   const e = EJI[id], r = rango(e);
   if (!r) return { txt: e.c === 'estira' ? 'Mantén cada estiramiento 20 a 30 segundos, sin rebotes.' : '', kg: null, r: null };
-  const h = historia(id)[0];
-  if (!h) return { txt: `Primera vez: empieza liviano y busca ${r[0]} a ${r[1]} repeticiones dejando 2 o 3 en reserva.`, kg: null, r: r[0] };
+  const h = historia(id)[0], X = experiencia();
+  if (!h) return { txt: X.volviendo ? `Primera vez en la app. Como vuelves de una pausa, empieza con un 60 a 70% de lo que movías antes y busca ${r[0]} a ${r[1]} repeticiones cómodas. Recuperarás rápido.`
+    : `Primera vez: empieza liviano y busca ${r[0]} a ${r[1]} repeticiones dejando 2 o 3 en reserva.`, kg: null, r: r[0] };
   const W = Math.max(...h.sets.map(s => s.kg || 0)), top = h.sets.filter(s => (s.kg || 0) === W), minR = Math.min(...top.map(s => s.r)), esf = h.ej.esf;
+  // si hace semanas que no haces este ejercicio, se baja la carga y se vuelve a subir rápido (memoria muscular)
+  const sem = Math.floor((Date.now() - h.ses.ini) / (7 * DIA));
+  if (W > 0 && sem >= 4) {
+    const f = sem < 9 ? 0.9 : sem < 26 ? 0.8 : 0.7, n = redondea(W * f);
+    return { txt: `Hace ${sem} semanas que no lo haces. Empieza con ${gPeso(n)} (${Math.round((1 - f) * 100)}% menos) y busca ${r[0]} a ${r[1]} repeticiones. Por la memoria muscular, en pocas semanas vuelves a ${gPeso(W)}.`, kg: n, r: r[0] };
+  }
   if (W === 0) {
     const mr = Math.max(...top.map(s => s.r));
     if (mr >= 20) return { txt: `Ya haces ${mr}: agrega peso o pasa a una variante más difícil.`, kg: 0, r: mr };
@@ -241,8 +265,8 @@ function pintaGym() {
     <section class="grupo">
       <h3>Series por músculo esta semana</h3>
       <div class="tarjeta g-vol">
-        ${grandes.map(m => { const v = Math.round(vol[m]); return `<div class="g-vfila"><span>${G_MUS[m]}</span><div class="g-vbar"><i style="width:${Math.min(100, v / 20 * 100)}%" class="${v >= 10 ? 'ok' : ''}"></i><em style="left:50%"></em></div><b>${v}</b></div>`; }).join('')}
-        <p class="sub">La marca es 10 series: para ganar músculo se recomiendan entre 10 y 20 por semana en cada grupo.</p>
+        ${grandes.map(m => { const v = Math.round(vol[m]), sm = seriesMeta(); return `<div class="g-vfila"><span>${G_MUS[m]}</span><div class="g-vbar"><i style="width:${Math.min(100, v / 20 * 100)}%" class="${v >= sm[0] ? 'ok' : ''}"></i><em style="left:${sm[0] / 20 * 100}%"></em></div><b>${v}</b></div>`; }).join('')}
+        <p class="sub">Para tu nivel (${NIVEL_NOM[experiencia().nivel].toLowerCase()}) la marca es ${seriesMeta()[0]} series por semana en cada grupo, y hasta ${seriesMeta()[1]} si te recuperas bien.</p>
       </div>
     </section>
 
@@ -633,12 +657,14 @@ function verRutina(k) {
 function hojaPerfil() {
   const p = G.perfil || { sexo: 'h', edad: 25, altura: 170, peso: 70, obj: 'hip', exp: 'nuevo', u: 'kg' };
   let x = Object.assign({}, p);
+  if (x.expMeses == null) { x.expMeses = { nuevo: 3, medio: 24, avanzado: 48 }[x.exp || 'nuevo']; x.constancia = x.constancia || 'bastante'; x.dias = x.dias || '3-4'; x.ahora = x.ahora || 'activo'; }
   x.objs = (p.objs && p.objs.length ? p.objs : [p.obj || 'hip']).slice();
   const OBJS = [['hip', 'Ganar músculo', '6–15 reps'], ['fue', 'Más fuerza', '3–6 reps'], ['grasa', 'Perder grasa', 'cuidando el músculo'], ['res', 'Resistencia', '10–20 reps'], ['salud', 'Salud general', 'un poco de todo']];
   const notaObj = () => {
     const l = x.objs, c = l.length > 1 && combo(l);
     let t = c ? `<b>${c[0]}.</b> ${c[1]}` : l.length === 1 ? (l[0] === 'salud' ? 'Salud general ya incluye fuerza, músculo y cardio: va sola.' : 'Puedes elegir hasta 2 que se complementen.') : '';
-    if (c && l.includes('hip') && l.includes('grasa') && x.exp === 'avanzado') t += ' <em>Ojo: con más de 3 años entrenando y poca grasa, la recomposición es muy lenta. Suele rendir más alternar etapas: unos meses ganando y luego definiendo.</em>';
+    const X = experiencia(x);
+    if (c && l.includes('hip') && l.includes('grasa') && X.nivel === 'avanzado' && !X.volviendo) t += ' <em>Ojo: con más de 3 años entrenando y poca grasa, la recomposición es muy lenta. Suele rendir más alternar etapas: unos meses ganando y luego definiendo.</em>';
     return t;
   };
   const pintaObjs = h => { h.querySelectorAll('[data-obj]').forEach(b => { const on = x.objs.includes(b.dataset.obj); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); h.querySelector('#pNota').innerHTML = notaObj(); };
@@ -650,10 +676,38 @@ function hojaPerfil() {
       <label class="campo"><span>Peso (${x.u})</span><input id="pPeso" type="number" inputmode="decimal" step="0.1" value="${gNum(x.u === 'lb' ? p.peso * LB : p.peso)}"></label></div>
     <div class="campo"><span>Tus objetivos <small class="g-max">hasta 2</small></span><div class="chips" id="pObjs">${OBJS.map(([v, t, s]) => `<button class="chip" data-obj="${v}" aria-pressed="false">${t}<small>${s}</small></button>`).join('')}</div>
       <p class="g-nota-obj" id="pNota" aria-live="polite"></p></div>
-    <div class="campo"><span>Experiencia</span>${ch('exp', [['nuevo', 'Empezando', 'menos de 1 año'], ['medio', 'Intermedio', '1 a 3 años'], ['avanzado', 'Avanzado', 'más de 3']])}</div>
+    <section class="g-exp" id="pExp">
+      <h3>Tu experiencia</h3>
+      <div class="campo"><span>¿Cuánto tiempo has entrenado en total?</span>
+        <div class="g-tiempo"><label><input id="pAnos" type="number" inputmode="numeric" min="0" max="60" value="${Math.floor(x.expMeses / 12)}"><small>años</small></label>
+          <label><input id="pMeses" type="number" inputmode="numeric" min="0" max="11" value="${x.expMeses % 12}"><small>meses</small></label>
+          <button class="chip${x.expMeses === 0 ? ' on' : ''}" id="pNunca" type="button">Nunca he entrenado</button></div>
+        <small class="g-ayuda">Suma solo el tiempo que sí entrenabas, sin contar las pausas largas.</small></div>
+      <div class="g-si-exp">
+        <div class="campo"><span>¿Qué tan constante has sido?</span>${ch('constancia', [['mucha', 'Muy constante', 'casi nunca faltaba'], ['bastante', 'Bastante', 'alguna semana suelta'], ['ratos', 'A ratos', 'por temporadas']])}</div>
+        <div class="campo"><span>¿Cuántos días por semana entrenabas?</span>${ch('dias', [['1-2', '1 o 2'], ['3-4', '3 o 4'], ['5+', '5 o más']])}</div>
+        <div class="campo"><span>¿Y ahora?</span>${ch('ahora', [['activo', 'Sigo entrenando', 'sin parar'], ['pausa', 'Vuelvo de una pausa', '']])}</div>
+        <div class="campo g-si-pausa"><span>¿Cuánto tiempo paraste?</span>${ch('pausa', [['1-3', '1 a 3 meses'], ['3-12', '3 a 12 meses'], ['12+', 'Más de 1 año']])}</div>
+      </div>
+      <p class="g-nivel-real" id="pNivel" aria-live="polite"></p>
+    </section>
     <div class="campo"><span>Pesas en</span>${ch('u', [['kg', 'Kilos (kg)'], ['lb', 'Libras (lb)']])}</div>
     <div class="pie"><button class="btn btn-tinta" id="pOk">Guardar</button></div>`, h => {
-    pintaObjs(h);
+    const pintaExp = () => {
+      const a = Math.max(0, parseInt($('pAnos').value) || 0), m = Math.max(0, Math.min(11, parseInt($('pMeses').value) || 0));
+      x.expMeses = a * 12 + m; $('pNunca').classList.toggle('on', x.expMeses === 0);
+      h.querySelector('.g-si-exp').hidden = x.expMeses === 0; h.querySelector('.g-si-pausa').hidden = x.ahora !== 'pausa';
+      if (x.ahora === 'pausa' && !x.pausa) x.pausa = '3-12';
+      const X = experiencia(x); x.exp = X.nivel;
+      $('pNivel').innerHTML = x.expMeses === 0 ? '<b>Principiante.</b> La mejor etapa: vas a progresar casi cada semana. Empieza liviano y aprende bien la técnica.'
+        : `<b>${NIVEL_NOM[X.nivel]}</b>, con unos ${mesesTxt(Math.max(1, X.ef))} de entrenamiento efectivo${X.ef < x.expMeses ? ` (de ${mesesTxt(x.expMeses)} en total, descontando pausas y días)` : ''}. `
+          + ({ nuevo: 'Subirás peso seguido: aprovecha.', medio: 'Subirás más despacio; ordénate por semanas.', avanzado: 'El progreso es lento: subo el peso de a poco y te pido más series.' })[X.nivel]
+          + (X.volviendo ? ` <em>Vuelves de una pausa: bajo un poco los pesos al principio y por la memoria muscular recuperarás tu nivel mucho más rápido que la primera vez${x.pausa === '12+' ? ', aunque tras más de un año puede tomar unos meses' : ''}.</em>` : '');
+      pintaObjs(h);
+    };
+    ['pAnos', 'pMeses'].forEach(i => $(i).oninput = pintaExp);
+    $('pNunca').onclick = () => { $('pAnos').value = 0; $('pMeses').value = 0; x.ahora = 'activo'; pintaExp(); };
+    pintaObjs(h); pintaExp();
     $('pObjs').onclick = e => {
       const b = e.target.closest('[data-obj]'); if (!b) return; const o = b.dataset.obj, l = x.objs;
       if (l.includes(o)) { if (l.length > 1) l.splice(l.indexOf(o), 1); else return toast('Elige al menos un objetivo'); }
@@ -661,7 +715,7 @@ function hojaPerfil() {
       else { const sin = l.filter(z => z !== 'salud'); if (sin.length >= 2) { toast('Máximo 2: quité "' + OBJ_NOM[sin[0]] + '"'); sin.shift(); } x.objs = [...sin, o]; }
       pintaObjs(h);
     };
-    h.querySelectorAll('[data-campo]').forEach(g => g.onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; x[g.dataset.campo] = b.dataset.v; if (g.dataset.campo === 'exp') pintaObjs(h); g.querySelectorAll('[data-v]').forEach(z => z.classList.toggle('on', z === b));
+    h.querySelectorAll('[data-campo]').forEach(g => g.onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; x[g.dataset.campo] = b.dataset.v; if (['constancia', 'dias', 'ahora', 'pausa'].includes(g.dataset.campo)) pintaExp(); g.querySelectorAll('[data-v]').forEach(z => z.classList.toggle('on', z === b));
       if (g.dataset.campo === 'u') { const i = h.querySelector('#pPeso'), v = parseFloat(i.value); i.previousElementSibling.textContent = 'Peso (' + x.u + ')';
         if (v > 0 && b.dataset.v !== (i.dataset.u || p.u || 'kg')) i.value = gNum(x.u === 'lb' ? v * LB : v / LB); i.dataset.u = x.u; } });
     $('pOk').onclick = () => {
@@ -775,6 +829,8 @@ function calculadoras() {
 function guia() {
   const S = [
     ['Ganar músculo y perder grasa a la vez', 'Se llama recomposición y sí ocurre, sobre todo en quien empieza, vuelve tras una pausa o tiene grasa de más. Requiere pesas pesadas, proteína alta (unos 2 g por kg) y un déficit pequeño. En avanzados delgados es lenta: rinde más alternar etapas.', 'Barakat y otros, 2020 (Strength and Conditioning Journal)'],
+    ['Volver después de una pausa', 'La fuerza se mantiene casi intacta unas 3 semanas sin entrenar y el músculo perdido se recupera mucho más rápido que la primera vez (memoria muscular). Por eso, si hace semanas que no haces un ejercicio, te sugiero bajar 10 a 30% y subir rápido.', 'McMaster y otros, 2013 (Sports Medicine); Seaborne y otros, 2018 (Scientific Reports)'],
+    ['Tu nivel y cuánto entrenar', 'Los principiantes crecen con pocas series y suben peso casi cada semana. Con los años el progreso se frena y hacen falta más series y saltos de peso más chicos.', 'Rhea y otros, 2003; Schoenfeld y otros, 2017'],
     ['Pesas y cardio juntos', 'El cardio casi no frena el músculo ni la fuerza máxima si no es excesivo. Afecta más a la potencia explosiva. Separarlos unas horas ayuda.', 'Wilson y otros, 2012 (J Strength Cond Res); Schumann y otros, 2022 (Sports Medicine)'],
     ['Cuántas series', 'Para ganar músculo, 10 o más series por semana en cada grupo muscular dan más resultado que menos de 5. Un rango práctico es de 10 a 20.', 'Schoenfeld, Ogborn y Krieger, 2017 (Journal of Sports Sciences)'],
     ['Cuántas veces por semana', 'Entrenar cada músculo al menos 2 veces por semana produce más crecimiento que 1 sola vez con el mismo trabajo total.', 'Schoenfeld, Ogborn y Krieger, 2016 (Sports Medicine)'],

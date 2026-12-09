@@ -651,3 +651,14 @@ tr.ok .s-ok { background: var(--tinta); }
 .g-nota-obj { margin: 10px 2px 0; color: var(--tenue); font-size: 15px; line-height: 1.45; }
 .g-nota-obj b { color: var(--tinta); }
 .g-nota-obj em { display: block; margin-top: 6px; font-style: normal; color: #8C6D43; }
+.g-exp { margin: 6px 0 18px; padding: 16px; border-radius: 20px; background: #F6F5F2; }
+.g-exp h3 { margin: 0 0 12px; font: 700 20px 'Bricolage'; font-stretch: 88%; }
+.g-tiempo { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.g-tiempo label { display: flex; align-items: center; gap: 6px; }
+.g-tiempo input { width: 74px; text-align: center; border: 2px solid var(--linea); border-radius: 14px; padding: 10px 8px; min-height: 52px; font: 700 20px 'Atkinson'; background: #fff; }
+.g-tiempo input:focus { outline: none; border-color: var(--tinta); }
+.g-tiempo small { color: var(--tenue); }
+.g-ayuda { display: block; margin-top: 8px; color: var(--tenue); font-size: 14px; }
+.g-nivel-real { margin: 4px 0 0; padding: 12px 14px; border-radius: 14px; background: #fff; font-size: 15px; line-height: 1.45; color: var(--tenue); }
+.g-nivel-real b { color: var(--tinta); }
+.g-nivel-real em { display: block; margin-top: 6px; font-style: normal; color: #8C6D43; }

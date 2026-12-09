@@ -1,7 +1,7 @@
 {
- "web": 4,
+ "web": 5,
  "apk": 6,
- "nota": "Gym: hasta 2 objetivos a la vez (recomposición y más)",
+ "nota": "Gym: experiencia personalizada (tiempo, constancia, pausas)",
  "archivos": [
   "alerta.css",
   "alerta.html",
