@@ -16,13 +16,15 @@ const N = window.Nativo || (() => {
     guardarTarea: j => { const d = lee(), t = JSON.parse(j), i = d.tareas.findIndex(x => x.id === t.id); i < 0 ? d.tareas.push(t) : d.tareas[i] = t; return gu(d); },
     borrarTarea: id => { const d = lee(); d.tareas = d.tareas.filter(t => t.id !== id); return gu(d); },
     accion: (id, tipo) => { const d = lee(), t = d.tareas.find(x => x.id === id), ahora = Date.now();
+      if (tipo === 'haciendo') { if (!t.empezo) { t.empezo = ahora; t.orig = t.cuando; } t.cuando = ahora + 60 * MIN; t.sig = 0; t.avisos = 0; return gu(d); }
       if (tipo === 'hecho') { if (t.hecha) return gu(d);
-        const p = d.pr, aT = !!t.cuando && ahora <= t.cuando + 15 * MIN && !t.pos, pri = !!t.cuando && (t.avisos || 0) <= 1 && !t.pos, tem = new Date().getHours() < 9;
+        const base = t.orig || t.cuando, p = d.pr, aT = !!base && (t.empezo || ahora) <= base + 15 * MIN && !t.pos, pri = !!t.cuando && (t.avisos || 0) <= 1 && !t.pos, tem = new Date().getHours() < 9;
         const hoy = ymd(ahora), ayer = ymd(ahora - DIA); let r = p.racha || 0; if (p.ultDia !== hoy) r = p.ultDia === ayer ? r + 1 : 1;
         const g = 10 + (aT ? 10 : 0) + (t.imp ? 5 : 0) + Math.min(r, 10);
         Object.assign(p, { racha: r, mejor: Math.max(r, p.mejor || 0), ultDia: hoy }); suma(p, 'pts', g); suma(p, 'hechas', 1);
         if (aT) suma(p, 'aTiempo', 1); if (pri) suma(p, 'alPrimero', 1); if (t.imp) suma(p, 'imp', 1); if (tem) suma(p, 'temprano', 1);
         p.ult = { id, g, aT, pr: pri, imp: !!t.imp, tem };
+        if (t.orig) t.cuando = t.orig; delete t.empezo; delete t.orig;
         const s = t.rep && t.cuando ? siguienteRep(t.cuando, t.rep, ahora) : 0; s ? (t.cuando = s) : (t.hecha = ahora); t.pos = 0; }
       else { if (tipo[0] === 'p') t.cuando = ahora + (+tipo.slice(1)) * 60000;
         else if (tipo === 'noche') t.cuando = proxima('20:00'); else if (tipo === 'manana') t.cuando = enDias(1, '09:00');
@@ -239,21 +241,23 @@ function pintaHoy() {
   if (!p.length) {
     h += `<div class="vacio"><h2>Tu cabeza no es una lista</h2><p>Escribe abajo lo que tengas pendiente, aunque sea pequeño. Yo me encargo de recordártelo.</p></div>`;
   } else {
-    const tarde = primero.cuando && primero.cuando <= ahora;
-    const cuando = !primero.cuando ? 'Sin hora todavía: ponle una para que te avise'
+    const enCurso = !!primero.empezo, tarde = !enCurso && primero.cuando && primero.cuando <= ahora;
+    const cuando = enCurso ? 'Empezaste a las ' + hora(primero.empezo) + '. Te pregunto a las ' + hora(primero.cuando) + ' cómo vas'
+      : !primero.cuando ? 'Sin hora todavía: ponle una para que te avise'
       : tarde ? 'Era para ' + (diasEntre(primero.cuando) === 0 ? 'las ' : diaTxt(primero.cuando) + ' a las ') + hora(primero.cuando) + ', ' + falta(primero.cuando)
       : (diasEntre(primero.cuando) === 0 ? 'Hoy a las ' : diaTxt(primero.cuando).replace(/^./, c => c.toUpperCase()) + ' a las ') + hora(primero.cuando) + ', ' + falta(primero.cuando);
     h += `<article class="siguiente${tarde ? ' tarde' : ''}" data-id="${primero.id}">
       <svg class="hilo" viewBox="0 0 400 44" preserveAspectRatio="none" aria-hidden="true">
         <path class="${yaAto ? '' : 'trazo'}" d="M-10 14 C 60 10, 120 18, 180 14 C 214 12, 226 30, 214 34 C 200 39, 196 20, 216 16 C 246 10, 300 20, 410 12"/>
       </svg>
-      <p class="que">${tarde ? 'Se te está pasando' : 'Lo siguiente'}</p>
+      <p class="que">${enCurso ? 'Lo estás haciendo' : tarde ? 'Se te está pasando' : 'Lo siguiente'}</p>
       <h2>${esc(primero.t)}</h2>
       <p class="cuando">${cuando}</p>
       ${primero.si ? `<p class="plan"><b>Tu plan</b>${esc(primero.si)}</p>` : ''}
       ${primero.n ? `<p class="nota">${esc(primero.n)}</p>` : ''}
       <div class="acciones">
-        <button class="btn btn-tinta" data-hecho="${primero.id}">${ICO.check} Hecho</button>
+        <button class="btn btn-tinta" data-hecho="${primero.id}">${ICO.check} ${enCurso ? 'Terminé' : 'Hecho'}</button>
+        ${enCurso || (primero.cuando && primero.cuando <= ahora + 30 * MIN) ? `<button class="btn btn-claro" data-haciendo="${primero.id}">${enCurso ? 'Sigo en eso' : 'Ya lo estoy haciendo'}</button>` : ''}
         <button class="btn btn-claro" data-luego="${primero.id}">${primero.cuando ? 'Luego' : 'Ponerle hora'}</button>
       </div>
     </article>`;
@@ -274,10 +278,11 @@ function pintaHoy() {
 }
 
 function fila(t) {
-  const ahora = Date.now(), tarde = t.cuando && t.cuando <= ahora;
+  const ahora = Date.now(), tarde = !t.empezo && t.cuando && t.cuando <= ahora;
   const partes = [];
   if (t.cuando) partes.push(`<span class="${tarde ? 'rojo' : ''}">${tarde ? falta(t.cuando).replace(/^./, c => c.toUpperCase()) : (diasEntre(t.cuando) > 1 ? diaTxt(t.cuando) + ', ' : '') + hora(t.cuando)}</span>`);
   if (t.rep) partes.push(`<span class="marca">${ICO.rep} ${REP[t.rep].toLowerCase()}</span>`);
+  if (t.empezo) partes.push('<span class="marca">en proceso</span>');
   if (t.imp) partes.push(`<span class="marca rojo">${ICO.imp}importante</span>`);
   if (t.n) partes.push('<span>con nota</span>');
   return `<li class="fila${t.imp ? ' imp' : ''}" data-id="${t.id}">
@@ -488,6 +493,7 @@ document.addEventListener('click', e => {
   const ds = b.dataset, buscar = id => D.tareas.find(t => t.id === id);
   if (ds.hecho) hecho(ds.hecho, b);
   else if (ds.luego) hojaLuego(buscar(ds.luego));
+  else if (ds.haciendo) { usar(N.accion(ds.haciendo, 'haciendo')); toast('¡Dale! Te pregunto a las ' + hora(Date.now() + 60 * MIN) + ' cómo vas'); }
   else if (ds.editar) hojaTarea(buscar(ds.editar));
   else if (ds.reabrir) { const t = buscar(ds.reabrir); t.hecha = 0; t.sig = 0; t.avisos = 0; if (t.cuando && t.cuando < Date.now()) t.cuando = 0; guarda(t); toast('Volvió a pendientes'); }
   else if (ds.perm) {

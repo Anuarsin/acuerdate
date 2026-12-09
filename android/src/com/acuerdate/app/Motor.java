@@ -171,23 +171,25 @@ public final class Motor {
         long cuando = t.optLong("cuando");
         String txt;
         long tarde = (ahora - cuando) / MIN;
-        if (tarde < 2) txt = "Es ahora";
+        boolean enCurso = t.has("empezo");
+        if (enCurso) txt = "¿Cómo vas? Empezaste a las " + hora(t.optLong("empezo")) + " · " + hace((ahora - t.optLong("empezo")) / MIN);
+        else if (tarde < 2) txt = "Es ahora";
         else txt = "Era para las " + hora(cuando) + (mismoDia(cuando, ahora) ? "" : " del " + new SimpleDateFormat("d 'de' MMM", ES).format(cuando)) + " · " + hace(tarde);
         if (n > 0) txt += " · aviso " + (n + 1);
         String nota = t.optString("n").trim();
         Notification.Builder b = new Notification.Builder(c, fuerte ? CANAL_IMP : CANAL_AVISO)
                 .setSmallIcon(R.drawable.ic_aviso)
                 .setColor(0xFFE5483D)
-                .setContentTitle(t.optString("t"))
+                .setContentTitle(enCurso ? "¿Cómo vas con " + t.optString("t") + "?" : t.optString("t"))
                 .setContentText(txt)
                 .setStyle(new Notification.BigTextStyle().bigText(nota.isEmpty() ? txt : txt + "\n" + nota))
                 .setCategory(Notification.CATEGORY_REMINDER)
                 .setWhen(cuando).setShowWhen(true)
                 .setContentIntent(abrir(c, id, nid(id)))
                 .setAutoCancel(false)
-                .addAction(new Notification.Action.Builder(null, "✓ Hecho", accionPI(c, id, "hecho", nid(id) + 1)).build())
-                .addAction(new Notification.Action.Builder(null, "En 15 min", accionPI(c, id, "p15", nid(id) + 2)).build())
-                .addAction(new Notification.Action.Builder(null, "En 1 hora", accionPI(c, id, "p60", nid(id) + 3)).build());
+                .addAction(new Notification.Action.Builder(null, enCurso ? "✓ Terminé" : "✓ Hecho", accionPI(c, id, "hecho", nid(id) + 1)).build())
+                .addAction(new Notification.Action.Builder(null, enCurso ? "Sigo en eso" : "Ya lo estoy haciendo", accionPI(c, id, "haciendo", nid(id) + 5)).build())
+                .addAction(new Notification.Action.Builder(null, "En 15 min", accionPI(c, id, "p15", nid(id) + 2)).build());
         // que salte en la pantalla: con el celular bloqueado (pantalla completa) y encima de lo que estés usando
         Intent pi = null;
         if (aj == null || aj.optBoolean("pantalla", true)) {
@@ -252,9 +254,21 @@ public final class Motor {
         if (t == null) return 0;
         int gano = 0;
         try {
+            if ("haciendo".equals(tipo)) {
+                // "Ya lo estoy haciendo": guarda cuándo empezó y la hora original, y en 1 hora pregunta cómo va
+                if (!t.has("empezo")) { t.put("empezo", ahora); t.put("orig", t.optLong("cuando")); }
+                t.put("cuando", ahora + 60 * MIN);
+                t.put("sig", 0); t.put("avisos", 0);
+                Datos.guardar(c, d);
+                c.getSystemService(NotificationManager.class).cancel(nid(id));
+                reprogramar(c);
+                return 0;
+            }
             if ("hecho".equals(tipo)) {
                 if (t.optLong("hecha") != 0) return 0;
                 gano = premiar(d, t, ahora);
+                if (t.has("orig")) t.put("cuando", t.optLong("orig"));   // la próxima repetición sale de la hora original
+                t.remove("empezo"); t.remove("orig");
                 String rep = t.optString("rep");
                 long sig = rep.isEmpty() || t.optLong("cuando") == 0 ? 0 : siguiente(t.optLong("cuando"), rep, ahora);
                 if (sig > 0) { t.put("cuando", sig); t.put("ultimaVez", ahora); }
@@ -285,9 +299,10 @@ public final class Motor {
     /** 10 por hacerlo, +10 si fue a tiempo y sin posponer, +5 si era importante, +1 por cada día de racha (hasta 10) */
     static int premiar(JSONObject d, JSONObject t, long ahora) throws Exception {
         JSONObject p = pr(d);
-        long cuando = t.optLong("cuando");
+        long cuando = t.has("orig") ? t.optLong("orig") : t.optLong("cuando");
+        long momento = t.has("empezo") ? t.optLong("empezo") : ahora;   // si dijo "ya lo estoy haciendo", cuenta cuándo empezó
         boolean sinPosponer = t.optInt("pos") == 0;
-        boolean aTiempo = cuando > 0 && ahora <= cuando + 15 * MIN && sinPosponer;
+        boolean aTiempo = cuando > 0 && momento <= cuando + 15 * MIN && sinPosponer;
         boolean primero = cuando > 0 && t.optInt("avisos") <= 1 && sinPosponer;
         boolean imp = t.optBoolean("imp");
         Calendar k = Calendar.getInstance(); k.setTimeInMillis(ahora);

@@ -28,7 +28,8 @@ const leer = () => { D = JSON.parse(N.datos()); };
 function posibles(t) {
   const p = D.pr || {}, hoy = ymd(Date.now()), ayer = ymd(Date.now() - DIA);
   let r = p.racha || 0; if (p.ultDia !== hoy) r = p.ultDia === ayer ? r + 1 : 1;
-  const aT = !!t.cuando && Date.now() <= t.cuando + 15 * MIN && !t.pos;
+  const base = t.orig || t.cuando, momento = t.empezo || Date.now();
+  const aT = !!base && momento <= base + 15 * MIN && !t.pos;
   return { g: 10 + (aT ? 10 : 0) + (t.imp ? 5 : 0) + Math.min(r, 10), aT };
 }
 
@@ -52,15 +53,19 @@ function siguiente() {
 }
 
 function pinta() {
-  const t = actual, ahora = Date.now(), tarde = (ahora - t.cuando) / MIN >= 2, n = t.avisos || 0;
+  const t = actual, ahora = Date.now(), enCurso = !!t.empezo, tarde = !enCurso && (ahora - t.cuando) / MIN >= 2, n = t.avisos || 0;
   $('m').classList.toggle('tarde', tarde);
-  $('que').textContent = n >= 3 ? 'Ya te lo recordé ' + n + ' veces' : tarde ? 'Se te está pasando' : t.imp ? 'Importante, es ahora' : 'Es ahora';
+  $('que').textContent = enCurso ? '¿Cómo vas?' : n >= 3 ? 'Ya te lo recordé ' + n + ' veces' : tarde ? 'Se te está pasando' : t.imp ? 'Importante, es ahora' : 'Es ahora';
   $('tit').textContent = t.t;
-  $('cuando').textContent = !t.cuando ? '' : tarde ? 'Era para las ' + hora(t.cuando) + ', ' + hace(Math.round((ahora - t.cuando) / MIN)) : 'Para las ' + hora(t.cuando);
+  $('cuando').textContent = enCurso ? 'Empezaste a las ' + hora(t.empezo) + ', ' + hace(Math.max(1, Math.round((ahora - t.empezo) / MIN)))
+    : !t.cuando ? '' : tarde ? 'Era para las ' + hora(t.cuando) + ', ' + hace(Math.round((ahora - t.cuando) / MIN)) : 'Para las ' + hora(t.cuando);
+  $('hechoTxt').textContent = enCurso ? 'Ya terminé' : 'Ya lo hice';
+  $('haciendoTxt').textContent = enCurso ? 'Sigo en eso' : 'Ya lo estoy haciendo';
+  $('pregunta').textContent = enCurso ? '¿Lo dejaste para después? Te aviso en' : '¿Todavía no? Te vuelvo a avisar en';
   $('plan').hidden = !t.si; if (t.si) $('plan').innerHTML = '<b>Tu plan</b>' + esc(t.si);
   $('nota').hidden = !t.n; $('nota').textContent = t.n || '';
   const p = posibles(t);
-  $('premio').innerHTML = p.aT ? `Hazlo ahora y ganas <b>+${p.g} puntos</b>. Si lo pospones, pierdes los 10 de puntualidad.`
+  $('premio').innerHTML = enCurso ? `Cuando termines ganas <b>+${p.g} puntos</b>.` : p.aT ? `Hazlo ahora y ganas <b>+${p.g} puntos</b>. Si lo pospones, pierdes los 10 de puntualidad.`
     : `Hazlo ahora y ganas <b>+${p.g} puntos</b>.`;
   // reinicia la animación del hilo
   const h = document.querySelector('.hilo path'); h.style.animation = 'none'; void h.offsetWidth; h.style.animation = '';
@@ -74,16 +79,22 @@ function celebra(g, luego) {
   setTimeout(() => { $('logrado').hidden = true; luego(); }, 1500);
 }
 
+function aviso(grande, txt, luego) {
+  $('gan').textContent = grande; $('ganTxt').textContent = txt; $('logrado').classList.add('suave'); $('logrado').hidden = false;
+  setTimeout(() => { $('logrado').hidden = true; $('logrado').classList.remove('suave'); luego(); }, 1600);
+}
+
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-t]'); if (!b || ocupado) return;
   const tp = b.dataset.t;
   if (tp === 'cerrar') return N.cerrar();
   if (tp === 'app') return N.abrirApp(actual.id === '__prueba' ? 'hoy' : actual.id);
-  if (actual.id === '__prueba') { if (tp === 'hecho') { ocupado = true; celebra(posibles(actual).g, () => N.cerrar()); } else N.cerrar(); return; }
+  if (actual.id === '__prueba') { if (tp === 'haciendo') { ocupado = true; aviso('¡Dale!', 'Así: en 1 hora te pregunto cómo vas.', () => N.cerrar()); return; } if (tp === 'hecho') { ocupado = true; celebra(posibles(actual).g, () => N.cerrar()); } else N.cerrar(); return; }
   ocupado = true;
   const g = +N.accion(actual.id, tp);
   leer();
   if (tp === 'hecho') celebra(g, () => { ocupado = false; siguiente(); });
+  else if (tp === 'haciendo') aviso('¡Dale!', 'Te pregunto a las ' + hora(Date.now() + 60 * MIN) + ' cómo vas.', () => { ocupado = false; siguiente(); });
   else { ocupado = false; siguiente(); }
 });
 

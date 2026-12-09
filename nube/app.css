@@ -50,7 +50,9 @@ body.con-captura #app { padding-bottom: calc(170px + var(--abajo)); }
 .siguiente .cuando { margin: 0; font-size: 17px; }
 .siguiente.tarde .cuando { color: var(--hilo); font-weight: 700; }
 .siguiente .nota { margin: 8px 0 0; color: var(--tenue); white-space: pre-wrap; }
-.siguiente .acciones { display: flex; gap: 10px; margin-top: 20px; }
+.siguiente .acciones { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.siguiente .acciones .btn { flex: 1; }
+.siguiente .acciones .btn:first-child:nth-last-child(3) { flex-basis: 100%; }
 .btn { min-height: 52px; padding: 0 22px; border-radius: 16px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .btn-tinta { background: var(--tinta); color: #fff; flex: 1; }
 .btn-claro { background: var(--papel); color: var(--tinta); }

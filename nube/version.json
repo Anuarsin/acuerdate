@@ -1,7 +1,7 @@
 {
- "web": 6,
- "apk": 7,
- "nota": "Avisos aunque la app esté cerrada (alarma tipo despertador + vigilante de respaldo)",
+ "web": 7,
+ "apk": 8,
+ "nota": "Ya lo estoy haciendo: en 1 hora te pregunta cómo vas",
  "archivos": [
   "alerta.css",
   "alerta.html",
