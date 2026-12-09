@@ -90,14 +90,34 @@ function mejorDe(id, antesDe) {
   return m;
 }
 
+// ---------- objetivos: hasta 2 a la vez ----------
+const OBJ_NOM = { hip: 'ganar músculo', fue: 'más fuerza', grasa: 'perder grasa', res: 'resistencia', salud: 'salud general' };
+const objs = () => { const p = G.perfil || {}; return p.objs && p.objs.length ? p.objs : [p.obj || 'hip']; };
+const tiene = o => objs().includes(o);
+/* nombre y explicación de cada combinación (lo que dicen los estudios) */
+function combo(l) {
+  const k = [...l].sort().join('+');
+  return ({
+    'grasa+hip': ['Recomposición', 'Ganar músculo y perder grasa a la vez sí se puede, sobre todo si estás empezando, volviendo después de una pausa o tienes grasa de más. Pesas pesadas, mucha proteína y un déficit pequeño (Barakat y otros, 2020).'],
+    'fue+hip': ['Fuerza y músculo', 'Básicos pesados (3 a 6 reps) para la fuerza y accesorios en 8 a 15 para el músculo.'],
+    'fue+grasa': ['Definir sin perder fuerza', 'Mantener cargas pesadas mientras bajas de peso es lo que mejor conserva la fuerza y el músculo (Helms y otros, 2014).'],
+    'grasa+res': ['Perder grasa con aguante', 'Series de 10 a 15 con descansos cortos y cardio. Separa cardio y pesas unas horas si puedes.'],
+    'hip+res': ['Músculo y resistencia', 'Funcionan juntos: el cardio casi no frena el músculo si no es excesivo y lo separas de las pesas (Wilson y otros, 2012; Schumann y otros, 2022).'],
+    'fue+res': ['Fuerza y resistencia', 'Se pueden combinar: la fuerza máxima casi no se afecta. Haz el cardio en otro momento del día o en otro día (Schumann y otros, 2022).'],
+  })[k] || null;
+}
+const objTexto = () => { const l = objs(), c = l.length > 1 && combo(l); return c ? c[0].toLowerCase() : l.map(o => OBJ_NOM[o]).join(' y '); };
+
 // ---------- la sugerencia para hoy (doble progresión) ----------
 function rango(e) {
-  const o = (G.perfil || {}).obj || 'hip';
   if (e.c === 'estira' || e.c === 'cardio') return null;
-  if (o === 'fue') return e.k ? [3, 6] : [6, 10];
-  if (o === 'grasa' || o === 'res') return [10, 15];
-  if (o === 'salud') return [8, 12];
-  return e.k ? [6, 10] : [8, 15];
+  const t = tiene;
+  if (t('salud')) return [8, 12];
+  if (t('fue') && t('hip')) return e.k ? [3, 6] : [8, 15];
+  if (t('fue')) return e.k ? [3, 6] : [6, 10];          // fuerza (sola, con grasa o con resistencia)
+  if (t('hip') && t('res')) return e.k ? [6, 10] : [12, 20];
+  if (t('hip')) return e.k ? [6, 10] : [8, 15];          // músculo (solo o recomposición: en déficit se entrena pesado igual)
+  return [10, 15];                                        // perder grasa / resistencia
 }
 function incremento(e) {
   const pierna = e.m.some(m => ['cua', 'fem', 'glu'].includes(m));
@@ -126,7 +146,7 @@ function sugerir(id) {
   }
   return { txt: `Mantén ${gPeso(W)} y busca 1 repetición más por serie, hasta llegar a ${r[1]}. Luego subes el peso.`, kg: W, r: Math.min(r[1], minR + 1) };
 }
-const descansoDe = e => { const o = (G.perfil || {}).obj; if (o === 'fue') return e.k ? 180 : 120; if (o === 'grasa' || o === 'res') return e.k ? 90 : 60; return e.k ? 150 : 90; };
+const descansoDe = e => { if (tiene('fue')) return e.k ? 180 : 120; if (tiene('hip')) return e.k ? 150 : 90; if (tiene('grasa') || tiene('res')) return e.k ? 90 : 60; return e.k ? 150 : 90; };
 
 // ---------- nivel de fuerza ----------
 function nivelFuerza(id) {
@@ -240,7 +260,7 @@ function pintaGym() {
       ${[['cardio', 'Cardio', 'registrar y calorías'], ['biblio', 'Ejercicios', '880 con fotos'], ['progreso', 'Progreso', 'peso y marcas'], ['metas', 'Metas', 'pasos, semana, marcas'], ['calc', 'Calculadoras', '1RM, discos, calorías'], ['guia', 'Guía', 'lo que dice la ciencia']]
         .map(([k, t, s]) => `<button data-g="${k}"><b>${t}</b><small>${s}</small></button>`).join('')}
     </div>
-    <button class="enlace g-misdatos" data-g="perfil">Mis datos: ${gPeso(G.perfil.peso)}, ${({ hip: 'ganar músculo', fue: 'más fuerza', grasa: 'perder grasa', res: 'resistencia', salud: 'salud general' })[G.perfil.obj]}. Cambiar</button>`;
+    <button class="enlace g-misdatos" data-g="perfil">Mis datos: ${gPeso(G.perfil.peso)}, ${objTexto()}. Cambiar</button>`;
   const car = $('gRecu');
   car.onscroll = () => { const i = Math.round(car.scrollLeft / car.clientWidth); document.querySelectorAll('#gDots i').forEach((d, j) => d.classList.toggle('on', i === j)); };
 }
@@ -613,23 +633,41 @@ function verRutina(k) {
 function hojaPerfil() {
   const p = G.perfil || { sexo: 'h', edad: 25, altura: 170, peso: 70, obj: 'hip', exp: 'nuevo', u: 'kg' };
   let x = Object.assign({}, p);
+  x.objs = (p.objs && p.objs.length ? p.objs : [p.obj || 'hip']).slice();
+  const OBJS = [['hip', 'Ganar músculo', '6–15 reps'], ['fue', 'Más fuerza', '3–6 reps'], ['grasa', 'Perder grasa', 'cuidando el músculo'], ['res', 'Resistencia', '10–20 reps'], ['salud', 'Salud general', 'un poco de todo']];
+  const notaObj = () => {
+    const l = x.objs, c = l.length > 1 && combo(l);
+    let t = c ? `<b>${c[0]}.</b> ${c[1]}` : l.length === 1 ? (l[0] === 'salud' ? 'Salud general ya incluye fuerza, músculo y cardio: va sola.' : 'Puedes elegir hasta 2 que se complementen.') : '';
+    if (c && l.includes('hip') && l.includes('grasa') && x.exp === 'avanzado') t += ' <em>Ojo: con más de 3 años entrenando y poca grasa, la recomposición es muy lenta. Suele rendir más alternar etapas: unos meses ganando y luego definiendo.</em>';
+    return t;
+  };
+  const pintaObjs = h => { h.querySelectorAll('[data-obj]').forEach(b => { const on = x.objs.includes(b.dataset.obj); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); h.querySelector('#pNota').innerHTML = notaObj(); };
   const ch = (k, ops) => `<div class="chips" data-campo="${k}">${ops.map(([v, t, s]) => `<button class="chip${x[k] === v ? ' on' : ''}" data-v="${v}">${t}${s ? `<small>${s}</small>` : ''}</button>`).join('')}</div>`;
   abreHoja(`<h2>Mis datos</h2><p class="sub">Para calcular calorías, tu nivel y cuánto subir cada vez. Se quedan en tu celular.</p>
     <div class="campo"><span>Sexo</span>${ch('sexo', [['h', 'Hombre'], ['m', 'Mujer']])}</div>
     <div class="dos tres"><label class="campo"><span>Edad</span><input id="pEdad" type="number" inputmode="numeric" value="${p.edad}"></label>
       <label class="campo"><span>Altura (cm)</span><input id="pAlt" type="number" inputmode="numeric" value="${p.altura}"></label>
       <label class="campo"><span>Peso (${x.u})</span><input id="pPeso" type="number" inputmode="decimal" step="0.1" value="${gNum(x.u === 'lb' ? p.peso * LB : p.peso)}"></label></div>
-    <div class="campo"><span>Tu objetivo</span>${ch('obj', [['hip', 'Ganar músculo', '6–12 reps'], ['fue', 'Más fuerza', '3–6 reps'], ['grasa', 'Perder grasa', 'cuidando el músculo'], ['res', 'Resistencia', '10–15 reps'], ['salud', 'Salud general', '']])}</div>
+    <div class="campo"><span>Tus objetivos <small class="g-max">hasta 2</small></span><div class="chips" id="pObjs">${OBJS.map(([v, t, s]) => `<button class="chip" data-obj="${v}" aria-pressed="false">${t}<small>${s}</small></button>`).join('')}</div>
+      <p class="g-nota-obj" id="pNota" aria-live="polite"></p></div>
     <div class="campo"><span>Experiencia</span>${ch('exp', [['nuevo', 'Empezando', 'menos de 1 año'], ['medio', 'Intermedio', '1 a 3 años'], ['avanzado', 'Avanzado', 'más de 3']])}</div>
     <div class="campo"><span>Pesas en</span>${ch('u', [['kg', 'Kilos (kg)'], ['lb', 'Libras (lb)']])}</div>
     <div class="pie"><button class="btn btn-tinta" id="pOk">Guardar</button></div>`, h => {
-    h.querySelectorAll('[data-campo]').forEach(g => g.onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; x[g.dataset.campo] = b.dataset.v; g.querySelectorAll('[data-v]').forEach(z => z.classList.toggle('on', z === b));
+    pintaObjs(h);
+    $('pObjs').onclick = e => {
+      const b = e.target.closest('[data-obj]'); if (!b) return; const o = b.dataset.obj, l = x.objs;
+      if (l.includes(o)) { if (l.length > 1) l.splice(l.indexOf(o), 1); else return toast('Elige al menos un objetivo'); }
+      else if (o === 'salud') x.objs = ['salud'];
+      else { const sin = l.filter(z => z !== 'salud'); if (sin.length >= 2) { toast('Máximo 2: quité "' + OBJ_NOM[sin[0]] + '"'); sin.shift(); } x.objs = [...sin, o]; }
+      pintaObjs(h);
+    };
+    h.querySelectorAll('[data-campo]').forEach(g => g.onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; x[g.dataset.campo] = b.dataset.v; if (g.dataset.campo === 'exp') pintaObjs(h); g.querySelectorAll('[data-v]').forEach(z => z.classList.toggle('on', z === b));
       if (g.dataset.campo === 'u') { const i = h.querySelector('#pPeso'), v = parseFloat(i.value); i.previousElementSibling.textContent = 'Peso (' + x.u + ')';
         if (v > 0 && b.dataset.v !== (i.dataset.u || p.u || 'kg')) i.value = gNum(x.u === 'lb' ? v * LB : v / LB); i.dataset.u = x.u; } });
     $('pOk').onclick = () => {
       const peso = parseFloat($('pPeso').value.replace(',', '.')), edad = +$('pEdad').value, alt = +$('pAlt').value;
       if (!(peso > 25 && edad > 10 && alt > 100)) return toast('Revisa edad, altura y peso');
-      x.peso = x.u === 'lb' ? peso / LB : peso; x.edad = edad; x.altura = alt;
+      x.peso = x.u === 'lb' ? peso / LB : peso; x.edad = edad; x.altura = alt; x.obj = x.objs[0];
       const nuevo = !G.perfil; G.perfil = x;
       if (!G.peso.length || G.peso[G.peso.length - 1][1] !== x.peso) { G.peso = G.peso.filter(z => z[0] !== ymd(Date.now())); G.peso.push([ymd(Date.now()), x.peso]); }
       gGuardar(); cierraHoja(); pinta(); toast(nuevo ? 'Listo. Ahora empieza tu primer entrenamiento' : 'Datos guardados');
@@ -713,10 +751,22 @@ function calculadoras() {
       for (const d of discos) while (lado >= d - 0.001) { usa.push(d); lado -= d; }
       $('c2Res').innerHTML = `<div class="g-barra-vis">${usa.map(d => `<span style="height:${30 + d / discos[0] * 60}px">${d}</span>`).join('')}</div><p class="sub">Por lado: ${usa.join(' + ') || 'nada'}${lado > 0.01 ? `. Sobran ${gNum(lado)} ${gU()} por lado que no se pueden poner.` : ''}</p>`; };
     $('c2kg').oninput = r2; $('c2b').oninput = r2;
-    if (G.perfil) { const r3 = f => { const b = tmb(), t = Math.round(b * f), p = G.perfil, o = p.obj;
-        const meta = o === 'grasa' ? Math.round(t * 0.8) : o === 'hip' ? Math.round(t * 1.1) : t;
-        $('c3Res').innerHTML = `<div class="cifras g-cifras"><div><b>${Math.round(b)}</b><small>en reposo</small></div><div><b>${t}</b><small>para mantenerte</small></div><div><b>${meta}</b><small>para tu objetivo</small></div></div>
-          <p class="sub">${o === 'grasa' ? 'Un déficit de ~20% para bajar grasa sin perder músculo.' : o === 'hip' ? 'Un superávit pequeño (~10%) para ganar músculo con poca grasa.' : 'Para mantener tu peso.'} Proteína: <b>${Math.round(p.peso * 1.6)} a ${Math.round(p.peso * 2.2)} g al día</b>.</p>`; };
+    if (G.perfil) { const r3 = f => { const b = tmb(), t = Math.round(b * f), p = G.perfil, k = [...objs()].sort().join('+');
+        // [factor de calorías, proteína mín y máx en g por kg, explicación]
+        const plan = {
+          'grasa+hip': [0.9, 2.0, 2.4, 'Un déficit pequeño (~10%) para bajar grasa sin frenar el músculo. La proteína alta es la clave de la recomposición.'],
+          'fue+grasa': [0.85, 2.0, 2.4, 'Un déficit moderado (~15%): si bajas más rápido, la fuerza cae.'],
+          'grasa+res': [0.85, 1.6, 2.2, 'Un déficit moderado (~15%) para tener energía en el cardio.'],
+          'fue+hip': [1.08, 1.6, 2.2, 'Un superávit pequeño (~8%) para subir fuerza y músculo con poca grasa.'],
+          'hip+res': [1.1, 1.6, 2.2, 'Un superávit pequeño (~10%): el cardio gasta más, no te quedes corto.'],
+          'fue+res': [1.0, 1.6, 2.2, 'Come para mantenerte; si pierdes peso sin querer, sube un poco.'],
+          grasa: [0.8, 1.8, 2.4, 'Un déficit de ~20% para bajar grasa sin perder músculo.'],
+          hip: [1.1, 1.6, 2.2, 'Un superávit pequeño (~10%) para ganar músculo con poca grasa.'],
+          fue: [1.05, 1.6, 2.2, 'Un poco por encima de mantenimiento para rendir con cargas pesadas.'],
+        }[k] || [1, 1.4, 2.0, 'Para mantener tu peso.'];
+        const meta = Math.round(t * plan[0]);
+        $('c3Res').innerHTML = `<div class="cifras g-cifras"><div><b>${Math.round(b)}</b><small>en reposo</small></div><div><b>${t}</b><small>para mantenerte</small></div><div><b>${meta}</b><small>para ${objTexto()}</small></div></div>
+          <p class="sub">${plan[3]} Proteína: <b>${Math.round(p.peso * plan[1])} a ${Math.round(p.peso * plan[2])} g al día</b>.</p>`; };
       c.querySelector('#c3a').onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return; c.querySelectorAll('[data-f]').forEach(x => x.classList.toggle('on', x === b)); r3(+b.dataset.f); }; r3(1.55); }
   });
 }
@@ -724,6 +774,8 @@ function calculadoras() {
 // ---------- guía con estudios ----------
 function guia() {
   const S = [
+    ['Ganar músculo y perder grasa a la vez', 'Se llama recomposición y sí ocurre, sobre todo en quien empieza, vuelve tras una pausa o tiene grasa de más. Requiere pesas pesadas, proteína alta (unos 2 g por kg) y un déficit pequeño. En avanzados delgados es lenta: rinde más alternar etapas.', 'Barakat y otros, 2020 (Strength and Conditioning Journal)'],
+    ['Pesas y cardio juntos', 'El cardio casi no frena el músculo ni la fuerza máxima si no es excesivo. Afecta más a la potencia explosiva. Separarlos unas horas ayuda.', 'Wilson y otros, 2012 (J Strength Cond Res); Schumann y otros, 2022 (Sports Medicine)'],
     ['Cuántas series', 'Para ganar músculo, 10 o más series por semana en cada grupo muscular dan más resultado que menos de 5. Un rango práctico es de 10 a 20.', 'Schoenfeld, Ogborn y Krieger, 2017 (Journal of Sports Sciences)'],
     ['Cuántas veces por semana', 'Entrenar cada músculo al menos 2 veces por semana produce más crecimiento que 1 sola vez con el mismo trabajo total.', 'Schoenfeld, Ogborn y Krieger, 2016 (Sports Medicine)'],
     ['Cuántas repeticiones', 'Para músculo funcionan cargas livianas y pesadas si llegas cerca del fallo. Para fuerza máxima, las cargas pesadas (menos de 6 repeticiones) son mejores.', 'Schoenfeld y otros, 2017 (Journal of Strength and Conditioning Research)'],

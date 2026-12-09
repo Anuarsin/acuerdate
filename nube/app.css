@@ -647,3 +647,7 @@ tr.ok .s-ok { background: var(--tinta); }
 .c-cel b em { font-style: normal; font-size: 12px; background: var(--tinta); color: #fff; border-radius: 8px; padding: 2px 7px; margin-left: 6px; vertical-align: 2px; }
 .c-cel small { display: block; color: var(--tenue); font-size: 14px; }
 .interruptor.chico { margin-top: 10px; padding: 0; }
+.g-max { font-weight: 400; color: var(--tenue); font-size: 14px; margin-left: 6px; }
+.g-nota-obj { margin: 10px 2px 0; color: var(--tenue); font-size: 15px; line-height: 1.45; }
+.g-nota-obj b { color: var(--tinta); }
+.g-nota-obj em { display: block; margin-top: 6px; font-style: normal; color: #8C6D43; }
