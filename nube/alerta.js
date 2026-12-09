@@ -4,7 +4,7 @@
 const N = window.Nativo || {   // en la computadora: simulador
   id: () => new URLSearchParams(location.search).get('id') || '',
   datos: () => localStorage.getItem('acuerdate-prueba') || '{"tareas":[],"pr":{}}',
-  version: () => 0, accion: () => 20, cerrar: () => { document.body.innerHTML = '<p style="padding:40px">(se cerró)</p>'; }, abrirApp() {},
+  version: () => 0, accion: () => 20, bloq: () => new URLSearchParams(location.search).has('bloq'), sigueBloqueado: () => new URLSearchParams(location.search).has('bloq'), cerrar: () => { document.body.innerHTML = '<p style="padding:40px">(se cerró)</p>'; }, abrirApp() {},
 };
 const $ = id => document.getElementById(id);
 const MIN = 60000, DIA = 86400000;
@@ -65,6 +65,8 @@ function pinta() {
   $('plan').hidden = !t.si; if (t.si) $('plan').innerHTML = '<b>Tu plan</b>' + esc(t.si);
   $('nota').hidden = !t.n; $('nota').textContent = t.n || '';
   const p = posibles(t);
+  const otras = vencidas().length;
+  $('todas').hidden = !otras; $('todas').textContent = 'Posponer las ' + (otras + 1) + ' una hora';
   $('premio').innerHTML = enCurso ? `Cuando termines ganas <b>+${p.g} puntos</b>.` : p.aT ? `Hazlo ahora y ganas <b>+${p.g} puntos</b>. Si lo pospones, pierdes los 10 de puntualidad.`
     : `Hazlo ahora y ganas <b>+${p.g} puntos</b>.`;
   // reinicia la animación del hilo
@@ -89,18 +91,23 @@ document.addEventListener('click', e => {
   const tp = b.dataset.t;
   if (tp === 'cerrar') return N.cerrar();
   if (tp === 'app') return N.abrirApp(actual.id === '__prueba' ? 'hoy' : actual.id);
-  if (actual.id === '__prueba') { if (tp === 'haciendo') { ocupado = true; aviso('¡Dale!', 'Así: en 1 hora te pregunto cómo vas.', () => N.cerrar()); return; } if (tp === 'hecho') { ocupado = true; celebra(posibles(actual).g, () => N.cerrar()); } else N.cerrar(); return; }
+  if (actual.id === '__prueba') { if (tp === 'nohare') { ocupado = true; aviso('Listo', 'Así se quita de tus pendientes, sin puntos.', () => N.cerrar()); return; } if (tp === 'haciendo') { ocupado = true; aviso('¡Dale!', 'Así: en 1 hora te pregunto cómo vas.', () => N.cerrar()); return; } if (tp === 'hecho') { ocupado = true; celebra(posibles(actual).g, () => N.cerrar()); } else N.cerrar(); return; }
   ocupado = true;
+  if (tp === 'todas') {   // pospone esta y todas las demás vencidas de una vez
+    [actual, ...vencidas()].forEach(t => N.accion(t.id, 'p60'));
+    return aviso('Listo', 'Te las recuerdo a las ' + hora(Date.now() + 60 * MIN) + '.', () => N.cerrar());
+  }
   const g = +N.accion(actual.id, tp);
   leer();
   if (tp === 'hecho') celebra(g, () => { ocupado = false; siguiente(); });
+  else if (tp === 'nohare') aviso('Listo', 'Lo quité de tus pendientes.', () => { ocupado = false; siguiente(); });
   else if (tp === 'haciendo') aviso('¡Dale!', 'Te pregunto a las ' + hora(Date.now() + 60 * MIN) + ' cómo vas.', () => { ocupado = false; siguiente(); });
   else { ocupado = false; siguiente(); }
 });
 
 // "atrás" no la cierra: hay que decidir
 window.atras = () => { const b = document.querySelector('.botones'); b.classList.remove('sacude'); void b.offsetWidth; b.classList.add('sacude'); };
-window.nuevo = id => { mostradas = 0; ocupado = false; $('logrado').hidden = true; cargar(id); };
+window.nuevo = id => { mostradas = 0; ocupado = false; $('logrado').hidden = true; cargar(id); trabar(); };
 
 // si lo marcas desde la notificación o la app, esta pantalla se entera
 setInterval(() => {
@@ -110,5 +117,25 @@ setInterval(() => {
   if (!t || t.hecha || t.cuando > Date.now() + 30000) siguiente(); else { actual = t; pinta(); }
 }, 1500);
 
+// ---------- con el celular bloqueado: 10 segundos a la vista y opciones trabadas ----------
+let reloj = 0;
+function trabar() {
+  if (!(N.bloq && N.bloq())) return soltar(false);
+  $('m').classList.add('bloq'); $('candado').hidden = false;
+  const b = $('barra'); b.style.animation = 'none'; void b.offsetWidth; b.style.animation = '';
+  clearTimeout(reloj); reloj = setTimeout(() => { if ($('m').classList.contains('bloq')) N.cerrar(); }, 10000);
+}
+function soltar() { clearTimeout(reloj); $('m').classList.remove('bloq'); $('candado').hidden = true; }
+(() => {
+  const s = $('soltar'); let t = 0;
+  const empieza = e => { e.preventDefault(); s.classList.add('llenando'); t = setTimeout(() => { soltar(); if (navigator.vibrate) navigator.vibrate(40); }, 800); };
+  const para = () => { clearTimeout(t); s.classList.remove('llenando'); };
+  s.addEventListener('pointerdown', empieza); ['pointerup', 'pointerleave', 'pointercancel'].forEach(k => s.addEventListener(k, para));
+  s.addEventListener('contextmenu', e => e.preventDefault());
+})();
+// si desbloqueas el celular mientras está a la vista, las opciones se activan solas
+setInterval(() => { if ($('m') && $('m').classList.contains('bloq') && N.sigueBloqueado && !N.sigueBloqueado()) soltar(); }, 700);
+
 cargar(N.id());
+trabar();
 ver = +N.version();

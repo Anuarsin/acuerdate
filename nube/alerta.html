@@ -19,6 +19,12 @@
     <p class="nota" id="nota" hidden></p>
     <p class="premio" id="premio"></p>
 
+    <div class="candado" id="candado" hidden>
+      <div class="cuenta"><i id="barra"></i></div>
+      <button class="soltar" id="soltar"><span class="relleno" id="relleno"></span><span class="t">Mantén presionado para elegir</span></button>
+      <small>Así no tocas nada sin querer con el celular bloqueado</small>
+    </div>
+
     <div class="botones">
       <button class="hecho" data-t="hecho">
         <svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg> <span id="hechoTxt">Ya lo hice</span>
@@ -30,6 +36,8 @@
         <button data-t="p15">15 min</button>
         <button data-t="p60">1 hora</button>
       </div>
+      <button class="todas" data-t="todas" id="todas" hidden></button>
+      <button class="nohare" data-t="nohare">Ya no lo haré</button>
       <div class="abajo">
         <button data-t="app">Abrir en la app</button>
         <button data-t="cerrar">Cerrar por ahora</button>

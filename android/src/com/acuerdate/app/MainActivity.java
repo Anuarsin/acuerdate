@@ -174,23 +174,25 @@ public class MainActivity extends Activity implements SensorEventListener {
 
         /** guarda o actualiza una tarea (por id) sin pisar cambios hechos desde los avisos */
         @JavascriptInterface public String guardarTarea(String json) {
-            try {
+            try { synchronized (Datos.class) {
                 JSONObject t = new JSONObject(json), d = Datos.leer(MainActivity.this);
                 JSONArray a = d.getJSONArray("tareas"); boolean hay = false;
                 for (int i = 0; i < a.length(); i++) if (t.optString("id").equals(a.getJSONObject(i).optString("id"))) { a.put(i, t); hay = true; break; }
                 if (!hay) a.put(t);
-                Datos.guardar(MainActivity.this, d);
+                Datos.guardar(MainActivity.this, d); }
+                JSONObject t = new JSONObject(json);
                 getSystemService(NotificationManager.class).cancel(Motor.nid(t.optString("id")));
                 Motor.reprogramar(MainActivity.this);
             } catch (Exception ignored) { }
             return datos();
         }
         @JavascriptInterface public String borrarTarea(String id) {
+            synchronized (Datos.class) {
             JSONObject d = Datos.leer(MainActivity.this);
             JSONArray a = d.optJSONArray("tareas"), n = new JSONArray();
             for (int i = 0; a != null && i < a.length(); i++) if (!id.equals(a.optJSONObject(i).optString("id"))) n.put(a.opt(i));
             try { d.put("tareas", n); } catch (Exception ignored) { }
-            Datos.guardar(MainActivity.this, d);
+            Datos.guardar(MainActivity.this, d); }
             getSystemService(NotificationManager.class).cancel(Motor.nid(id));
             Motor.reprogramar(MainActivity.this);
             return datos();

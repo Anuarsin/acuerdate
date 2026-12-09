@@ -16,6 +16,8 @@ const N = window.Nativo || (() => {
     guardarTarea: j => { const d = lee(), t = JSON.parse(j), i = d.tareas.findIndex(x => x.id === t.id); i < 0 ? d.tareas.push(t) : d.tareas[i] = t; return gu(d); },
     borrarTarea: id => { const d = lee(); d.tareas = d.tareas.filter(t => t.id !== id); return gu(d); },
     accion: (id, tipo) => { const d = lee(), t = d.tareas.find(x => x.id === id), ahora = Date.now();
+      if (tipo === 'nohare') { if (t.orig) t.cuando = t.orig; delete t.empezo; delete t.orig; const s = t.rep && t.cuando ? siguienteRep(t.cuando, t.rep, ahora) : 0;
+        s ? (t.cuando = s) : (t.hecha = ahora, t.nohare = 1); t.pos = 0; t.sig = 0; t.avisos = 0; return gu(d); }
       if (tipo === 'haciendo') { if (!t.empezo) { t.empezo = ahora; t.orig = t.cuando; } t.cuando = ahora + 60 * MIN; t.sig = 0; t.avisos = 0; return gu(d); }
       if (tipo === 'hecho') { if (t.hecha) return gu(d);
         const base = t.orig || t.cuando, p = d.pr, aT = !!base && (t.empezo || ahora) <= base + 15 * MIN && !t.pos, pri = !!t.cuando && (t.avisos || 0) <= 1 && !t.pos, tem = new Date().getHours() < 9;
@@ -291,7 +293,7 @@ function fila(t) {
 }
 
 function pintaHechas() {
-  const l = D.tareas.filter(t => t.hecha).sort((a, b) => b.hecha - a.hecha);
+  const l = D.tareas.filter(t => t.hecha && !t.nohare).sort((a, b) => b.hecha - a.hecha);
   let h = '';
   if (!l.length) h = `<div class="vacio"><h2>Aquí verás lo que cumpliste</h2><p>Cada vez que marques algo como hecho, aparece en esta lista.</p></div>`;
   else {
@@ -452,11 +454,12 @@ function hojaLuego(t) {
   const h = new Date().getHours();
   const ops = [['p15', 'En 15 min'], ['p60', 'En 1 hora'], ['p180', 'En 3 horas']];
   if (h < 19) ops.push(['noche', 'Esta noche', '8 p.m.']);
-  ops.push(['manana', 'Mañana', '9 a.m.'], ['otra', 'Otro día y hora']);
+  ops.push(['manana', 'Mañana', '9 a.m.'], ['otra', 'Otro día y hora'], ['nohare', 'Ya no lo haré', t.rep ? 'solo esta vez' : 'sale de pendientes']);
   abreHoja(`<h2>${esc(t.t)}</h2><p class="sub">¿Para cuándo lo dejas? Te vuelvo a avisar.</p>
     <div class="chips grandes">${ops.map(o => `<button class="chip" data-p="${o[0]}">${o[1]}${o[2] ? `<small>${o[2]}</small>` : ''}</button>`).join('')}</div>`, hj => {
     hj.querySelectorAll('[data-p]').forEach(b => b.onclick = () => {
       if (b.dataset.p === 'otra') { cierraHoja(); return hojaTarea(t); }
+      if (b.dataset.p === 'nohare') { const antes = Object.assign({}, t); usar(N.accion(t.id, 'nohare')); cierraHoja(); return toast(t.rep ? 'Saltado esta vez' : 'Quitado de pendientes', () => guarda(antes)); }
       usar(N.accion(t.id, b.dataset.p)); cierraHoja();
       const n = D.tareas.find(x => x.id === t.id); toast('Te aviso ' + diaTxt(n.cuando) + ' a las ' + hora(n.cuando));
     });

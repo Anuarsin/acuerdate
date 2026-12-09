@@ -18,7 +18,7 @@ import org.json.JSONObject;
 public class Pantalla extends Activity {
     private WebView web;
     private String id;
-    private boolean listo;
+    private boolean listo, bloq;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -29,6 +29,8 @@ public class Pantalla extends Activity {
         getWindow().setNavigationBarColor(0xFFF3F2F0);
         getWindow().getDecorView().setSystemUiVisibility(android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         id = getIntent().getStringExtra("id");
+        bloq = getIntent().getBooleanExtra("bloq", false) || bloqueado();
+        Burbuja.quitar();
         web = new WebView(this);
         web.setBackgroundColor(0xFFF3F2F0);
         WebSettings s = web.getSettings();
@@ -49,6 +51,7 @@ public class Pantalla extends Activity {
     @Override protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
         id = i.getStringExtra("id");
+        bloq = i.getBooleanExtra("bloq", false) || bloqueado();
         if (listo) web.evaluateJavascript("window.nuevo && nuevo(" + JSONObject.quote(id == null ? "" : id) + ")", null);
         vibrar();
     }
@@ -60,6 +63,15 @@ public class Pantalla extends Activity {
         super.onDestroy();
     }
 
+    /** pantalla apagada o celular bloqueado */
+    private boolean bloqueado() {
+        try {
+            android.app.KeyguardManager km = getSystemService(android.app.KeyguardManager.class);
+            android.os.PowerManager pm = getSystemService(android.os.PowerManager.class);
+            return (km != null && km.isKeyguardLocked()) || (pm != null && !pm.isInteractive());
+        } catch (Exception e) { return false; }
+    }
+
     private void vibrar() {
         try {
             Vibrator v = getSystemService(Vibrator.class);
@@ -69,6 +81,9 @@ public class Pantalla extends Activity {
 
     class Puente {
         @JavascriptInterface public String id() { return id == null ? "" : id; }
+        /** true = llegó con el celular bloqueado: se muestra 10 s y las opciones van trabadas hasta que mantengas el botón */
+        @JavascriptInterface public boolean bloq() { return bloq; }
+        @JavascriptInterface public boolean sigueBloqueado() { return bloqueado(); }
         @JavascriptInterface public String datos() { return Datos.leer(Pantalla.this).toString(); }
         @JavascriptInterface public long version() { return Datos.version(Pantalla.this); }
         /** devuelve los puntos ganados (0 si fue posponer) */
