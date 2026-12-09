@@ -624,3 +624,10 @@ tr.ok .s-ok { background: var(--tinta); }
 .top-btns { flex: none; }
 .puntos .barra { width: 56px; flex: none; }
 .puntos { max-width: none; width: max-content; }
+.cuenta > b { font: 700 20px 'Bricolage'; font-stretch: 88%; }
+.cuenta p { margin: 6px 0 14px; color: var(--tenue); }
+.cuenta p small { display: block; font-size: 14px; margin-top: 2px; }
+.cuenta .pie { margin-top: 0; }
+.enlace.peligro { color: #B42318; font-weight: 400; font-size: 15px; padding-bottom: 0; }
+.c-error { color: #B42318; font-weight: 700; min-height: 1.2em; margin: 0 0 6px; }
+.btn-rojo-lleno { background: #B42318; }

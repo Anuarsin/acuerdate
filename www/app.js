@@ -39,6 +39,14 @@ const N = window.Nativo || (() => {
     permisos: () => JSON.stringify({ notis: true, exactas: true, bateria: false, encima: false, completa: true }),
     pedirNotis() {}, abrirExactas() {}, abrirBateria() {}, abrirApp() {}, abrirEncima() {}, abrirCompleta() {}, dictar: () => false, prueba() {},
     pruebaPantalla: () => window.open('alerta.html?id=__prueba'),
+    cuenta: () => localStorage.getItem('sim-cuenta') || '{"conectada":false}',
+    cuentaLlego: () => false,
+    cuentaEntrar: (a, c, k) => setTimeout(() => { if (k.length < 6) return alCuenta({ error: 'La clave necesita al menos 6 caracteres.' });
+      localStorage.setItem('sim-cuenta', JSON.stringify({ conectada: true, correo: c, ult: Date.now() })); alCuenta(a === 'entrar' && localStorage.getItem('sim-preguntar') ? { preguntar: true } : { ok: true }); }, 400),
+    cuentaElegir: () => setTimeout(() => alCuenta({ ok: true }), 300),
+    cuentaBorrar: () => setTimeout(() => { localStorage.removeItem('sim-cuenta'); alCuenta({ ok: true, borrada: true }); }, 300),
+    cuentaSalir: () => localStorage.removeItem('sim-cuenta'),
+    cuentaSync: () => setTimeout(() => alNube({ llego: false }), 300),
     gymLeer: () => localStorage.getItem('acuerdate-gym') || '{}', gymGuardar: j => localStorage.setItem('acuerdate-gym', j),
     pasos: () => JSON.stringify({ perm: !!localStorage.getItem('pasos-ok'), sensor: true, dias: { [ymd(Date.now())]: 5234, [ymd(Date.now() - DIA)]: 9120, [ymd(Date.now() - 2 * DIA)]: 7400 } }),
     pedirPasos: () => localStorage.setItem('pasos-ok', '1'),
@@ -209,6 +217,7 @@ function alertaPermisos() {
   if (D.aj.pantalla !== false && p.encima === false && pendientes().length && !localStorage.getItem('encima-no')) return `<div class="alerta"><p><b>Que el recordatorio salte en tu pantalla</b>Permite "mostrar encima de otras apps" para que aparezca aunque estés usando el celular.</p><button data-perm="encima">Permitir</button></div>`;
   if (D.aj.pantalla !== false && p.completa === false) return `<div class="alerta"><p><b>Falta permitir pantalla completa</b>Para que el recordatorio aparezca con el celular bloqueado.</p><button data-perm="completa">Permitir</button></div>`;
   if (p.bateria === false && pendientes().length && !localStorage.getItem('bat-ok')) return `<div class="alerta"><p><b>Que el celular no me apague</b>Algunos celulares cierran la app y los avisos no llegan.</p><button data-perm="bateria">Arreglar</button></div>`;
+  if (!cuentaDe().conectada && !localStorage.getItem('cuenta-no') && (D.tareas.length >= 2 || (G && G.ses && G.ses.length))) return `<div class="alerta"><p><b>Guarda tus cosas en una cuenta</b>Si cambias de celular o desinstalas la app, no pierdes nada.</p><button data-perm="cuenta">Crear</button></div>`;
   return '';
 }
 
@@ -289,6 +298,7 @@ function pintaAjustes() {
   let p = {}; try { p = JSON.parse(N.permisos()); } catch (e) { }
   const aj = D.aj, est = (ok, t, s, perm, b) => `<div class="estado${ok ? '' : ' mal'}"><span class="punto"></span><div>${t}<small>${s}</small></div>${ok ? '' : `<button data-perm="${perm}">${b}</button>`}</div>`;
   $('vAjustes').innerHTML = `
+    ${tarjetaCuenta()}
     <p class="texto-tenue">Revisa que todo esté en verde para que ningún aviso se pierda.</p>
     <div class="tarjeta">
       ${est(p.notis !== false, 'Avisos', p.notis !== false ? 'Activados' : 'Apagados: no te puedo avisar', 'notis', 'Activar')}
@@ -469,6 +479,7 @@ document.addEventListener('click', e => {
   else if (ds.reabrir) { const t = buscar(ds.reabrir); t.hecha = 0; t.sig = 0; t.avisos = 0; if (t.cuando && t.cuando < Date.now()) t.cuando = 0; guarda(t); toast('Volvió a pendientes'); }
   else if (ds.perm) {
     if (ds.perm === 'notis') N.pedirNotis(); else if (ds.perm === 'exactas') N.abrirExactas();
+    else if (ds.perm === 'cuenta') hojaCuenta('crear');
     else if (ds.perm === 'apk') { b.disabled = true; b.textContent = 'Bajando…'; N.instalarApk(); }
     else if (ds.perm === 'encima') N.abrirEncima(); else if (ds.perm === 'completa') N.abrirCompleta();
     else { N.abrirBateria(); localStorage.setItem('bat-ok', '1'); }
@@ -535,6 +546,73 @@ const libre = () => !hojaAbierta && $('juego').hidden && $('panel').hidden && $(
 setInterval(() => { if (!document.hidden && libre()) pinta(); }, 30000);
 setInterval(() => { if (!document.hidden && vista === 'gym' && libre()) gRefrescarPasos(); }, 4000);   // pasos en vivo   // "en 5 min" se mantiene al día
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refrescar(true); });
+
+// ---------- cuenta: copia en la nube para no perder nada ----------
+const cuentaDe = () => { try { return JSON.parse(N.cuenta ? N.cuenta() : '{}'); } catch (e) { return {}; } };
+function haceCuanto(t) {
+  const m = Math.round((Date.now() - t) / 60000);
+  return m < 1 ? 'hace un momento' : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : new Date(t).toLocaleDateString('es', { day: 'numeric', month: 'long' });
+}
+function tarjetaCuenta() {
+  const c = cuentaDe();
+  if (!c.conectada) return `<div class="tarjeta cuenta"><b>Tu cuenta</b><p>Crea una cuenta y tus pendientes, entrenamientos, puntos y pasos se guardan solos en la nube. Si desinstalas o cambias de celular, entras y vuelve todo.</p>
+    <div class="pie"><button class="btn btn-claro" data-cta="entrar">Ya tengo cuenta</button><button class="btn btn-tinta" data-cta="crear">Crear</button></div></div>`;
+  return `<div class="tarjeta cuenta"><b>Tu cuenta</b><p>${esc(c.correo)}<small>${c.error ? 'No se pudo guardar la última vez: ' + esc(c.error) + '. Lo intento de nuevo solo.' : c.ult ? 'Guardado en la nube ' + haceCuanto(c.ult) : 'Conectada'}</small></p>
+    <div class="pie"><button class="btn btn-claro" data-cta="salir">Cerrar sesión</button><button class="btn btn-tinta" data-cta="sync">Guardar ahora</button></div>
+    <button class="enlace peligro" data-cta="borrar">Borrar mi cuenta y lo que hay en la nube</button></div>`;
+}
+function hojaCuenta(modo) {
+  const crear = modo === 'crear';
+  abreHoja(`<h2>${crear ? 'Crear tu cuenta' : 'Entrar a tu cuenta'}</h2>
+    <p class="sub">${crear ? 'Con tu correo y una clave. Lo que tienes en este celular se guarda en tu cuenta.' : 'Con el correo y la clave que usaste al crearla.'}</p>
+    <label class="campo"><span>Correo</span><input id="cCorreo" type="email" autocomplete="email" inputmode="email" autocapitalize="off"></label>
+    <label class="campo"><span>Clave</span><input id="cClave" type="password" autocomplete="${crear ? 'new-password' : 'current-password'}" minlength="6"></label>
+    ${crear ? '<p class="texto-tenue">Al menos 6 caracteres. Anótala: sin ella no se puede recuperar la cuenta.</p>' : ''}
+    <p class="c-error" id="cError" role="alert"></p>
+    <div class="pie"><button class="btn btn-claro" id="cOtro">${crear ? 'Ya tengo cuenta' : 'Crear una nueva'}</button><button class="btn btn-tinta" id="cOk">${crear ? 'Crear cuenta' : 'Entrar'}</button></div>`, h => {
+    $('cOtro').onclick = () => hojaCuenta(crear ? 'entrar' : 'crear');
+    const ir = () => {
+      const correo = $('cCorreo').value.trim(), clave = $('cClave').value;
+      if (!/^\S+@\S+\.\S+$/.test(correo)) return $('cError').textContent = 'Escribe un correo válido.';
+      if (clave.length < 6) return $('cError').textContent = 'La clave necesita al menos 6 caracteres.';
+      $('cError').textContent = ''; $('cOk').disabled = true; $('cOk').textContent = 'Un momento…';
+      N.cuentaEntrar(crear ? 'crear' : 'entrar', correo, clave);
+    };
+    $('cOk').onclick = ir; $('cClave').onkeydown = e => { if (e.key === 'Enter') ir(); };
+    setTimeout(() => $('cCorreo').focus(), 50);
+  });
+}
+window.alCuenta = r => {
+  if (r.error) { if ($('cError')) { $('cError').textContent = r.error; $('cOk').disabled = false; $('cOk').textContent = 'Intentar otra vez'; } else toast(r.error); return; }
+  if (r.preguntar) return abreHoja(`<h2>Esta cuenta ya tiene cosas guardadas</h2>
+    <p class="sub">Y este celular también. ¿Con cuáles te quedas? Las otras se reemplazan.</p>
+    <div class="chips grandes"><button class="chip" data-eleg="nube">Las de mi cuenta<small>lo que guardaste antes</small></button>
+    <button class="chip" data-eleg="celular">Las de este celular<small>se suben y reemplazan las de la cuenta</small></button></div>`, h => {
+      h.onclick = e => { const b = e.target.closest('[data-eleg]'); if (!b) return; h.querySelectorAll('button').forEach(x => x.disabled = true); N.cuentaElegir(b.dataset.eleg); };
+    });
+  cierraHoja();
+  if (r.borrada) { toast('Cuenta borrada. Lo que hay en este celular sigue aquí.'); return pinta(); }
+  if (r.llego) { sessionStorage.setItem('nota-act', 'volvieron tus cosas de la nube'); return location.reload(); }
+  toast('Listo, tu cuenta guarda todo sola'); pinta();
+};
+window.alNube = r => {
+  if (r.llego) { recargar = true; sessionStorage.setItem('nota-act', 'llegaron cambios de tu cuenta'); }
+  else if (vista === 'ajustes' && libre()) pinta();
+};
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-cta]'); if (!b) return;
+  const a = b.dataset.cta;
+  if (a === 'crear' || a === 'entrar') hojaCuenta(a);
+  else if (a === 'sync') { N.cuentaSync(); toast('Guardando…'); }
+  else if (a === 'salir') abreHoja(`<h2>¿Cerrar sesión?</h2><p class="sub">Tus cosas se quedan en este celular, pero los cambios nuevos ya no se guardan en la nube hasta que vuelvas a entrar.</p>
+    <div class="pie"><button class="btn btn-claro" id="sNo">Cancelar</button><button class="btn btn-tinta" id="sSi">Cerrar sesión</button></div>`, () => {
+      $('sNo').onclick = cierraHoja; $('sSi').onclick = () => { N.cuentaSalir(); cierraHoja(); pinta(); toast('Sesión cerrada'); }; });
+  else if (a === 'borrar') abreHoja(`<h2>Borrar tu cuenta</h2><p class="sub">Se borra todo lo guardado en la nube y no se puede deshacer. Lo de este celular se queda.</p>
+    <label class="campo"><span>Tu clave, para confirmar</span><input id="cClave" type="password" autocomplete="current-password"></label><p class="c-error" id="cError" role="alert"></p>
+    <div class="pie"><button class="btn btn-claro" id="sNo">Cancelar</button><button class="btn btn-rojo-lleno" id="cOk">Borrar cuenta</button></div>`, () => {
+      $('sNo').onclick = cierraHoja; $('cOk').onclick = () => { $('cOk').disabled = true; N.cuentaBorrar($('cClave').value); }; });
+});
+setInterval(() => { if (N.cuentaLlego && !document.hidden && N.cuentaLlego()) alNube({ llego: true }); }, 3000);
 
 // ---------- actualizaciones: la app se pone al día sola desde el servidor ----------
 let apkNueva = 0, recargar = false, ultRevision = 0;

@@ -1,7 +1,7 @@
 {
- "web": 1,
- "apk": 4,
- "nota": "Diseño nuevo y actualizaciones automáticas",
+ "web": 2,
+ "apk": 5,
+ "nota": "Cuentas: tus cosas se guardan en la nube",
  "archivos": [
   "alerta.css",
   "alerta.html",

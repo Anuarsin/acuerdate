@@ -39,6 +39,7 @@ public final class Datos {
     public static synchronized void guardar(Context c, JSONObject d) {
         try { d.put("ver", d.optLong("ver") + 1); } catch (Exception ignored) { }
         c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(CLAVE, d.toString()).commit();
+        Cuenta.pronto(c);   // copia en la nube unos segundos después
     }
 
     public static long version(Context c) { return leer(c).optLong("ver"); }

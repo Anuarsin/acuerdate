@@ -50,7 +50,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         web.addJavascriptInterface(new Puente(), "Nativo");
         web.setWebChromeClient(new WebChromeClient());
         web.setWebViewClient(new WebViewClient() {
-            @Override public void onPageFinished(WebView v, String u) { listo = true; entregarAbrir(); }
+            @Override public void onPageFinished(WebView v, String u) { boolean primera = !listo; listo = true; entregarAbrir(); if (primera) sincronizarAhora(); }
             @Override public android.webkit.WebResourceResponse shouldInterceptRequest(WebView v, android.webkit.WebResourceRequest r) { return Nube.servir(MainActivity.this, r); }
             @Override public boolean shouldOverrideUrlLoading(WebView v, android.webkit.WebResourceRequest r) {
                 if (Nube.HOST.equals(r.getUrl().getHost())) return false;
@@ -78,6 +78,7 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     @Override protected void onResume() {
         super.onResume(); entregarAbrir();
+        if (listo) sincronizarAhora();
         // pasos en vivo mientras la app está abierta
         if (Pasos.hayPermiso(this) && Pasos.haySensor(this)) {
             SensorManager sm = getSystemService(SensorManager.class);
@@ -113,7 +114,35 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     /** Lo que la pantalla (JavaScript) puede pedirle al celular */
+    /** corre algo de la cuenta en segundo plano y le entrega el resultado a la pantalla */
+    interface Trabajo { JSONObject hacer() throws Exception; }
+    void enFondo(final String funcion, final Trabajo t) {
+        new Thread(new Runnable() { public void run() {
+            JSONObject r;
+            try { r = t.hacer(); } catch (Exception e) { r = new JSONObject(); try { r.put("error", String.valueOf(e.getMessage())); } catch (Exception ignored) { } }
+            final String s = r.toString();
+            runOnUiThread(new Runnable() { public void run() { web.evaluateJavascript("window." + funcion + " && " + funcion + "(" + s + ")", null); } });
+        } }).start();
+    }
+    void sincronizarAhora() {
+        if (!Cuenta.conectada(this)) return;
+        enFondo("alNube", new Trabajo() { public JSONObject hacer() throws Exception { return new JSONObject().put("llego", Cuenta.sincronizar(MainActivity.this)); } });
+    }
+
     class Puente {
+        @JavascriptInterface public String cuenta() { return Cuenta.estado(MainActivity.this); }
+        @JavascriptInterface public boolean cuentaLlego() { boolean b = Cuenta.p(MainActivity.this).getBoolean("llego", false); if (b) Cuenta.p(MainActivity.this).edit().remove("llego").apply(); return b; }
+        @JavascriptInterface public void cuentaEntrar(final String accion, final String correo, final String clave) {
+            enFondo("alCuenta", new Trabajo() { public JSONObject hacer() throws Exception { return Cuenta.entrar(MainActivity.this, accion, correo, clave); } });
+        }
+        @JavascriptInterface public void cuentaElegir(final String cual) {
+            enFondo("alCuenta", new Trabajo() { public JSONObject hacer() throws Exception { Cuenta.elegir(MainActivity.this, cual); return new JSONObject().put("ok", true).put("llego", "nube".equals(cual)); } });
+        }
+        @JavascriptInterface public void cuentaBorrar(final String clave) {
+            enFondo("alCuenta", new Trabajo() { public JSONObject hacer() throws Exception { Cuenta.borrar(MainActivity.this, clave); return new JSONObject().put("ok", true).put("borrada", true); } });
+        }
+        @JavascriptInterface public void cuentaSalir() { Cuenta.salir(MainActivity.this); }
+        @JavascriptInterface public void cuentaSync() { sincronizarAhora(); }
         /** busca actualizaciones en segundo plano y avisa a la pantalla con alActualizar(json) */
         @JavascriptInterface public void actualizar() {
             new Thread(new Runnable() { public void run() {
@@ -272,7 +301,7 @@ public class MainActivity extends Activity implements SensorEventListener {
 
         // ---------- gimnasio (se guarda aparte para no cargar los recordatorios) ----------
         @JavascriptInterface public String gymLeer() { return getSharedPreferences("gym", MODE_PRIVATE).getString("datos", "{}"); }
-        @JavascriptInterface public void gymGuardar(String json) { getSharedPreferences("gym", MODE_PRIVATE).edit().putString("datos", json).apply(); }
+        @JavascriptInterface public void gymGuardar(String json) { getSharedPreferences("gym", MODE_PRIVATE).edit().putString("datos", json).commit(); Cuenta.pronto(MainActivity.this); }
         @JavascriptInterface public String pasos() { return Pasos.json(MainActivity.this); }
         @JavascriptInterface public void pedirPasos() {
             runOnUiThread(new Runnable() { public void run() {
