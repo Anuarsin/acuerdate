@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+  <title>Acuérdate: isla</title>
+  <link rel="stylesheet" href="isla.css">
+</head>
+<body>
+  <!-- La isla: una pastilla negra que vive arriba a la izquierda, debajo del reloj.
+       Todo lo que hay adentro está maquetado a su tamaño final; la forma negra solo lo recorta. -->
+  <!-- Sin role="alert": Java ya lo anuncia con announceForAccessibility (si no, TalkBack lo dice dos veces) -->
+  <div class="isla" id="isla" hidden>
+
+    <!-- el hilo: se queda quieto en su lugar mientras la isla crece desde él -->
+    <span class="hilo" id="hilo" aria-hidden="true">
+      <svg viewBox="0 0 34 18">
+        <path class="base" d="M1.5 11.5 C 6 11.5, 9.5 12, 13.5 10.2 C 17.6 8.4, 20.4 4.6, 18.4 2.6 C 16.4 0.6, 12.6 3, 14.2 7 C 15.6 10.6, 20 12.2, 24.5 11.8 C 28 11.5, 30.5 10.6, 32.5 9.8"/>
+        <path class="brillo" pathLength="100" d="M1.5 11.5 C 6 11.5, 9.5 12, 13.5 10.2 C 17.6 8.4, 20.4 4.6, 18.4 2.6 C 16.4 0.6, 12.6 3, 14.2 7 C 15.6 10.6, 20 12.2, 24.5 11.8 C 28 11.5, 30.5 10.6, 32.5 9.8"/>
+      </svg>
+    </span>
+
+    <!-- cerrada -->
+    <div class="capa mini" id="mini" aria-hidden="true">
+      <svg class="reloj" id="relojMini" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.6"/><path d="M6 3.6V6l1.6 1"/></svg>
+      <span class="cuanto" id="cuanto">ahora</span>
+      <b class="cuenta" id="cuenta" hidden>3</b>
+    </div>
+
+    <!-- abierta -->
+    <div class="capa cont" id="cont">
+      <div class="cuerpo" id="cuerpo">
+        <div class="meta">
+          <span class="cuando" id="meta">Es ahora</span>
+          <button class="mas" data-a="mas" id="mas" hidden>+2 más</button>
+        </div>
+        <button class="abrir" data-a="abrir" id="abrir" aria-label="Abrir el recordatorio">
+          <span class="titulo" id="tit"></span>
+          <svg class="flecha" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg>
+        </button>
+      </div>
+      <div class="acciones">
+        <div class="fila uno" id="fila1">
+          <button class="b hecho" data-a="hecho"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 8.4 6.4 11.4 12.8 4.8"/></svg><span id="hechoTxt">Hecho</span></button>
+          <button class="b" data-a="haciendo" id="haciendo">Ya lo estoy haciendo</button>
+          <button class="b" data-a="luego">Luego</button>
+        </div>
+        <div class="fila dos" id="fila2" aria-hidden="true">
+          <button class="b" data-a="p15" tabindex="-1">En 15 min</button>
+          <button class="b" data-a="p60" tabindex="-1">En 1 hora</button>
+          <button class="b volver" data-a="volver" tabindex="-1" aria-label="Volver a las opciones"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8 10 12.5"/></svg></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- confirmación -->
+    <div class="capa conf" id="conf" aria-live="polite">
+      <span class="ico" id="ico"></span>
+      <span class="txt"><b id="confA">+21 puntos</b><span id="confB">Una cosa menos</span></span>
+      <!-- el botón ocupa todo el alto de la cápsula (56 dp); además, toda la mitad derecha de la cápsula cuenta como Deshacer -->
+      <button class="deshacer" data-a="deshacer" id="deshacer" hidden><span class="pildora">Deshacer<i class="cuenta-atras"></i></span></button>
+    </div>
+
+    <!-- en el borde: la pestaña asoma 10 dp con una rayita del hilo -->
+    <span class="marca" id="marca" aria-hidden="true"></span>
+  </div>
+
+  <script src="isla.js"></script>
+</body>
+</html>

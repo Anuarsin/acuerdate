@@ -1,7 +1,7 @@
 {
- "web": 8,
- "apk": 9,
- "nota": "Circulito encima en vez de saltar; bloqueado: 10 s y opciones trabadas; Ya no lo haré; arreglo de posponer",
+ "web": 9,
+ "apk": 10,
+ "nota": "Isla dinámica: el recordatorio aparece arriba a la izquierda como en Spotify, con Hecho, Ya empecé y Luego",
  "archivos": [
   "alerta.css",
   "alerta.html",
@@ -11,6 +11,10 @@
   "gym/ejercicios.js",
   "gym.js",
   "index.html",
+  "isla-demo.html",
+  "isla.css",
+  "isla.html",
+  "isla.js",
   "juegos.js"
  ],
  "necesitaApk": 0

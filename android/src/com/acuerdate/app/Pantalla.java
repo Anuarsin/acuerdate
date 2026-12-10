@@ -30,7 +30,7 @@ public class Pantalla extends Activity {
         getWindow().getDecorView().setSystemUiVisibility(android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         id = getIntent().getStringExtra("id");
         bloq = getIntent().getBooleanExtra("bloq", false) || bloqueado();
-        Burbuja.quitar();
+        Isla.quitar();
         web = new WebView(this);
         web.setBackgroundColor(0xFFF3F2F0);
         WebSettings s = web.getSettings();

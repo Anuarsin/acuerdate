@@ -24,7 +24,7 @@ import java.util.Locale;
 /** El cerebro: decide cuándo avisar, insiste hasta que marques "Hecho", respeta las horas de silencio,
  *  manda el plan de la mañana y el repaso de la noche, y mantiene la notificación fija y el widget al día. */
 public final class Motor {
-    static final String CANAL_AVISO = "avisos", CANAL_IMP = "importantes", CANAL_RES = "resumen", CANAL_FIJA = "fija", CANAL_CALLADO = "callados";
+    static final String CANAL_AVISO = "avisos", CANAL_IMP = "importantes", CANAL_RES = "resumen", CANAL_FIJA = "fija", CANAL_CALLADO = "callados", CANAL_RESPALDO = "callados_alto";
     static final int ID_FIJA = 1, ID_RES = 2;
     static final long MIN = 60_000L;
     static final Locale ES = new Locale("es");
@@ -48,9 +48,14 @@ public final class Motor {
         NotificationChannel f = new NotificationChannel(CANAL_FIJA, "Pendientes siempre a la vista", NotificationManager.IMPORTANCE_LOW);
         f.setDescription("Notificación fija y silenciosa con lo que tienes pendiente");
         f.setShowBadge(false);
-        NotificationChannel q = new NotificationChannel(CANAL_CALLADO, "Recordatorios con la burbuja", NotificationManager.IMPORTANCE_LOW);
-        q.setDescription("Cuando estás usando el celular te aviso con el circulito; esta notificación queda guardada en silencio");
+        NotificationChannel q = new NotificationChannel(CANAL_CALLADO, "Recordatorios con la isla", NotificationManager.IMPORTANCE_LOW);
+        q.setDescription("Cuando estás usando el celular te aviso con la isla de arriba; esta notificación queda guardada en silencio");
+        // la isla ya sonó: si no pudo mostrarse, el aviso sale arriba (heads-up) pero sin volver a sonar ni vibrar
+        NotificationChannel h = new NotificationChannel(CANAL_RESPALDO, "Recordatorios (respaldo de la isla)", NotificationManager.IMPORTANCE_HIGH);
+        h.setDescription("Si la isla no alcanza a aparecer, el aviso sale arriba en silencio (ya sonó)");
+        h.setSound(null, null); h.enableVibration(false); h.setVibrationPattern(null);
         nm.createNotificationChannel(a); nm.createNotificationChannel(b); nm.createNotificationChannel(r); nm.createNotificationChannel(f); nm.createNotificationChannel(q);
+        nm.createNotificationChannel(h);
     }
 
     // ---------- utilidades de tiempo ----------
@@ -140,12 +145,13 @@ public final class Motor {
         long ahora = System.currentTimeMillis();
         JSONObject d = Datos.leer(c), aj = d.optJSONObject("aj");
         boolean cambio = false;
-        // ¿lo estás usando? (pantalla encendida y desbloqueada) → circulito encima, sin sacarte de la app
+        // ¿lo estás usando? (pantalla encendida y desbloqueada) → la isla arriba a la izquierda, sin sacarte de la app
         android.os.PowerManager pm = c.getSystemService(android.os.PowerManager.class);
         android.app.KeyguardManager km = c.getSystemService(android.app.KeyguardManager.class);
         boolean enUso = pm != null && pm.isInteractive() && km != null && !km.isKeyguardLocked();
-        boolean burbuja = enUso && (aj == null || aj.optBoolean("pantalla", true)) && Burbuja.puede(c);
+        boolean burbuja = enUso && (aj == null || aj.optBoolean("pantalla", true)) && Isla.puede(c);
         JSONObject primero = null; int vencidas = 0; boolean fuerteB = false;
+        List<String> avisadas = new ArrayList<>();
         try {
             for (JSONObject t : pendientes(d)) if (t.optLong("cuando") > 0 && t.optLong("cuando") <= ahora + 15_000) vencidas++;
             for (JSONObject t : pendientes(d)) {
@@ -157,7 +163,7 @@ public final class Motor {
                 // en horas de silencio solo suena el primer aviso de lo importante; lo demás espera a la mañana
                 boolean silencio = enSilencio(aj, ahora);
                 if (!silencio || (n == 0 && t.optBoolean("imp"))) {
-                    avisar(c, t, ahora, aj, burbuja, enUso); t.put("avisos", n + 1);
+                    avisar(c, t, ahora, aj, burbuja, enUso); t.put("avisos", n + 1); avisadas.add(t.optString("id"));
                     if (primero == null) primero = t;
                     fuerteB |= t.optBoolean("imp") || n >= 3;
                 }
@@ -178,12 +184,17 @@ public final class Motor {
             }
         } catch (Exception ignored) { }
         if (cambio) Datos.guardar(c, d);
-        if (burbuja && primero != null)
-            Burbuja.mostrar(c, primero.optString("id"), primero.optString("t") + (vencidas > 1 ? "  ·  y " + (vencidas - 1) + " más" : ""), vencidas, fuerteB);
+        // suena y vibra ya; la isla abre con lo que acaba de sonar (primero) y cuenta solo lo de esta tanda o de las últimas 24 h
+        if (burbuja && primero != null) Isla.mostrar(c, fuerteB, primero.optString("id"), avisadas);
         reprogramar(c);
     }
 
     static void avisar(Context c, JSONObject t, long ahora, JSONObject aj, boolean burbuja, boolean enUso) {
+        avisar(c, t, ahora, aj, burbuja, enUso, null);
+    }
+
+    /** canal: null = el de siempre (callado con la isla, importante o normal) */
+    static void avisar(Context c, JSONObject t, long ahora, JSONObject aj, boolean burbuja, boolean enUso, String canal) {
         String id = t.optString("id");
         int n = t.optInt("avisos");
         boolean fuerte = t.optBoolean("imp") || n >= 3;   // si lo ignoras 3 veces, sube de tono
@@ -196,7 +207,7 @@ public final class Motor {
         else txt = "Era para las " + hora(cuando) + (mismoDia(cuando, ahora) ? "" : " del " + new SimpleDateFormat("d 'de' MMM", ES).format(cuando)) + " · " + hace(tarde);
         if (n > 0) txt += " · aviso " + (n + 1);
         String nota = t.optString("n").trim();
-        Notification.Builder b = new Notification.Builder(c, burbuja ? CANAL_CALLADO : fuerte ? CANAL_IMP : CANAL_AVISO)
+        Notification.Builder b = new Notification.Builder(c, canal != null ? canal : burbuja ? CANAL_CALLADO : fuerte ? CANAL_IMP : CANAL_AVISO)
                 .setGroup("recordatorios")
                 .setSmallIcon(R.drawable.ic_aviso)
                 .setColor(0xFFE5483D)
@@ -211,7 +222,7 @@ public final class Motor {
                 .addAction(new Notification.Action.Builder(null, enCurso ? "Sigo en eso" : "Ya lo estoy haciendo", accionPI(c, id, "haciendo", nid(id) + 5)).build())
                 .addAction(new Notification.Action.Builder(null, "En 15 min", accionPI(c, id, "p15", nid(id) + 2)).build());
         // que salte en la pantalla: con el celular bloqueado (pantalla completa) y encima de lo que estés usando
-        // con el celular bloqueado: pantalla completa (10 s, sin poder tocar opciones por accidente); en uso: solo el circulito
+        // con el celular bloqueado: pantalla completa (10 s, sin poder tocar opciones por accidente); en uso: solo la isla
         Intent pi = null;
         if (!burbuja && (aj == null || aj.optBoolean("pantalla", true))) {
             pi = new Intent(c, Pantalla.class).putExtra("id", id).putExtra("bloq", !enUso).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
@@ -219,6 +230,25 @@ public final class Motor {
         }
         c.getSystemService(NotificationManager.class).notify(nid(id), b.build());
         if (pi != null && !enUso && Settings.canDrawOverlays(c)) try { c.startActivity(pi); } catch (Exception ignored) { }
+    }
+
+    /**
+     * la isla no pudo mostrarse (WebView lento o caído). Solo la tarea que sonó (nunca otra), solo si sonó hace ≤ 5 s,
+     * y en un canal alto pero callado: sale arriba sin volver a sonar ni vibrar. Si pasó más, no hace nada: la
+     * notificación callada ya está en la barra.
+     */
+    static void respaldoIsla(Context c, String id, long msDesdeQueSono) {
+        if (id == null || id.isEmpty() || msDesdeQueSono > 5000) return;
+        synchronized (Datos.class) {
+            long ahora = System.currentTimeMillis();
+            JSONObject d = Datos.leer(c), t = Datos.buscar(d, id);
+            if (t == null || !pendiente(t) || t.optLong("cuando") > ahora + 15_000) return;
+            try {
+                JSONObject aj = new JSONObject(d.optJSONObject("aj").toString());
+                aj.put("pantalla", false);                       // sin full-screen intent: estás usando el celular
+                avisar(c, t, ahora, aj, false, true, CANAL_RESPALDO);
+            } catch (Exception ignored) { }
+        }
     }
 
     static String hace(long min) {
@@ -377,7 +407,7 @@ public final class Motor {
         long prox = Long.MAX_VALUE, otra = Long.MAX_VALUE;   // prox: recordatorios; otra: resúmenes y pasos
         boolean hayVencidas = false;
         for (JSONObject t : pendientes(d)) if (t.optLong("cuando") > 0 && t.optLong("cuando") <= ahora + 15_000) hayVencidas = true;
-        if (!hayVencidas) Burbuja.quitar();   // ya no hay nada que hacer ahora: fuera el circulito
+        Isla.refrescar(c, hayVencidas);   // la isla se entera; si ya no queda nada, se despide sola
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         for (JSONObject t : pendientes(d)) {
             if (t.optLong("cuando") == 0) continue;

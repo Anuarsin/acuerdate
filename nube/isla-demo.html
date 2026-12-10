@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Isla: prueba en la computadora</title>
+  <!-- Solo para probar en la PC: un celular de mentira (393 × 852 dp) con la isla encima, en un iframe
+       que cambia de tamaño igual que la ventana de Android (Isla.java). No se usa en el celular. -->
+  <style>
+    @font-face { font-family: 'Atkinson'; src: url(fonts/Atkinson-Regular.ttf); font-weight: 400; }
+    @font-face { font-family: 'Atkinson'; src: url(fonts/Atkinson-Bold.ttf); font-weight: 700; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: flex; gap: 36px; align-items: flex-start; justify-content: center; padding: 28px;
+      background: #D9DAE0; font: 400 14px/1.4 'Atkinson', system-ui, sans-serif; color: #1F2350; }
+    .tel { position: relative; width: 393px; height: 852px; border-radius: 46px; overflow: hidden; flex: none;
+      background: #F4F5F9; box-shadow: 0 0 0 10px #101114, 0 30px 60px -20px rgba(0,0,0,.45); }
+    .tel.oscuro { background: #0F1117; color: #E8E9F0; }
+
+    /* barra de estado de mentira (24 dp + 12 de aire, como un Android normal) */
+    .barra { position: absolute; left: 0; right: 0; top: 0; height: 36px; display: flex; align-items: center; justify-content: space-between;
+      padding: 4px 22px 0 24px; font: 700 14px 'Atkinson'; z-index: 3; pointer-events: none; }
+    .barra .cam { position: absolute; left: 50%; top: 11px; width: 13px; height: 13px; margin-left: -6.5px; border-radius: 50%; background: #000; }
+    .barra .der { display: flex; gap: 6px; align-items: center; }
+    .barra i { display: block; width: 16px; height: 10px; border-radius: 2px; background: currentColor; opacity: .85; }
+    .barra i.bat { width: 22px; border-radius: 3px; }
+
+    /* una app cualquiera debajo */
+    .app { position: absolute; inset: 36px 0 0; padding: 0 18px 18px; overflow: hidden; }
+    /* barra de herramientas típica (flecha atrás en x 4..52): lo que la isla tapa mientras está arriba */
+    .app .tb { height: 56px; margin: 0 -18px 16px; display: flex; align-items: center; gap: 18px; padding: 0 8px 0 4px; background: #fff; box-shadow: 0 1px 0 rgba(0,0,0,.06); }
+    .tel.oscuro .app .tb { background: #1B1E28; }
+    .app .tb .atras { width: 48px; height: 48px; border-radius: 24px; display: flex; align-items: center; justify-content: center; font-size: 22px; cursor: pointer; }
+    .app .tb .atras:active { background: rgba(0,0,0,.08); }
+    .app .tb b { font: 700 19px 'Atkinson'; }
+    .app h1 { margin: 0 0 14px; font: 700 26px/1.1 'Atkinson'; }
+    .app .chips { display: flex; gap: 8px; margin-bottom: 16px; }
+    .app .chips span { padding: 7px 14px; border-radius: 99px; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.06); font-weight: 700; font-size: 13px; }
+    .tel.oscuro .app .chips span, .tel.oscuro .card { background: #1B1E28; box-shadow: none; }
+    .card { background: #fff; border-radius: 20px; padding: 14px; margin-bottom: 12px; display: flex; gap: 12px; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+    .card .img { width: 74px; height: 74px; border-radius: 14px; flex: none; background: linear-gradient(135deg, #F7B267, #F25C54); }
+    .card:nth-child(3n) .img { background: linear-gradient(135deg, #7BDFF2, #4E6CEF); }
+    .card:nth-child(3n+1) .img { background: linear-gradient(135deg, #B8E986, #3FA34D); }
+    .card b { display: block; margin-bottom: 4px; }
+    .card p { margin: 0; color: #6E7191; font-size: 13px; }
+    .tel.oscuro .card p { color: #8F93A8; }
+
+    /* la ventana de la isla: la coloca isla.js (x, y, ancho, alto en dp), como WindowManager.LayoutParams */
+    #ventana { position: absolute; left: 2px; top: 36px; width: 120px; height: 72px; border: 0; background: transparent; z-index: 2; }
+    .tel.marco #ventana { outline: 1px dashed #2F80ED; outline-offset: -1px; background: rgba(47, 128, 237, .06); }
+
+    .panel { width: 290px; }
+    .panel h2 { margin: 0 0 6px; font-size: 20px; }
+    .panel p { margin: 0 0 16px; color: #555A78; }
+    .panel .g { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .panel button { font: 700 14px 'Atkinson'; padding: 10px 14px; border-radius: 12px; border: 0; background: #fff; color: #1F2350; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+    .panel button:hover { background: #F0F1F7; }
+    .panel label { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; cursor: pointer; }
+    #registro { margin-top: 10px; font: 12px/1.5 ui-monospace, monospace; color: #555A78; white-space: pre-wrap; max-height: 230px; overflow: auto; }
+  </style>
+</head>
+<body>
+  <div class="tel" id="tel">
+    <div class="barra"><span>3:57</span><span class="cam"></span><span class="der"><i></i><i></i><i class="bat"></i></span></div>
+    <div class="app" id="app">
+      <div class="tb"><span class="atras" id="atras">&larr;</span><b>Recetas</b></div>
+      <div class="chips"><span>Todo</span><span>Rápidas</span><span>Sin horno</span></div>
+      <div class="card"><div class="img"></div><div><b>Arroz con pollo de la abuela</b><p>45 min · 4 porciones · fácil</p></div></div>
+      <div class="card"><div class="img"></div><div><b>Ensalada tibia de lentejas</b><p>20 min · 2 porciones</p></div></div>
+      <div class="card"><div class="img"></div><div><b>Panqueques de avena y plátano</b><p>15 min · desayuno</p></div></div>
+      <div class="card"><div class="img"></div><div><b>Sopa de tomate asado</b><p>35 min · 4 porciones</p></div></div>
+      <div class="card"><div class="img"></div><div><b>Tostadas francesas</b><p>10 min · 2 porciones</p></div></div>
+      <div class="card"><div class="img"></div><div><b>Ceviche de corvina</b><p>25 min · 4 porciones</p></div></div>
+    </div>
+    <iframe id="ventana" title="Isla" allowtransparency="true"></iframe>
+  </div>
+
+  <div class="panel">
+    <h2>La isla</h2>
+    <p>Así aparece cuando toca hacer algo y estás usando el celular. Toca la isla, desliza hacia arriba o toca fuera para cerrarla.</p>
+    <div class="g">
+      <button data-q="n=1">Llega 1</button>
+      <button data-q="n=3">Llegan 3</button>
+      <button data-q="n=1&largo">Título largo</button>
+      <button data-q="n=2&imp">Importante</button>
+      <button data-q="n=1&curso">En curso</button>
+      <button data-q="n=1&ahora">Es ahora</button>
+      <button data-q="n=1&noauto">Sin abrirse</button>
+      <button data-q="n=12">12 a la vez</button>
+      <button data-q="n=2&viejas=5">Con 5 viejas</button>
+      <button data-q="n=1&rep">Se repite</button>
+    </div>
+    <div class="g">
+      <button id="otra">Llega otra más</button>
+      <button id="insiste">Insiste</button>
+    </div>
+    <label><input type="checkbox" id="marco"> Ver el borde de la ventana</label>
+    <label><input type="checkbox" id="oscuro"> Fondo oscuro</label>
+    <label><input type="checkbox" id="sinmov"> Movimiento reducido</label>
+    <div id="registro"></div>
+  </div>
+
+  <script>
+    const v = document.getElementById('ventana'), tel = document.getElementById('tel'), reg = document.getElementById('registro');
+    let q = 'n=1';
+    function cargar(nq) {
+      if (nq != null) q = nq;
+      const extra = document.getElementById('sinmov').checked ? '&sinmov' : '';
+      v.style.width = '1px'; v.style.height = '1px'; v.style.display = '';
+      v.src = 'isla.html?ancho=393&alto=852&' + q + extra;
+      log('— ' + q + extra);
+    }
+    function log(s) { reg.textContent = s + '\n' + reg.textContent; }
+    addEventListener('message', e => {
+      const m = e.data || {}; if (!m.isla) return;
+      if (m.tipo === 'tamano') {
+        // como en Android: updateViewLayout + el layout del WebView tardan unos 2 cuadros
+        setTimeout(() => {
+          v.style.left = m.x + 'px'; v.style.top = m.y + 'px';
+          v.style.width = Math.min(393 - m.x, m.w) + 'px'; v.style.height = m.h + 'px';
+          requestAnimationFrame(() => v.contentWindow.postMessage({ isla: 'tamanoListo' }, '*'));
+        }, 32);
+        log('ventana(' + m.x + ', ' + m.y + ', ' + m.w + ', ' + m.h + ')');
+      }
+      else if (m.tipo === 'deshacer') log('deshacer(' + m.id + ')'); else if (m.tipo === 'cerrar') { v.style.display = 'none'; log('cerrar(' + m.ep + ')'); }
+      else if (m.tipo === 'accion') log('accion(' + m.id + ', ' + m.accion + ')');
+      else if (m.tipo === 'abrir') log('abrir(' + m.id + ')  → abriría la pantalla completa');
+      else if (m.tipo === 'tic') log('tic(' + (m.fuerte ? 'fuerte' : 'suave') + ')');
+      else if (m.tipo === 'listo') log('listo()');
+    });
+    document.querySelectorAll('[data-q]').forEach(b => b.onclick = () => cargar(b.dataset.q));
+    document.getElementById('otra').onclick = () => { v.style.display = ''; v.contentWindow.postMessage({ isla: 'agregar', t: { t: 'Regar las plantas del balcón' } }, '*'); };
+    document.getElementById('insiste').onclick = () => v.contentWindow.postMessage({ isla: 'insistir' }, '*');
+    document.getElementById('marco').onchange = e => tel.classList.toggle('marco', e.target.checked);
+    document.getElementById('oscuro').onchange = e => tel.classList.toggle('oscuro', e.target.checked);
+    document.getElementById('sinmov').onchange = () => cargar();
+    // un toque fuera de la ventana llega a la app y además avisa a la isla (FLAG_WATCH_OUTSIDE_TOUCH)
+    tel.addEventListener('pointerdown', () => v.contentWindow.postMessage({ isla: 'fuera' }, '*'));
+    document.getElementById('atras').onclick = () => log('la app recibió "atrás"');
+    cargar();
+  </script>
+</body>
+</html>
