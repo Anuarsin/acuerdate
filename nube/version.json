@@ -1,7 +1,7 @@
 {
- "web": 9,
- "apk": 10,
- "nota": "Isla dinámica: el recordatorio aparece arriba a la izquierda como en Spotify, con Hecho, Ya empecé y Luego",
+ "web": 10,
+ "apk": 11,
+ "nota": "Isla nativa: instantánea y fluida; desliza izquierda para quitar, derecha para ver más; a los 6 s bolita que se arrastra a la X",
  "archivos": [
   "alerta.css",
   "alerta.html",
