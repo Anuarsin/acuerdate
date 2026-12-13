@@ -14,6 +14,10 @@ export function preparaAmigos() {
     await sql`CREATE TABLE IF NOT EXISTS amistades (
       de bigint REFERENCES cuentas(id) ON DELETE CASCADE, para bigint REFERENCES cuentas(id) ON DELETE CASCADE,
       ok boolean NOT NULL DEFAULT false, creado timestamptz DEFAULT now(), PRIMARY KEY (de, para))`;
+    // intercambios de cartas del álbum: quien ofrece aparta sus cartas en su celular hasta que el otro responda
+    await sql`CREATE TABLE IF NOT EXISTS cambios (
+      id bigserial PRIMARY KEY, ref text NOT NULL, de bigint REFERENCES cuentas(id) ON DELETE CASCADE, para bigint REFERENCES cuentas(id) ON DELETE CASCADE,
+      doy jsonb NOT NULL, pido jsonb NOT NULL, estado text NOT NULL DEFAULT 'pend', creado timestamptz DEFAULT now(), resuelto timestamptz)`;
   })().catch(e => { lista = null; throw e; });
   return lista;
 }
@@ -26,7 +30,8 @@ export async function accionAmigos(yo, texto) {
   await preparaAmigos();
   let a; try { a = JSON.parse(texto); } catch { return; }
   if (a.a === 'yo') {
-    const alias = limpiaAlias(a.alias) || 'Atleta', stats = JSON.stringify(a.stats && typeof a.stats === 'object' ? a.stats : {}).slice(0, 8000);
+    const alias = limpiaAlias(a.alias) || 'Atleta', stats = JSON.stringify(a.stats && typeof a.stats === 'object' ? a.stats : {});
+    if (stats.length > 30000) return;
     for (let i = 0; i < 5; i++) {
       try {
         await sql`INSERT INTO gym_pub (cuenta, alias, codigo, stats) VALUES (${yo}, ${alias}, ${nuevoCodigo()}, ${stats}::jsonb)
@@ -55,6 +60,20 @@ export async function accionAmigos(yo, texto) {
     await sql`INSERT INTO amistades (de, para) VALUES (${yo}, ${otro.cuenta})`;
     return avisa(yo, 'Solicitud enviada a ' + otro.alias + '. Cuando la acepte, aparece en tu ranking.');
   }
+  const lista = v => (Array.isArray(v) ? v : []).map(x => String(x).replace(/[^a-z0-9]/gi, '').slice(0, 16)).filter(Boolean).slice(0, 10);
+  if (a.a === 'oferta') {
+    const para = String(a.para || '').replace(/\D/g, ''), doy = lista(a.doy), pido = lista(a.pido), ref = String(a.ref || '').slice(0, 24);
+    const [amigo] = await sql`SELECT 1 FROM amistades WHERE de = ${yo} AND para = ${para} AND ok`;
+    if (!amigo || !ref || (!doy.length && !pido.length)) return avisa(yo, 'No se pudo enviar el intercambio.');
+    await sql`INSERT INTO cambios (ref, de, para, doy, pido) VALUES (${ref}, ${yo}, ${para}, ${JSON.stringify(doy)}::jsonb, ${JSON.stringify(pido)}::jsonb)`;
+    return avisa(yo, 'Intercambio enviado. Tus cartas quedan apartadas hasta que responda.');
+  }
+  if (a.a === 'responder' || a.a === 'cancelar') {
+    const cid = String(a.id || '').replace(/\D/g, ''); if (!cid) return;
+    if (a.a === 'cancelar') await sql`UPDATE cambios SET estado = 'cancel', resuelto = now() WHERE id = ${cid} AND de = ${yo} AND estado = 'pend'`;
+    else await sql`UPDATE cambios SET estado = ${a.ok ? 'ok' : 'no'}, resuelto = now() WHERE id = ${cid} AND para = ${yo} AND estado = 'pend'`;
+    return;
+  }
   const id = String(a.id || '').replace(/\D/g, '');
   if (!id) return;
   if (a.a === 'aceptar') {
@@ -76,6 +95,10 @@ export async function estadoAmigos(yo) {
     WHERE a.para = ${yo} AND NOT a.ok`;
   const enviadas = await sql`SELECT p.cuenta AS id, p.alias FROM amistades a JOIN gym_pub p ON p.cuenta = a.para
     WHERE a.de = ${yo} AND NOT a.ok`;
+  const cambios = await sql`SELECT c.id, c.ref, c.de, c.para, c.doy, c.pido, c.estado, c.creado, pd.alias AS alias_de, pp.alias AS alias_para
+    FROM cambios c LEFT JOIN gym_pub pd ON pd.cuenta = c.de LEFT JOIN gym_pub pp ON pp.cuenta = c.para
+    WHERE (c.de = ${yo} OR c.para = ${yo}) AND (c.estado = 'pend' OR c.resuelto > now() - interval '60 days') ORDER BY c.id DESC LIMIT 60`;
   const s = x => ({ ...x, id: String(x.id) });
-  return { yo: { alias: mio.alias, codigo: mio.codigo, id: String(yo) }, aviso: mio.aviso || '', amigos: amigos.map(s), recibidas: recibidas.map(s), enviadas: enviadas.map(s) };
+  return { yo: { alias: mio.alias, codigo: mio.codigo, id: String(yo) }, aviso: mio.aviso || '', amigos: amigos.map(s), recibidas: recibidas.map(s), enviadas: enviadas.map(s),
+    cambios: cambios.map(c => ({ ...c, id: String(c.id), de: String(c.de), para: String(c.para) })) };
 }

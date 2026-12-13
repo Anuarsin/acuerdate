@@ -12,7 +12,7 @@ window.alCelulares = r => {
   if (!esperaAmigos) return alCelularesOriginal(r);
   esperaAmigos--;
   if (r.error) { if (alLlegarAmigos) toast(r.error); alLlegarAmigos = null; return; }
-  if (r.amigos) { AM = r.amigos; localStorage.setItem('amigos-cache', JSON.stringify(AM)); }
+  if (r.amigos) { AM = r.amigos; localStorage.setItem('amigos-cache', JSON.stringify(AM)); if (typeof aplicaCambios === 'function') aplicaCambios(); }
   if (AM && AM.aviso) { toast(AM.aviso); AM.aviso = ''; }
   const f = alLlegarAmigos; alLlegarAmigos = null; if (f) f();
   if ($('hAmigos') && !pilaPanel.length) $('hAmigos').innerHTML = tarjetaAmigos();
@@ -31,7 +31,9 @@ function misStats() {
   for (const k in EST) { const m = marcaEst(k); if (m) l[k] = { v: +m.valor.toFixed(3), p: m.pts, kg: Math.round(m.kg * 10) / 10, r: m.r, e1: Math.round((m.e1 || 0) * 10) / 10 }; }
   const g = {}; for (const k in P.g) g[k] = P.g[k].pts;
   const desde = ymd(Date.now() - 29 * DIA), dias = new Set(G.ses.filter(s => ymd(s.ini) >= desde).map(s => ymd(s.ini)).filter(fueAlGym));
-  return { v: 1, t: P.total, n: P.n, g, l, d30: dias.size, rs: rachaSemanas(), sx: (G.perfil || {}).sexo || 'h' };
+  const C = typeof cartasDe === 'function' ? cartasDe() : null;
+  return { v: 1, t: P.total, n: P.n, g, l, d30: dias.size, rs: rachaSemanas(), sx: (G.perfil || {}).sexo || 'h',
+    al: C ? Object.keys(C.pegadas) : [], rp: C ? Object.keys(C.rep).filter(id => C.rep[id] > 0) : [] };
 }
 function publicar(luego) { if (!G.amigos || !G.amigos.alias) return false; return pedirAmigos({ a: 'yo', alias: G.amigos.alias, stats: misStats() }, luego); }
 function programaPublicar() { if (!G.amigos || !G.amigos.alias || !conectado()) return; clearTimeout(tPublicar); tPublicar = setTimeout(() => publicar(), 4000); }
@@ -132,7 +134,10 @@ function duelo(id) {
         const t = v => r ? v.v + ' reps' : `${gPeso(v.e1)}<small>${v.v.toFixed(2).replace('.', ',')} × peso</small>`;
         return `<tr><td>${EST[k][0]}</td><td class="${x.v > y.v ? 'gana' : ''}">${t(x)}</td><td class="${y.v > x.v ? 'gana' : ''}">${t(y)}</td></tr>`; }).join('')}</tbody></table></div></section>` : ''}
     <div class="cifras g-cifras"><div><b>${sm.d30} / ${sa.d30 || 0}</b><small>días en 30 días</small></div><div><b>${sm.rs} / ${sa.rs || 0}</b><small>semanas de racha</small></div></div>
+    <div class="pie"><button class="btn btn-claro" id="duAl">${icoSvg('album')} Ver su álbum</button><button class="btn btn-tinta" id="duX">${icoSvg('cambio')} Intercambiar</button></div>
     <button class="enlace rojo" id="duQ">Quitar de mis amigos</button>`, () => {
+    $('duAl').onclick = () => album(null, a);
+    $('duX').onclick = () => proponer(a.id, () => toast('Oferta enviada'));
     $('duQ').onclick = () => pedirAmigos({ a: 'quitar', id }, () => { cierraPanel(); cierraPanel(); ranking(); toast('Quitado'); });
   });
 }
@@ -146,8 +151,8 @@ document.addEventListener('click', e => {
 
 // ---------- simulador (solo en la computadora, para probar sin servidor) ----------
 if (!window.Nativo) {
-  const SIM = JSON.parse(localStorage.getItem('sim-amigos') || 'null') || { yo: null, amigos: [], recibidas: [{ id: '7', alias: 'Karina' }], enviadas: [] };
-  const falsos = { 'BRUNO1': { id: '5', alias: 'Bruno', stats: { v: 1, t: 58, n: 6, g: { pecho: 66, espalda: 52, hombro: 47, biceps: 61, triceps: 55, pierna: 68 }, l: { banca: { v: 1.12, p: 64, kg: 72.5, r: 8, e1: 91.8 }, jalon: { v: .95, p: 57, kg: 60, r: 10, e1: 80 }, sentadilla: { v: 1.6, p: 63, kg: 100, r: 6, e1: 120 } }, d30: 14, rs: 3 }, act: new Date(Date.now() - 5 * 3600e3).toISOString() },
+  const SIM = JSON.parse(localStorage.getItem('sim-amigos') || 'null') || { yo: null, amigos: [], recibidas: [{ id: '7', alias: 'Karina' }], enviadas: [], cambios: [] };
+  const falsos = { 'BRUNO1': { id: '5', alias: 'Bruno', stats: { v: 1, t: 58, n: 6, g: { pecho: 66, espalda: 52, hombro: 47, biceps: 61, triceps: 55, pierna: 68 }, l: { banca: { v: 1.12, p: 64, kg: 72.5, r: 8, e1: 91.8 }, jalon: { v: .95, p: 57, kg: 60, r: 10, e1: 80 }, sentadilla: { v: 1.6, p: 63, kg: 100, r: 6, e1: 120 } }, d30: 14, rs: 3, al: ['pk58', 'pk44', 'op001', 'fc209331', 'db010'], rp: ['pk46', 'pk63', 'na009', 'op024'] }, act: new Date(Date.now() - 5 * 3600e3).toISOString() },
     'LUCIA2': { id: '6', alias: 'Lucía', stats: { v: 1, t: 49, n: 5, g: { pecho: 38, espalda: 47, hombro: 51, gluteo: 72, pierna: 60 }, l: { hipthrust: { v: 1.9, p: 72, kg: 95, r: 8, e1: 120 }, jalon: { v: .7, p: 50, kg: 35, r: 10, e1: 46 } }, d30: 18, rs: 6, sx: 'm' }, act: new Date(Date.now() - 26 * 3600e3).toISOString() } };
   const responde = () => setTimeout(() => { localStorage.setItem('sim-amigos', JSON.stringify(SIM)); alCelulares(Object.assign({}, simCel, { amigos: SIM.yo ? JSON.parse(JSON.stringify(SIM)) : { yo: null } })); SIM.aviso = ''; }, 250);
   const confiar = N.cuentaConfiar, celulares = N.cuentaCelulares;
@@ -160,6 +165,9 @@ if (!window.Nativo) {
       else if (!SIM.amigos.some(x => x.id === f.id)) { SIM.amigos.push(f); SIM.aviso = '¡Ahora tú y ' + f.alias + ' son amigos!'; } }
     else if (a.a === 'aceptar') { const r = SIM.recibidas.find(x => x.id === a.id); SIM.recibidas = SIM.recibidas.filter(x => x.id !== a.id);
       if (r) SIM.amigos.push({ id: r.id, alias: r.alias, stats: { v: 1, t: 36, n: 4, g: { pecho: 30, espalda: 41, gluteo: 55, pierna: 44 }, l: {}, d30: 9, rs: 1, sx: 'm' }, act: new Date().toISOString() }); }
+    else if (a.a === 'oferta') { SIM.cambios.unshift({ id: String(Date.now()), ref: a.ref, de: SIM.yo.id, para: a.para, doy: a.doy, pido: a.pido, estado: 'ok', creado: new Date().toISOString(), alias_de: SIM.yo.alias, alias_para: (SIM.amigos.find(x => x.id === a.para) || {}).alias }); }
+    else if (a.a === 'responder') { const x = SIM.cambios.find(z => z.id === a.id); if (x) x.estado = a.ok ? 'ok' : 'no'; }
+    else if (a.a === 'cancelar') { const x = SIM.cambios.find(z => z.id === a.id); if (x) x.estado = 'cancel'; }
     else if (a.a === 'quitar') { SIM.amigos = SIM.amigos.filter(x => x.id !== a.id); SIM.recibidas = SIM.recibidas.filter(x => x.id !== a.id); }
     responde();
   };
