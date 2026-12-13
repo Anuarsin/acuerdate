@@ -223,6 +223,7 @@ const tieneAmigo = (a, id) => (a.stats.al || []).includes(id) || (a.stats.rp || 
 
 /* ---------- tarjeta en la pantalla principal ---------- */
 function tarjetaAlbum() {
+  if (!cartasDe().dados.bienvenida) darSobres('bienvenida', 1, 'Regalo de bienvenida');   // 1 sobre gratis, una sola vez por cuenta
   const C = cartasDe(), n = totalPegadas(), porPegar = C.nuevas.length;
   const muestra = Object.keys(C.pegadas).sort((a, b) => C.pegadas[b] - C.pegadas[a]).slice(0, 4);
   return `<button class="tarjeta k-card" data-ka="album"><div class="h-fila-tit"><b>${icoSvg('album')} Mi álbum</b><span>${n}/${TOTAL_CARTAS} <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span></div>

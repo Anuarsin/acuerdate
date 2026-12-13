@@ -1,7 +1,7 @@
 {
- "web": 13,
+ "web": 14,
  "apk": 11,
- "nota": "Sobres: las 7 cartas del mismo sobre son siempre distintas",
+ "nota": "Sobre de bienvenida gratis (una vez por cuenta)",
  "archivos": [
   "alerta.css",
   "alerta.html",
