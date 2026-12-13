@@ -10,8 +10,9 @@ const PROB7 = [[2, 68], [3, 24], [4, 8]];            // la 7.ª siempre es la me
 const POR_SOBRE = 7, POR_PAG = 12;
 
 function cartasDe() {
-  // temporada 2 (dic 2026): álbum, sobres y sobre de bienvenida empiezan de cero para todos; el XP del pase cuenta desde aquí
-  if (!G.cartas || G.cartas.v !== 2) G.cartas = { v: 2, desde: hoyF(), desdeTs: Date.now(), nivel: 0 };
+  // v3 (13 dic 2026, sobres mezclados y 671 cartas): álbum, sobres y sobre de bienvenida vuelven a cero para todos; el nivel del pase se conserva
+  if (!G.cartas || G.cartas.v !== 3) { const a = G.cartas && G.cartas.v === 2 ? G.cartas : null;
+    G.cartas = { v: 3, desde: a ? a.desde : hoyF(), desdeTs: Date.now(), nivel: a ? a.nivel || 0 : 0, dados: a ? Object.fromEntries(Object.entries(a.dados || {}).filter(([k]) => /^(meta|sem)-/.test(k))) : {} }; }
   G.cartas = Object.assign({ sobres: 0, nuevas: [], pegadas: {}, rep: {}, esc: {}, aplic: {}, dados: {}, abiertos: 0 }, G.cartas);
   return G.cartas;
 }
@@ -112,35 +113,34 @@ function tarjetaPase() {
 }
 
 /* ---------- abrir un sobre ---------- */
-function sacarCarta(col, tabla, ya) {   // ya: las que ya salieron en este sobre (no se repiten dentro del mismo sobre)
+function sacarCarta(tabla, ya) {   // sobre mezclado: cada carta sale de cualquier colección; ya = las que ya salieron en este sobre (no se repiten)
   let t = Math.random() * 100, r = 1;
   for (const [k, p] of (tabla || PROB)) { if (t < p) { r = k; break; } t -= p; }
-  const libres = COLI[col].c.filter(x => !(ya && ya.includes(x[0])));
+  const col = CARTAS[Math.floor(Math.random() * CARTAS.length)];   // todas las colecciones con la misma probabilidad
+  const libres = col.c.filter(x => !(ya && ya.includes(x[0])));
   let pool = libres.filter(x => x[4] === r);
   for (let d = 1; !pool.length && d < 4; d++) pool = libres.filter(x => x[4] === r - d || x[4] === r + d);   // si se acabó esa rareza, la más cercana
-  if (!pool.length) pool = libres.length ? libres : COLI[col].c;
+  if (!pool.length) pool = libres.length ? libres : col.c;
   return pool[Math.floor(Math.random() * pool.length)][0];
 }
 function hojaSobres() {
   const C = cartasDe();
   if (!C.sobres) { const p = xpDe(); return abreHoja(`<h2>No tienes sobres</h2><p class="sub">Sube de nivel en tu pase de cartas: cada nivel te da un sobre. Te faltan ${XP_NIVEL - p.cur} XP para el siguiente.</p><div class="pie"><button class="btn btn-claro" id="sbOk">Cerrar</button><button class="btn btn-tinta" data-ka="pase">Ver mi pase</button></div>`, () => { $('sbOk').onclick = cierraHoja; }); }
-  abreHoja(`<h2>Abrir sobre</h2><p class="sub">Tienes ${C.sobres} ${C.sobres === 1 ? 'sobre' : 'sobres'}. Cada uno trae 7 cartas y la última siempre es la mejor. Elige la colección:</p>
-    <div class="k-elegir">${CARTAS.map(c => `<button data-kcol="${c.id}" class="k-sobre-mini k-${c.id}"><b>${c.n}</b><small>${nPegadas(c.id)}/${c.c.length}</small></button>`).join('')}</div>`, h => {
-    h.onclick = e => { const b = e.target.closest('[data-kcol]'); if (b) { cierraHoja(); abrirSobre(b.dataset.kcol); } };
-  });
+  if ($('hoja') && !$('hoja').hidden) cierraHoja();
+  abrirSobre();
 }
-function abrirSobre(col) {
+function abrirSobre() {
   const C = cartasDe(); if (C.sobres < 1) return;
   C.sobres--; C.abiertos++;
-  // 7 cartas distintas en el sobre (pueden repetirse con las que ya tienes); la 7.ª es la de mayor rareza
+  // 7 cartas distintas de cualquier colección (pueden repetirse con las que ya tienes); la 7.ª es la de mayor rareza
   const ids = [];
-  for (let i = 0; i < POR_SOBRE; i++) ids.push(sacarCarta(col, i === POR_SOBRE - 1 ? PROB7 : PROB, ids));
+  for (let i = 0; i < POR_SOBRE; i++) ids.push(sacarCarta(i === POR_SOBRE - 1 ? PROB7 : PROB, ids));
   ids.sort((a, b) => CI[a].r - CI[b].r);
   const res = ids.map(id => { const nueva = !tengo(id); if (nueva) C.nuevas.push(id); else C.rep[id] = (C.rep[id] || 0) + 1; return { id, nueva }; });
   gGuardar();
   let i = -1;
   const el = document.createElement('div'); el.className = 'k-apertura'; el.innerHTML = `
-    <div class="k-sobre k-${col}" id="kSobre"><span>${icoSvg('sobre')}</span><b>${COLI[col].n}</b><small>${COLI[col].s}</small><em>Toca para abrir</em></div>
+    <div class="k-sobre k-mix" id="kSobre"><span>${icoSvg('sobre')}</span><b>Sobre sorpresa</b><small>${CARTAS.map(c => c.n).join(' · ')}</small><em>Toca para abrir</em></div>
     <div class="k-mesa" id="kMesa" hidden></div><p class="k-info" id="kInfo"></p>
     <button class="btn btn-tinta k-sig" id="kSig" hidden>Siguiente</button>`;
   document.body.appendChild(el);
@@ -151,11 +151,11 @@ function abrirSobre(col) {
       $('kMesa').classList.add('n7');
       $('kMesa').className = 'k-mesa todas';
       $('kInfo').innerHTML = `${res.filter(x => x.nueva).length} nuevas para pegar en tu álbum, ${res.filter(x => !x.nueva).length} repetidas para intercambiar.`;
-      $('kSig').textContent = 'Ir a pegarlas'; $('kSig').onclick = () => { el.remove(); album(col); }; return;
+      $('kSig').textContent = 'Ir a pegarlas'; $('kSig').onclick = () => { el.remove(); const n = res.find(x => x.nueva); album(n ? CI[n.id].col : null); }; return;
     }
     const x = res[i], c = CI[x.id];
-    $('kMesa').innerHTML = `<div class="k-carta-g r${c.r}"><div class="k-flip"><div class="k-dorso k-${col}">${icoSvg('estrella')}</div><img class="k-cara" src="${c.big}" alt="${esc(c.n)}"></div></div>`;
-    $('kInfo').innerHTML = `<small class="k-pos">${i + 1} de ${res.length}${i === res.length - 1 ? ' · la mejor' : ''}</small><b>${esc(c.n)}</b><span class="k-rar r${c.r}">${RAREZA[c.r]}</span>${x.nueva ? ' · ¡Nueva!' : ` · Repetida (ya tienes ${1 + (C.rep[x.id] || 0)})`}`;
+    $('kMesa').innerHTML = `<div class="k-carta-g r${c.r}"><div class="k-flip"><div class="k-dorso k-${c.col}">${icoSvg('estrella')}</div><img class="k-cara" src="${c.big}" alt="${esc(c.n)}"></div></div>`;
+    $('kInfo').innerHTML = `<small class="k-pos">${i + 1} de ${res.length}${i === res.length - 1 ? ' · la mejor' : ''}</small><b>${esc(c.n)}</b><small class="k-de">${COLI[c.col].n}</small><span class="k-rar r${c.r}">${RAREZA[c.r]}</span>${x.nueva ? ' · ¡Nueva!' : ` · Repetida (ya tienes ${1 + (C.rep[x.id] || 0)})`}`;
     requestAnimationFrame(() => setTimeout(() => { const k = el.querySelector('.k-carta-g'); if (k) k.classList.add('vuelta'); }, 60));
     if (c.r === 4) try { navigator.vibrate && navigator.vibrate([60, 40, 120]); } catch (e) { }
   };
