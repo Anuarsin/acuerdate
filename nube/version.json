@@ -1,7 +1,7 @@
 {
- "web": 14,
+ "web": 15,
  "apk": 11,
- "nota": "Sobre de bienvenida gratis (una vez por cuenta)",
+ "nota": "Botón para reclamar el sobre de bienvenida, arriba en Gimnasio",
  "archivos": [
   "alerta.css",
   "alerta.html",

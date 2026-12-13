@@ -1024,3 +1024,9 @@ button.tarjeta { display: block; width: 100%; text-align: left; color: inherit; 
 .h-rut { display: inline-flex; align-items: center; gap: 6px; border: 0; cursor: pointer; } .h-rut .ico-l { width: 14px; height: 14px; }
 .h-rutelige { display: grid; gap: 8px; } .h-rutelige .chip { width: 100%; }
 .h-borrar { display: flex; align-items: center; gap: 6px; font-size: 14px; } .h-borrar .ico-l { width: 16px; height: 16px; }
+/* sobre de bienvenida */
+.k-regalo { display: flex; align-items: center; gap: 12px; background: linear-gradient(135deg, #2C3070, #1B1E47); color: #fff; margin-bottom: 14px; }
+.k-regalo div { flex: 1; } .k-regalo b { display: block; font-size: 16px; } .k-regalo small { color: #C9CCE6; font-size: 13px; }
+.k-regalo .btn { flex: none; min-height: 46px; padding: 0 16px; }
+.k-regalo-ico { width: 46px; height: 46px; flex: none; border-radius: 14px; display: grid; place-items: center; background: radial-gradient(circle at 35% 30%, #F6DE8D, #C9A54A 60%, #8E6F25); color: #1B1E47; }
+.k-reclamar { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0 0 12px; }

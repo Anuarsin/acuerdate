@@ -100,6 +100,7 @@ function album(colIni, deAmigo) {
       <div class="k-esquinas">${icoSvg('estrella')}${icoSvg('estrella')}${icoSvg('estrella')}${icoSvg('estrella')}</div></div>
       <div class="k-indice">${CARTAS.map(c => { const m = ajeno ? c.c.filter(x => pegadasDe.has(x[0])).length : nPegadas(c.id);
         return `<button data-kc="${c.id}" class="k-tab k-${c.id}"><b>${c.n}</b><small>${c.s}</small><span>${m}/${c.c.length}</span>${m === c.c.length ? `<em>${icoSvg('trofeo')}</em>` : ''}</button>`; }).join('')}</div>
+      ${ajeno || C.dados.reclamado ? '' : `<button class="btn btn-rojo-lleno ancho k-reclamar" data-kreg="1">${icoSvg('regalo')} Reclamar mi sobre de bienvenida</button>`}
       ${ajeno ? '' : `<div class="k-acc"><button class="btn btn-rojo-lleno" data-ka="sobres">${icoSvg('sobre')} Abrir sobre${C.sobres ? ` (${C.sobres})` : ''}</button><button class="btn btn-claro" data-ka="cambios">${icoSvg('cambio')} Intercambios</button></div>
       <p class="sub">Repetidas: ${Object.values(C.rep).reduce((t, n) => t + n, 0)}. Ganas sobres al cumplir la meta de un ejercicio (1 sobre) y tu meta de días de la semana (1 sobre).</p>`}`;
   };
@@ -121,6 +122,7 @@ function album(colIni, deAmigo) {
       if (d.kc) { col = d.kc; sel = null; pag = 0; pinta2(); c.scrollTop = 0; }
       else if (d.kpag) { pag = +d.kpag; pinta2(); }
       else if (d.ka === 'portada') { col = null; pinta2(); }
+      else if (d.kreg) { reclamarBienvenida(); pinta2(); }
       else if (d.ka === 'sobres') hojaSobres();
       else if (d.ka === 'cambios') intercambios();
       else if (d.ksel) { sel = sel === d.ksel ? null : d.ksel; pinta2(); }
@@ -223,14 +225,27 @@ const tieneAmigo = (a, id) => (a.stats.al || []).includes(id) || (a.stats.rp || 
 
 /* ---------- tarjeta en la pantalla principal ---------- */
 function tarjetaAlbum() {
-  if (!cartasDe().dados.bienvenida) darSobres('bienvenida', 1, 'Regalo de bienvenida');   // 1 sobre gratis, una sola vez por cuenta
   const C = cartasDe(), n = totalPegadas(), porPegar = C.nuevas.length;
   const muestra = Object.keys(C.pegadas).sort((a, b) => C.pegadas[b] - C.pegadas[a]).slice(0, 4);
   return `<button class="tarjeta k-card" data-ka="album"><div class="h-fila-tit"><b>${icoSvg('album')} Mi álbum</b><span>${n}/${TOTAL_CARTAS} <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span></div>
     <div class="k-abanico">${muestra.length ? muestra.map(id => `<img class="r${CI[id].r}" src="${CI[id].img}" alt="" loading="lazy">`).join('') : CARTAS.map(c => `<span class="k-dorso-mini k-${c.id}"></span>`).join('')}</div>
     <p class="k-resumen">${C.sobres ? `<b class="k-badge">${C.sobres} ${C.sobres === 1 ? 'sobre' : 'sobres'} por abrir</b>` : ''}${porPegar ? `<b class="k-badge claro">${porPegar} por pegar</b>` : ''}${!C.sobres && !porPegar ? 'Cumple metas de tus ejercicios para ganar sobres de Pokémon, One Piece, Dragon Ball, Naruto y fútbol.' : ''}</p></button>`;
 }
+/* sobre de bienvenida: uno por cuenta, se reclama con el botón (arriba en el Gimnasio) */
+function tarjetaRegalo() {
+  const C = cartasDe();
+  return !C.dados.reclamado ? `<article class="tarjeta k-regalo"><span class="k-regalo-ico">${icoSvg('regalo')}</span><div><b>Tu sobre de bienvenida</b><small>7 cartas gratis para empezar tu álbum</small></div>
+    <button class="btn btn-rojo-lleno" data-ka="regalo">Reclamar</button></article>` : '';
+}
+function reclamarBienvenida() {
+  const C = cartasDe(); if (C.dados.reclamado) return album();
+  if (!(C.dados.bienvenida && C.sobres > 0)) C.sobres++;   // si ya se lo había dado solo y no lo abrió, es ese mismo
+  C.dados.reclamado = Date.now(); C.dados.bienvenida = C.dados.bienvenida || Date.now(); gGuardar();
+  if (vista === 'gym' && !pilaPanel.length) pinta();
+  hojaSobres();
+}
 document.addEventListener('click', e => {
+  const r = e.target.closest('[data-ka="regalo"]'); if (r) return reclamarBienvenida();
   const b = e.target.closest('[data-ka="album"]'); if (!b) return;
   if (b.closest('#hoja')) cierraHoja();
   album();

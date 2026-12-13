@@ -173,6 +173,7 @@ function pintaGym() {
   el.innerHTML = `
     ${G.activa ? `<button class="g-continuar" data-g="continuar"><b>Tienes un entrenamiento en vivo abierto</b><span>${esc(G.activa.nom || 'Libre')}. Toca para seguir o terminarlo</span></button>` : ''}
     <article class="h-hoy" id="hHoy">${tarjetaDia(f)}</article>
+    ${typeof tarjetaRegalo === 'function' ? tarjetaRegalo() : ''}
 
     <button class="tarjeta h-semana" data-h="calendario">
       <div class="h-fila-tit"><b>Mi semana</b><span>${nDias} de ${metaSem} días <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span></div>
