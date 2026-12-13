@@ -2,7 +2,13 @@
 /* Álbum de cartas: sobres que ganas cumpliendo metas, cartas oficiales (imágenes enlazadas, ver gym/cartas.js),
    las pegas tú en el álbum, ves el de tus amigos e intercambias repetidas. Viaja por el mismo puente que el ranking. */
 
-const CI = {}; CARTAS.forEach(col => col.c.forEach((x, i) => { CI[x[0]] = { id: x[0], n: x[1], img: x[2], big: x[3], r: x[4], col: col.id, num: i + 1 }; }));
+// las imágenes vienen dentro de la app (gym/cartas/<id>.webp, las baja fuente/cartas/bajar.py); si falta alguna, se usa la de internet
+const CI = {}; CARTAS.forEach(col => col.c.forEach((x, i) => { const loc = 'gym/cartas/' + x[0] + '.webp'; CI[x[0]] = { id: x[0], n: x[1], img: loc, big: loc, web: x[3], r: x[4], col: col.id, num: i + 1 }; }));
+document.addEventListener('error', e => {
+  const im = e.target; if (!im || im.tagName !== 'IMG' || im.dataset.webOk) return;
+  const m = /gym\/cartas\/(.+)\.webp$/.exec(im.getAttribute('src') || ''); if (!m || !CI[m[1]]) return;
+  im.dataset.webOk = 1; im.src = CI[m[1]].web;
+}, true);
 const COLI = {}; CARTAS.forEach(c => { COLI[c.id] = c; });
 const RAREZA = ['', 'Común', 'Rara', 'Épica', 'Legendaria'];
 const PROB = [[1, 62], [2, 27], [3, 9], [4, 2]];    // % de cada rareza en las cartas 1 a 6
@@ -191,7 +197,7 @@ function album(colIni, deAmigo) {
     return `<div class="k-pag k-${col}"><header><button class="ico" data-ka="portada" aria-label="Volver a la portada"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
         <div><b>${c.n}</b><small>${c.s} · ${c.c.filter(x => tienePegada(x[0])).length}/${c.c.length}</small></div></header>
       <div class="k-grid">${c.c.slice(desde, desde + POR_PAG).map((x, j) => { const i = desde + j, p = tienePegada(x[0]), puede = sel && CI[sel].id === x[0], cant = ajeno ? 0 : (C.rep[x[0]] || 0);
-        return `<button class="k-slot${p ? ' lleno r' + x[4] : ''}${puede ? ' destino' : ''}" data-kslot="${x[0]}">${p ? `<img src="${x[2]}" alt="${esc(x[1])}" loading="lazy">${cant ? `<b class="k-cant">x${cant + 1}</b>` : ''}` : `<span class="k-num">${i + 1}</span><small>${esc(x[1].split(' · ')[0])}</small><em class="k-rar r${x[4]}">${RAREZA[x[4]]}</em>`}</button>`; }).join('')}</div>
+        return `<button class="k-slot${p ? ' lleno r' + x[4] : ''}${puede ? ' destino' : ''}" data-kslot="${x[0]}">${p ? `<img src="${CI[x[0]].img}" alt="${esc(x[1])}" loading="lazy">${cant ? `<b class="k-cant">x${cant + 1}</b>` : ''}` : `<span class="k-num">${i + 1}</span><small>${esc(x[1].split(' · ')[0])}</small><em class="k-rar r${x[4]}">${RAREZA[x[4]]}</em>`}</button>`; }).join('')}</div>
       ${np > 1 ? `<nav class="k-paginas"><button class="ico" data-kpag="${pag - 1}" ${pag ? '' : 'disabled'} aria-label="Página anterior"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
         <span>Página ${pag + 1} de ${np}</span><button class="ico" data-kpag="${pag + 1}" ${pag < np - 1 ? '' : 'disabled'} aria-label="Página siguiente"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></nav>` : ''}</div>
       ${nuevas.length ? `<div class="k-bandeja"><p>${sel ? 'Ahora toca su lugar en la página (brilla)' : 'Por pegar: toca una carta y luego su lugar'}</p><div>${nuevas.map(id => `<button class="k-mini r${CI[id].r}${sel === id ? ' sel' : ''}" data-ksel="${id}"><img src="${CI[id].img}" alt="${esc(CI[id].n)}"></button>`).join('')}</div></div>` : ''}`;

@@ -3,7 +3,7 @@ uso: python fuente/publicar.py "nota de lo que cambió"
   - Copia la pantalla (html, js, css, lista de ejercicios) a nube/, sube la versión y hace git push.
     GitHub lo guarda y la app la baja al abrirse con internet.
   - Si armaste un .apk nuevo (cambios de Android) con apk.py, también lo sube y la app ofrece instalarlo con un toque.
-Las fotos de ejercicios y las letras vienen dentro del .apk: no se suben."""
+Las fotos de ejercicios, las imágenes de las cartas y las letras vienen dentro del .apk: no se suben."""
 import json, re, shutil, subprocess, sys, zipfile
 from pathlib import Path
 APP = Path(__file__).resolve().parent.parent
@@ -25,7 +25,7 @@ for d in NUBE.iterdir():
 archivos = []
 for f in sorted(WWW.rglob('*')):
     rel = f.relative_to(WWW).as_posix()
-    if f.is_dir() or rel.startswith(('gym/img/', 'fonts/')) or rel == 'web-version.txt': continue
+    if f.is_dir() or rel.startswith(('gym/img/', 'gym/cartas/', 'fonts/')) or rel == 'web-version.txt': continue
     (NUBE / rel).parent.mkdir(parents=True, exist_ok=True); shutil.copy2(f, NUBE / rel); archivos.append(rel)
 
 web = v['web'] + 1

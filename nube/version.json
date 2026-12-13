@@ -1,7 +1,7 @@
 {
- "web": 18,
- "apk": 12,
- "nota": "Sobres mezclados de todas las colecciones, 671 cartas (+508), álbum y sobre de bienvenida reiniciados",
+ "web": 19,
+ "apk": 13,
+ "nota": "Imágenes de las cartas descargadas dentro de la app (se ven sin internet; arregla One Piece, que su página bloqueaba)",
  "archivos": [
   "alerta.css",
   "alerta.html",
