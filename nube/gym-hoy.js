@@ -173,7 +173,7 @@ function pintaGym() {
   el.innerHTML = `
     ${G.activa ? `<button class="g-continuar" data-g="continuar"><b>Tienes un entrenamiento en vivo abierto</b><span>${esc(G.activa.nom || 'Libre')}. Toca para seguir o terminarlo</span></button>` : ''}
     <article class="h-hoy" id="hHoy">${tarjetaDia(f)}</article>
-    ${typeof tarjetaRegalo === 'function' ? tarjetaRegalo() : ''}
+    ${typeof tarjetaRegalo === 'function' ? tarjetaRegalo() : ''}${typeof tarjetaPase === 'function' ? tarjetaPase() : ''}
 
     <button class="tarjeta h-semana" data-h="calendario">
       <div class="h-fila-tit"><b>Mi semana</b><span>${nDias} de ${metaSem} días <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span></div>
@@ -642,6 +642,6 @@ function revisaMetaEj(id, sets) {
   const hecha = sets.some(z => z.r >= m.r && (z.kg || 0) + 0.01 >= (m.kg || 0));
   if (!hecha) { const mejor = sets.reduce((a, z) => z.kg * (1 + z.r / 30) > a.kg * (1 + a.r / 30) ? z : a, sets[0]);
     return `<div class="h-logro falta">${icoSvg('diana')}<span>Vas por tu meta de ${m.kg ? coma(aU(m.kg)) + ' ' + gU() + ' × ' : ''}${m.r}. Hoy: ${mejor.kg ? coma(aU(mejor.kg)) + ' × ' : ''}${mejor.r}.</span></div>`; }
-  m.ok = hoyF(); const n = typeof darSobres === 'function' ? darSobres('meta-' + id + '-' + m.desde + '-' + m.kg + '-' + m.r, 1) : 0; gGuardar();
-  return `<div class="h-logro">${icoSvg('trofeo')}<span><b>¡Meta cumplida!</b> ${n ? 'Ganaste un sobre de 7 cartas.' : ''} Ponte una nueva cuando quieras.</span>${n ? '<button class="btn btn-rojo-lleno chico" data-ka="album">Abrir sobre</button>' : ''}</div>`;
+  m.ok = hoyF(); const n = typeof darXp === 'function' ? darXp('meta-' + id + '-' + m.desde + '-' + m.kg + '-' + m.r, XP.meta) : 0; gGuardar();
+  return `<div class="h-logro">${icoSvg('trofeo')}<span><b>¡Meta cumplida!</b> ${n ? `+${n} XP para tu pase de cartas.` : ''} Ponte una nueva cuando quieras.</span>${n ? '<button class="btn btn-rojo-lleno chico" data-ka="pase">Ver mi pase</button>' : ''}</div>`;
 }

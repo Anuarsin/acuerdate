@@ -1,6 +1,6 @@
 """Arma www/gym/cartas.js: las colecciones del álbum con imágenes OFICIALES enlazadas (no se copian a la app):
 Pokémon (TCGdex), One Piece (lista de optcgapi.com, imágenes de onepiece-cardgame.com, Bandai), Dragon Ball Super (dbs-cardgame.com, Bandai), Naruto (Deckodex) y fútbol (figuritas Panini de Wikimedia Commons).
-Las cartas y su arte son de sus dueños; esto es para uso personal entre amigos. uso: python armar.py"""
+Las cartas y su arte son de sus dueños; esto es para uso personal entre amigos. uso: python armar.py  (y después python futbol.py, que pone la colección de fútbol de los Mundiales)"""
 import json, re, subprocess
 from pathlib import Path
 OUT = Path(__file__).resolve().parents[2] / 'www' / 'gym' / 'cartas.js'

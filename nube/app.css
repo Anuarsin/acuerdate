@@ -1096,3 +1096,43 @@ html[data-tema="oscuro"] .tabs button { color: #6F6E7C; }
 html[data-tema="oscuro"] .tabs button[aria-current="page"] { color: var(--tinta); }
 html[data-tema="oscuro"] .captura { background: rgba(17,18,24,.92); }
 html[data-tema="oscuro"] .vacio { background: rgba(255,255,255,.04); }
+
+/* ---------- pase de cartas (niveles con XP) ---------- */
+.pz-card { display: block; width: 100%; text-align: left; margin-bottom: 14px; background: linear-gradient(135deg, #1B1E47, #2C3070); color: #fff; }
+.pz-card .h-fila-tit b, .pz-card .h-fila-tit span { color: #fff; } .pz-card .h-fila-tit svg { stroke: #fff; }
+.pz-barra { height: 12px; border-radius: 99px; background: rgba(255,255,255,.18); overflow: hidden; margin: 10px 0 6px; }
+.pz-barra i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #C9A54A, #F6DE8D); min-width: 6px; transition: width .6s; }
+.pz-linea { font-size: 13px; color: #C9CCE6; margin: 0; }
+.pz-tip { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.1); font-weight: 700; font-size: 14px; }
+.pz-tip .ico-l { width: 20px; height: 20px; flex: none; stroke: #F6DE8D; }
+.pz-cab { display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 18px; background: linear-gradient(135deg, #1B1E47, #2C3070); color: #fff; }
+.pz-nivel { width: 74px; height: 74px; flex: none; border-radius: 50%; display: grid; place-content: center; text-align: center; background: radial-gradient(circle at 35% 30%, #F6DE8D, #C9A54A 60%, #8E6F25); color: #1B1E47; box-shadow: 0 0 0 4px rgba(246,222,141,.25); }
+.pz-nivel small { font-size: 11px; font-weight: 700; } .pz-nivel b { font: 800 30px/1 'Bricolage'; }
+.pz-meta { flex: 1; min-width: 0; } .pz-meta p { margin: 0; } .pz-meta b { display: block; font-size: 17px; } .pz-meta span { font-size: 13px; color: #C9CCE6; }
+.pz-ahora { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; margin: 12px 0; padding: 12px 14px; border-radius: 14px; border: 2px solid #C9A54A; background: rgba(201,165,74,.1); color: inherit; font: inherit; }
+.pz-ahora .ico-l { width: 26px; height: 26px; flex: none; stroke: #A9832C; } .pz-ahora small { display: block; font-size: 12px; opacity: .75; } .pz-ahora b { font-size: 15px; }
+.pz-pista { display: flex; gap: 10px; overflow-x: auto; padding: 8px 2px 14px; scroll-snap-type: x proximity; }
+.pz-paso { flex: none; width: 78px; scroll-snap-align: center; text-align: center; position: relative; }
+.pz-paso::before { content: ''; position: absolute; top: 15px; left: -10px; right: 0; height: 4px; background: #D9DBE6; z-index: 0; }
+.pz-paso.hecho::before { background: #C9A54A; }
+.pz-num { position: relative; z-index: 1; display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #E6E7EF; color: #6B6F86; font-weight: 800; }
+.pz-paso.hecho .pz-num { background: #C9A54A; color: #fff; } .pz-paso.sig .pz-num { background: var(--hilo); color: #fff; box-shadow: 0 0 0 4px rgba(214,40,57,.2); }
+.pz-premio { margin-top: 8px; padding: 10px 4px; border-radius: 12px; background: var(--hoja); border: 1px solid #E2E3EC; display: grid; justify-items: center; gap: 4px; }
+.pz-premio .ico-l { width: 24px; height: 24px; stroke: #8A8EA6; } .pz-premio small { font-size: 11px; font-weight: 700; color: #6B6F86; }
+.pz-paso.hecho .pz-premio { opacity: .6; } .pz-paso.hecho .pz-premio .ico-l { stroke: #3A9D5D; }
+.pz-paso.sig .pz-premio { border: 2px solid var(--hilo); } .pz-paso.sig .pz-premio .ico-l { stroke: var(--hilo); }
+.pz-paso.doble .pz-premio { background: linear-gradient(160deg, #FFF6D8, #F3E2A8); border-color: #C9A54A; } .pz-paso.doble .pz-premio .ico-l { stroke: #A9832C; }
+.pz-mis { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.pz-mis li { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 14px; background: var(--hoja); border: 1px solid #E2E3EC; }
+.pz-mis li div { flex: 1; min-width: 0; } .pz-mis b { display: block; font-size: 15px; } .pz-mis small { font-size: 12.5px; color: #6B6F86; }
+.pz-mis em { font-style: normal; font-weight: 800; color: #A9832C; white-space: nowrap; }
+.pz-ico { width: 38px; height: 38px; flex: none; border-radius: 12px; display: grid; place-items: center; background: #EEEFF5; } .pz-ico .ico-l { width: 20px; height: 20px; }
+.pz-mis li.ok { border-color: #3A9D5D; } .pz-mis li.ok .pz-ico { background: #3A9D5D; } .pz-mis li.ok .pz-ico .ico-l { stroke: #fff; }
+html[data-tema="oscuro"] .pz-premio, html[data-tema="oscuro"] .pz-mis li { border-color: #33354A; }
+html[data-tema="oscuro"] .pz-num, html[data-tema="oscuro"] .pz-ico { background: #2B2D3C; color: #C9CCE6; }
+html[data-tema="oscuro"] .pz-paso::before { background: #33354A; } html[data-tema="oscuro"] .pz-paso.hecho::before { background: #C9A54A; }
+html[data-tema="oscuro"] .pz-mis small, html[data-tema="oscuro"] .pz-premio small { color: #A3A6BD; }
+html[data-tema="oscuro"] .pz-paso.doble .pz-premio { background: linear-gradient(160deg, #3A3220, #2C2618); }
+/* figuritas 2026 de Coca-Cola: la carta viene centrada sobre fondo rojo; se recorta a la carta */
+img[src*="content-card_"] { object-fit: cover; object-position: center; }
+.k-grande img[src*="content-card_"] { aspect-ratio: 63 / 88; }

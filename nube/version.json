@@ -1,7 +1,7 @@
 {
- "web": 16,
+ "web": 17,
  "apk": 12,
- "nota": "Modo oscuro: automático de noche, siempre claro o siempre oscuro (en Ajustes)",
+ "nota": "Pase de cartas por niveles (XP), fútbol de los Mundiales 2014/2022/2026 + leyendas, álbum y sobres reiniciados",
  "archivos": [
   "alerta.css",
   "alerta.html",

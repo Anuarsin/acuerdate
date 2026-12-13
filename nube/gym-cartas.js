@@ -10,26 +10,105 @@ const PROB7 = [[2, 68], [3, 24], [4, 8]];            // la 7.ª siempre es la me
 const POR_SOBRE = 7, POR_PAG = 12;
 
 function cartasDe() {
-  G.cartas = Object.assign({ sobres: 0, nuevas: [], pegadas: {}, rep: {}, esc: {}, aplic: {}, dados: {}, abiertos: 0 }, G.cartas || {});
+  // temporada 2 (dic 2026): álbum, sobres y sobre de bienvenida empiezan de cero para todos; el XP del pase cuenta desde aquí
+  if (!G.cartas || G.cartas.v !== 2) G.cartas = { v: 2, desde: hoyF(), desdeTs: Date.now(), nivel: 0 };
+  G.cartas = Object.assign({ sobres: 0, nuevas: [], pegadas: {}, rep: {}, esc: {}, aplic: {}, dados: {}, abiertos: 0 }, G.cartas);
   return G.cartas;
 }
 const tengo = id => { const C = cartasDe(); return !!C.pegadas[id] || C.nuevas.includes(id); };
 const nPegadas = col => COLI[col].c.filter(x => cartasDe().pegadas[x[0]]).length;
-const totalPegadas = () => Object.keys(cartasDe().pegadas).length;
+const totalPegadas = () => Object.keys(cartasDe().pegadas).filter(id => CI[id]).length;
 const TOTAL_CARTAS = Object.keys(CI).length;
 
-/* ---------- premios: dan sobres ---------- */
-function darSobres(clave, n, motivo) {
+/* ---------- premios ---------- */
+function darSobres(clave, n, motivo) {   // sobres directos (completar una colección)
   const C = cartasDe(); if (C.dados[clave]) return 0;
   C.dados[clave] = Date.now(); C.sobres += n; gGuardar();
   if (motivo) setTimeout(() => toast(`${motivo}: +${n} ${n === 1 ? 'sobre' : 'sobres'} de cartas`), 300);
   return n;
 }
-/* meta de la semana cumplida: 1 sobre por semana */
+function darXp(clave, xp, motivo) {      // logros que suman XP al pase (una vez cada uno)
+  const C = cartasDe(); if (C.dados[clave]) return 0;
+  C.dados[clave] = Date.now(); gGuardar();
+  if (motivo) setTimeout(() => toast(`${motivo}: +${xp} XP`), 300);
+  setTimeout(revisaNivel, 900);
+  return xp;
+}
+/* meta de la semana cumplida: +300 XP por semana */
 function revisaPremioSemana() {
   const ini = inicioSemana(), meta = G.metas.semana || 3;
   const dias = [...Array(7)].filter((_, i) => fueAlGym(ymd(ini + i * DIA + 3600e3))).length;
-  if (dias >= meta) darSobres('sem-' + ymd(ini), 1, 'Cumpliste tu semana');
+  if (dias >= meta) darXp('sem-' + ymd(ini), XP.sem, 'Cumpliste tu semana');
+  setTimeout(revisaNivel, 900);
+}
+
+/* ---------- pase de cartas: todo lo que haces suma XP; cada nivel te da sobres ---------- */
+const XP = { gym: 100, meta: 150, sem: 300, comida: 25, peso: 25 }, XP_NIVEL = 300;
+const sobresDelNivel = l => l % 5 ? 1 : 2;   // cada 5 niveles, premio doble
+const MISIONES = [
+  ['gym', 'pesa', 'Entrena un día', 'Anota al menos un ejercicio'],
+  ['meta', 'diana', 'Supera la meta de un ejercicio', 'Ponle meta a un ejercicio y cúmplela'],
+  ['sem', 'trofeo', 'Cumple tu semana', 'Llega a tus días de gym de la semana'],
+  ['comida', 'plato', 'Anota tu comida', 'Una vez por día'],
+  ['peso', 'bascula', 'Anota tu peso', 'Una vez por día']];
+function xpDe() {
+  const C = cartasDe(), hoy = hoyF(), n = { gym: 0, meta: 0, sem: 0, comida: 0, peso: 0 }, h = {};
+  for (let t = new Date(C.desde + 'T12:00').getTime(), f = C.desde; f <= hoy; t += DIA, f = ymd(t)) {
+    if (fueAlGym(f)) { n.gym++; if (f === hoy) h.gym = 1; }
+    const c = (G.comida || {})[f]; if (c && Object.values(c).some(l => l && l.length)) { n.comida++; if (f === hoy) h.comida = 1; }
+  }
+  const dp = new Set((G.peso || []).filter(x => x[0] >= C.desde).map(x => x[0])); n.peso = dp.size; if (dp.has(hoy)) h.peso = 1;
+  for (const k in C.dados) { const t = k.split('-')[0]; if (t === 'meta' || t === 'sem') { n[t]++; if (ymd(C.dados[k]) === hoy) h[t] = 1; } }
+  const xp = Object.keys(n).reduce((s, k) => s + n[k] * XP[k], 0);
+  return { xp, n, h, nivel: Math.floor(xp / XP_NIVEL), cur: xp % XP_NIVEL };
+}
+function revisaNivel() {
+  const C = cartasDe(), { nivel } = xpDe(); if (nivel <= C.nivel) return;
+  let s = 0; for (let l = C.nivel + 1; l <= nivel; l++) s += sobresDelNivel(l);
+  C.nivel = nivel; C.sobres += s; gGuardar();
+  toast(`¡Subiste al nivel ${nivel} del pase! +${s} ${s === 1 ? 'sobre' : 'sobres'} de cartas`);
+  if (typeof vista !== 'undefined' && vista === 'gym' && !pilaPanel.length) pinta();
+}
+function siguientePaso(p) {   // lo más fácil que puedes hacer ahora para sumar XP
+  if (!p.h.gym) return ['pesa', `Entrena hoy y gana ${XP.gym} XP`];
+  if (!p.h.comida) return ['plato', `Anota tu comida de hoy: +${XP.comida} XP`];
+  if (!p.h.peso) return ['bascula', `Anota tu peso de hoy: +${XP.peso} XP`];
+  return ['diana', `Supera la meta de un ejercicio: +${XP.meta} XP`];
+}
+function pase() {
+  const html = () => {
+    const C = cartasDe(), p = xpDe(), sig = p.nivel + 1, ini = Math.max(1, p.nivel - 1);
+    const pasos = [...Array(12)].map((_, i) => ini + i).map(l => { const ok = l <= p.nivel, s = sobresDelNivel(l);
+      return `<div class="pz-paso${ok ? ' hecho' : ''}${l === sig ? ' sig' : ''}${s > 1 ? ' doble' : ''}"><span class="pz-num">${l}</span>
+        <div class="pz-premio">${icoSvg(ok ? 'check' : l === sig ? 'sobre' : s > 1 ? 'estrella' : 'candado')}<small>${s} ${s > 1 ? 'sobres' : 'sobre'}</small></div></div>`; }).join('');
+    const [ic, txt] = siguientePaso(p);
+    return `<div class="pz-cab"><div class="pz-nivel"><small>Nivel</small><b>${p.nivel}</b></div>
+        <div class="pz-meta"><p><b>${p.cur} / ${XP_NIVEL} XP</b><span>Te faltan ${XP_NIVEL - p.cur} XP para el nivel ${sig} (${sobresDelNivel(sig)} ${sobresDelNivel(sig) > 1 ? 'sobres' : 'sobre'})</span></p>
+        <div class="pz-barra"><i style="width:${Math.round(p.cur / XP_NIVEL * 100)}%"></i></div></div></div>
+      <button class="pz-ahora" data-ka="cerrar">${icoSvg(ic)}<span><small>Tu siguiente paso</small><b>${txt}</b></span></button>
+      <div class="pz-pista">${pasos}</div>
+      <section class="grupo"><h3>Cómo ganar XP</h3><ul class="pz-mis">${MISIONES.map(([k, i, t, d]) => `<li class="${p.h[k] ? 'ok' : ''}"><span class="pz-ico">${icoSvg(p.h[k] ? 'check' : i)}</span>
+        <div><b>${t}</b><small>${p.h[k] ? 'Hecho hoy' : d}${p.n[k] ? ` · llevas ${p.n[k]}` : ''}</small></div><em>+${XP[k]} XP</em></li>`).join('')}
+        <li><span class="pz-ico">${icoSvg('album')}</span><div><b>Completa una colección del álbum</b><small>Pega todas sus cartas</small></div><em>+3 sobres</em></li></ul></section>
+      <p class="sub">Cada ${XP_NIVEL} XP subes un nivel y ganas un sobre de 7 cartas. Cada 5 niveles, el premio es doble.</p>
+      <div class="pie"><button class="btn btn-rojo-lleno" data-ka="sobres">${icoSvg('sobre')} Abrir sobre${C.sobres ? ` (${C.sobres})` : ''}</button><button class="btn btn-claro" data-ka="album">${icoSvg('album')} Mi álbum</button></div>`;
+  };
+  revisaNivel();
+  abrePanel('Pase de cartas', html, c => {
+    const s = c.querySelector('.pz-paso.sig'); if (s) s.scrollIntoView({ inline: 'center', block: 'nearest' });
+    c.onclick = e => { const b = e.target.closest('[data-ka]'); if (!b) return; e.stopPropagation();
+      if (b.dataset.ka === 'sobres') hojaSobres();
+      else if (b.dataset.ka === 'album') album();
+      else if (b.dataset.ka === 'cerrar') cierraPanel();
+    };
+  });
+}
+function tarjetaPase() {
+  const p = xpDe(), [ic, txt] = siguientePaso(p); setTimeout(revisaNivel, 600);
+  return `<button class="tarjeta pz-card" data-ka="pase"><div class="h-fila-tit"><b>${icoSvg('estrella')} Pase de cartas</b><span>Nivel ${p.nivel} <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span></div>
+    <div class="pz-barra"><i style="width:${Math.round(p.cur / XP_NIVEL * 100)}%"></i></div>
+    <p class="pz-linea"><span>${p.cur}/${XP_NIVEL} XP · siguiente sobre en ${XP_NIVEL - p.cur} XP</span></p>
+    <p class="pz-tip">${icoSvg(ic)} ${txt}</p></button>`;
 }
 
 /* ---------- abrir un sobre ---------- */
@@ -44,7 +123,7 @@ function sacarCarta(col, tabla, ya) {   // ya: las que ya salieron en este sobre
 }
 function hojaSobres() {
   const C = cartasDe();
-  if (!C.sobres) return abreHoja(`<h2>No tienes sobres</h2><p class="sub">Gana sobres cumpliendo tus metas de cada ejercicio y tu meta de días por semana.</p><div class="pie"><button class="btn btn-tinta" id="sbOk">Entendido</button></div>`, () => { $('sbOk').onclick = cierraHoja; });
+  if (!C.sobres) { const p = xpDe(); return abreHoja(`<h2>No tienes sobres</h2><p class="sub">Sube de nivel en tu pase de cartas: cada nivel te da un sobre. Te faltan ${XP_NIVEL - p.cur} XP para el siguiente.</p><div class="pie"><button class="btn btn-claro" id="sbOk">Cerrar</button><button class="btn btn-tinta" data-ka="pase">Ver mi pase</button></div>`, () => { $('sbOk').onclick = cierraHoja; }); }
   abreHoja(`<h2>Abrir sobre</h2><p class="sub">Tienes ${C.sobres} ${C.sobres === 1 ? 'sobre' : 'sobres'}. Cada uno trae 7 cartas y la última siempre es la mejor. Elige la colección:</p>
     <div class="k-elegir">${CARTAS.map(c => `<button data-kcol="${c.id}" class="k-sobre-mini k-${c.id}"><b>${c.n}</b><small>${nPegadas(c.id)}/${c.c.length}</small></button>`).join('')}</div>`, h => {
     h.onclick = e => { const b = e.target.closest('[data-kcol]'); if (b) { cierraHoja(); abrirSobre(b.dataset.kcol); } };
@@ -86,23 +165,24 @@ function abrirSobre(col) {
 
 /* ---------- el álbum ---------- */
 function album(colIni, deAmigo) {
-  const C = cartasDe(), ajeno = deAmigo && deAmigo.stats, pegadasDe = ajeno ? new Set(ajeno.al || []) : null;
+  const C = cartasDe(), ajeno = deAmigo && deAmigo.stats, pegadasDe = ajeno ? new Set((ajeno.al || []).filter(id => CI[id])) : null;
   let col = colIni || null, sel = null, pag = 0;
   const tienePegada = id => ajeno ? pegadasDe.has(id) : !!C.pegadas[id];
   const portada = () => {
-    const n = ajeno ? (ajeno.al || []).length : totalPegadas();
+    const n = ajeno ? pegadasDe.size : totalPegadas();
     return `<div class="k-portada">
       <div class="k-portada-brillo"></div>
       <span class="k-sello">${icoSvg('album')}</span>
       <small>Álbum oficial de</small><h2>${esc(ajeno ? deAmigo.alias : (G.amigos && G.amigos.alias) || 'Mi colección')}</h2>
-      <p>Leyendas del Gym · Temporada 1</p>
+      <p>Leyendas del Gym · Temporada 2</p>
       <div class="k-prog"><i style="width:${Math.round(n / TOTAL_CARTAS * 100)}%"></i></div><b class="k-cuenta">${n} de ${TOTAL_CARTAS} cartas</b>
       <div class="k-esquinas">${icoSvg('estrella')}${icoSvg('estrella')}${icoSvg('estrella')}${icoSvg('estrella')}</div></div>
       <div class="k-indice">${CARTAS.map(c => { const m = ajeno ? c.c.filter(x => pegadasDe.has(x[0])).length : nPegadas(c.id);
         return `<button data-kc="${c.id}" class="k-tab k-${c.id}"><b>${c.n}</b><small>${c.s}</small><span>${m}/${c.c.length}</span>${m === c.c.length ? `<em>${icoSvg('trofeo')}</em>` : ''}</button>`; }).join('')}</div>
       ${ajeno || C.dados.reclamado ? '' : `<button class="btn btn-rojo-lleno ancho k-reclamar" data-kreg="1">${icoSvg('regalo')} Reclamar mi sobre de bienvenida</button>`}
       ${ajeno ? '' : `<div class="k-acc"><button class="btn btn-rojo-lleno" data-ka="sobres">${icoSvg('sobre')} Abrir sobre${C.sobres ? ` (${C.sobres})` : ''}</button><button class="btn btn-claro" data-ka="cambios">${icoSvg('cambio')} Intercambios</button></div>
-      <p class="sub">Repetidas: ${Object.values(C.rep).reduce((t, n) => t + n, 0)}. Ganas sobres al cumplir la meta de un ejercicio (1 sobre) y tu meta de días de la semana (1 sobre).</p>`}`;
+      <button class="pz-ahora" data-ka="pase">${icoSvg('estrella')}<span><small>¿Cómo gano sobres?</small><b>Pase de cartas · nivel ${xpDe().nivel}: cada nivel es un sobre</b></span></button>
+      <p class="sub">Repetidas: ${Object.values(C.rep).reduce((t, n) => t + n, 0)}.</p>`}`;
   };
   const pagina = () => {
     const c = COLI[col], nuevas = ajeno ? [] : C.nuevas.filter(id => CI[id].col === col), np = Math.ceil(c.c.length / POR_PAG);
@@ -118,12 +198,13 @@ function album(colIni, deAmigo) {
   };
   abrePanel(ajeno ? 'Álbum de ' + esc(deAmigo.alias) : 'Mi álbum', () => col ? pagina() : portada(), c => {
     const pinta2 = () => { c.innerHTML = col ? pagina() : portada(); };
-    c.onclick = e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+    c.onclick = e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset; e.stopPropagation();
       if (d.kc) { col = d.kc; sel = null; pag = 0; pinta2(); c.scrollTop = 0; }
       else if (d.kpag) { pag = +d.kpag; pinta2(); }
       else if (d.ka === 'portada') { col = null; pinta2(); }
       else if (d.kreg) { reclamarBienvenida(); pinta2(); }
       else if (d.ka === 'sobres') hojaSobres();
+      else if (d.ka === 'pase') pase();
       else if (d.ka === 'cambios') intercambios();
       else if (d.ksel) { sel = sel === d.ksel ? null : d.ksel; pinta2(); }
       else if (d.kslot) {
@@ -152,11 +233,11 @@ function aplicaCambios() {   // lo que respondieron mientras no estabas
   if (!AM || !AM.cambios || !G.cartas) return;
   const C = cartasDe(), yoId = AM.yo && AM.yo.id; let cambio = false;
   for (const x of AM.cambios) {
-    if (x.de !== yoId || x.estado === 'pend' || C.aplic[x.id]) continue;
+    if (x.de !== yoId || x.estado === 'pend' || C.aplic[x.id] || new Date(x.creado).getTime() < C.desdeTs) continue;   // los de la temporada anterior no cuentan
     const apartadas = C.esc[x.ref] || [];
     if (x.estado === 'ok') { x.pido.forEach(id => { if (!CI[id]) return; if (tengo(id)) C.rep[id] = (C.rep[id] || 0) + 1; else C.nuevas.push(id); });
       toast(`${x.alias_para} aceptó tu intercambio: ${x.pido.length} ${x.pido.length === 1 ? 'carta nueva' : 'cartas nuevas'}`); }
-    else apartadas.forEach(id => { C.rep[id] = (C.rep[id] || 0) + 1; });   // rechazado o cancelado: vuelven
+    else apartadas.forEach(id => { if (CI[id]) C.rep[id] = (C.rep[id] || 0) + 1; });   // rechazado o cancelado: vuelven
     delete C.esc[x.ref]; C.aplic[x.id] = 1; cambio = true;
   }
   if (cambio) gGuardar();
@@ -229,7 +310,7 @@ function tarjetaAlbum() {
   const muestra = Object.keys(C.pegadas).sort((a, b) => C.pegadas[b] - C.pegadas[a]).slice(0, 4);
   return `<button class="tarjeta k-card" data-ka="album"><div class="h-fila-tit"><b>${icoSvg('album')} Mi álbum</b><span>${n}/${TOTAL_CARTAS} <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span></div>
     <div class="k-abanico">${muestra.length ? muestra.map(id => `<img class="r${CI[id].r}" src="${CI[id].img}" alt="" loading="lazy">`).join('') : CARTAS.map(c => `<span class="k-dorso-mini k-${c.id}"></span>`).join('')}</div>
-    <p class="k-resumen">${C.sobres ? `<b class="k-badge">${C.sobres} ${C.sobres === 1 ? 'sobre' : 'sobres'} por abrir</b>` : ''}${porPegar ? `<b class="k-badge claro">${porPegar} por pegar</b>` : ''}${!C.sobres && !porPegar ? 'Cumple metas de tus ejercicios para ganar sobres de Pokémon, One Piece, Dragon Ball, Naruto y fútbol.' : ''}</p></button>`;
+    <p class="k-resumen">${C.sobres ? `<b class="k-badge">${C.sobres} ${C.sobres === 1 ? 'sobre' : 'sobres'} por abrir</b>` : ''}${porPegar ? `<b class="k-badge claro">${porPegar} por pegar</b>` : ''}${!C.sobres && !porPegar ? 'Pokémon, One Piece, Dragon Ball, Naruto y fútbol de los Mundiales. Gana sobres subiendo de nivel en tu pase.' : ''}</p></button>`;
 }
 /* sobre de bienvenida: uno por cuenta, se reclama con el botón (arriba en el Gimnasio) */
 function tarjetaRegalo() {
@@ -246,6 +327,7 @@ function reclamarBienvenida() {
 }
 document.addEventListener('click', e => {
   const r = e.target.closest('[data-ka="regalo"]'); if (r) return reclamarBienvenida();
+  const p = e.target.closest('[data-ka="pase"]'); if (p) { if (p.closest('#hoja')) cierraHoja(); return pase(); }
   const b = e.target.closest('[data-ka="album"]'); if (!b) return;
   if (b.closest('#hoja')) cierraHoja();
   album();
