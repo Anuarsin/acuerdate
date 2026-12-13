@@ -1,7 +1,7 @@
 {
- "web": 12,
+ "web": 13,
  "apk": 11,
- "nota": "Álbum de cartas (Pokémon, One Piece, Dragon Ball, Naruto, Panini), alimentación, historial de peso, objetivos, rutina por orden, metas por ejercicio y borrar día",
+ "nota": "Sobres: las 7 cartas del mismo sobre son siempre distintas",
  "archivos": [
   "alerta.css",
   "alerta.html",

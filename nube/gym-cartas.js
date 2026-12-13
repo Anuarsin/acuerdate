@@ -33,10 +33,13 @@ function revisaPremioSemana() {
 }
 
 /* ---------- abrir un sobre ---------- */
-function sacarCarta(col, tabla) {
+function sacarCarta(col, tabla, ya) {   // ya: las que ya salieron en este sobre (no se repiten dentro del mismo sobre)
   let t = Math.random() * 100, r = 1;
   for (const [k, p] of (tabla || PROB)) { if (t < p) { r = k; break; } t -= p; }
-  let pool = COLI[col].c.filter(x => x[4] === r); if (!pool.length) pool = COLI[col].c;
+  const libres = COLI[col].c.filter(x => !(ya && ya.includes(x[0])));
+  let pool = libres.filter(x => x[4] === r);
+  for (let d = 1; !pool.length && d < 4; d++) pool = libres.filter(x => x[4] === r - d || x[4] === r + d);   // si se acabó esa rareza, la más cercana
+  if (!pool.length) pool = libres.length ? libres : COLI[col].c;
   return pool[Math.floor(Math.random() * pool.length)][0];
 }
 function hojaSobres() {
@@ -50,8 +53,10 @@ function hojaSobres() {
 function abrirSobre(col) {
   const C = cartasDe(); if (C.sobres < 1) return;
   C.sobres--; C.abiertos++;
-  // pueden salir repetidas, incluso en el mismo sobre; la 7.ª es la de mayor rareza
-  const ids = [...Array(POR_SOBRE - 1)].map(() => sacarCarta(col)).concat(sacarCarta(col, PROB7)).sort((a, b) => CI[a].r - CI[b].r);
+  // 7 cartas distintas en el sobre (pueden repetirse con las que ya tienes); la 7.ª es la de mayor rareza
+  const ids = [];
+  for (let i = 0; i < POR_SOBRE; i++) ids.push(sacarCarta(col, i === POR_SOBRE - 1 ? PROB7 : PROB, ids));
+  ids.sort((a, b) => CI[a].r - CI[b].r);
   const res = ids.map(id => { const nueva = !tengo(id); if (nueva) C.nuevas.push(id); else C.rep[id] = (C.rep[id] || 0) + 1; return { id, nueva }; });
   gGuardar();
   let i = -1;
