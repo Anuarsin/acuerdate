@@ -1,7 +1,7 @@
 {
- "web": 10,
+ "web": 11,
  "apk": 11,
- "nota": "Isla nativa: instantánea y fluida; desliza izquierda para quitar, derecha para ver más; a los 6 s bolita que se arrastra a la X",
+ "nota": "Gym nuevo: anotas a tu ritmo con kg y lb, calendario, tu rutina, evaluación por ejercicio y músculo, meta de peso y ranking con amigos",
  "archivos": [
   "alerta.css",
   "alerta.html",
@@ -9,6 +9,9 @@
   "app.css",
   "app.js",
   "gym/ejercicios.js",
+  "gym-amigos.js",
+  "gym-cuerpo.js",
+  "gym-hoy.js",
   "gym.js",
   "index.html",
   "isla-demo.html",

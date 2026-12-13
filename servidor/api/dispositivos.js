@@ -2,16 +2,19 @@
 // POST { accion: 'quitar', id } → ese celular queda fuera (tiene que volver a entrar)
 // POST { accion: 'confianza', id, confianza } → recordar o no ese celular
 import { sql, quien, cuerpo, responde, ficha } from './_base.js';
+import { accionAmigos, estadoAmigos } from './_amigos.js';
 
 export default async function handler(req, res) {
   try {
     const c = await quien(req); if (!c) return responde(res, 401, { error: 'Vuelve a entrar a tu cuenta.' });
     if (req.method === 'GET') {
       const lista = await sql`SELECT id, nombre, confianza, creado, ultimo FROM dispositivos WHERE cuenta = ${c.id} ORDER BY ultimo DESC`;
-      return responde(res, 200, { este: c.disp, lista });
+      let amigos = null; try { amigos = await estadoAmigos(c.id); } catch (e) { console.error(e); }
+      return responde(res, 200, { este: c.disp, lista, amigos });
     }
     if (req.method !== 'POST') return responde(res, 405, { error: 'Método no permitido' });
     const b = await cuerpo(req), id = String(b.id || '');
+    if (id.startsWith('amigos:')) { await accionAmigos(c.id, id.slice(7)); return responde(res, 200, { ok: true }); }
     if (b.accion === 'quitar') { await sql`DELETE FROM dispositivos WHERE cuenta = ${c.id} AND id = ${id}`; return responde(res, 200, { ok: true }); }
     if (b.accion === 'confianza') {
       const conf = !!b.confianza;
