@@ -1,7 +1,7 @@
 {
- "web": 15,
- "apk": 11,
- "nota": "Botón para reclamar el sobre de bienvenida, arriba en Gimnasio",
+ "web": 16,
+ "apk": 12,
+ "nota": "Modo oscuro: automático de noche, siempre claro o siempre oscuro (en Ajustes)",
  "archivos": [
   "alerta.css",
   "alerta.html",

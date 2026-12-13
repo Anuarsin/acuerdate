@@ -33,15 +33,20 @@ public class MainActivity extends Activity implements SensorEventListener {
     private boolean listo;
     private static final int DICTAR = 7;
 
+    void barrasTema(String hex, boolean osc) {
+        Window w = getWindow();
+        try { w.setStatusBarColor(android.graphics.Color.parseColor(hex)); } catch (Exception ignored) { }
+        w.setNavigationBarColor(osc ? 0xFF17181F : 0xFFFFFFFF);
+        w.getDecorView().setSystemUiVisibility(osc ? 0 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | (Build.VERSION.SDK_INT >= 26 ? View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR : 0));
+    }
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         Motor.canales(this);
         Window w = getWindow();
-        w.setStatusBarColor(0xFFF1E7D8);
-        w.setNavigationBarColor(0xFFFFFFFF);
-        w.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | (Build.VERSION.SDK_INT >= 26 ? View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR : 0));
+        boolean osc = getSharedPreferences("acuerdate", MODE_PRIVATE).getBoolean("temaOscuro", false);   // para no encender la pantalla en blanco de noche
+        barrasTema(osc ? "#17181F" : "#F1E7D8", osc);
         web = new WebView(this);
-        web.setBackgroundColor(0xFFF3F2F0);
+        web.setBackgroundColor(osc ? 0xFF111218 : 0xFFF3F2F0);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -332,6 +337,11 @@ public class MainActivity extends Activity implements SensorEventListener {
             abrirApp();
         }
         /** el color de la barra de arriba sigue al tono de cada sección */
+        /* modo oscuro: barras del sistema oscuras con íconos claros */
+        @JavascriptInterface public void tema(final String hex, final boolean oscuro) {
+            getSharedPreferences("acuerdate", MODE_PRIVATE).edit().putBoolean("temaOscuro", oscuro).apply();
+            runOnUiThread(new Runnable() { public void run() { barrasTema(hex, oscuro); if (web != null) web.setBackgroundColor(oscuro ? 0xFF111218 : 0xFFF3F2F0); } });
+        }
         @JavascriptInterface public void barra(final String hex) {
             runOnUiThread(new Runnable() { public void run() { try { getWindow().setStatusBarColor(android.graphics.Color.parseColor(hex)); } catch (Exception ignored) { } } });
         }

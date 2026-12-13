@@ -195,7 +195,7 @@ function ir(v) {
   document.body.classList.toggle('con-captura', !$('fCaptura').hidden);
   document.body.dataset.vista = v;
   $('bMas').hidden = !(v === 'hoy' || v === 'gym'); $('bHechas').hidden = v !== 'hoy' && v !== 'hechas';
-  if (N.barra) N.barra(AURA[v] || '#F3F2F0');
+  pintaBarras();
   pinta(); window.scrollTo(0, 0);
 }
 
@@ -312,11 +312,35 @@ function pintaHechas() {
 
 // marcas que traen su propio "inicio automático" (si está apagado, las alarmas no despiertan la app)
 const autoinicio = () => { try { return /xiaomi|redmi|poco|oppo|realme|oneplus|vivo|iqoo|huawei|honor|tecno|infinix|itel|asus/.test(N.marca ? N.marca() : ''); } catch (e) { return false; } };
+/* ---------- modo oscuro: automático (de 7 pm a 6:30 am), siempre claro o siempre oscuro ---------- */
+const AURA_OSC = { hoy: '#2A2420', hechas: '#2A2420', gym: '#3A1F1F', mente: '#2A2440', logros: '#2E2818', ajustes: '#111218' };
+const temaElegido = () => localStorage.getItem('tema') || 'auto';
+const esOscuro = () => { const t = temaElegido(); if (t !== 'auto') return t === 'oscuro'; const d = new Date(), m = d.getHours() * 60 + d.getMinutes(); return m >= 19 * 60 || m < 6 * 60 + 30; };
+function pintaBarras() {
+  const o = document.documentElement.dataset.tema === 'oscuro', c = (o ? AURA_OSC : AURA)[vista] || (o ? '#111218' : '#F3F2F0');
+  if (N.tema) N.tema(c, o);
+  else if (N.barra) N.barra(o ? '#8E8A99' : c);   // app vieja: íconos oscuros fijos, barra intermedia para que se vean
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = c;
+}
+function aplicaTema() {
+  const o = esOscuro(), antes = document.documentElement.dataset.tema === 'oscuro';
+  document.documentElement.dataset.tema = o ? 'oscuro' : 'claro';
+  if (o !== antes || !aplicaTema.ya) { aplicaTema.ya = 1; pintaBarras(); }
+}
+aplicaTema(); setInterval(aplicaTema, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) aplicaTema(); });
+const tarjetaTema = () => `<div class="tarjeta"><b>Apariencia</b><small class="texto-tenue" style="display:block">El modo oscuro cansa menos la vista de noche.</small>
+  <div class="temas">${[['auto', 't-auto', 'Automático', 'oscuro de 7 pm a 6:30 am', 'moon'], ['claro', 't-claro', 'Claro', 'siempre', 'sun'], ['oscuro', 't-osc', 'Oscuro', 'siempre', 'moon']]
+    .map(([k, c, t, sub, ic]) => `<button class="${c}${temaElegido() === k ? ' on' : ''}" data-tema="${k}" aria-pressed="${temaElegido() === k}"><i>${typeof icoSvg === 'function' ? icoSvg(ic) : ''}</i>${t}<small>${sub}</small></button>`).join('')}</div></div>`;
+document.addEventListener('click', e => { const b = e.target.closest('.temas [data-tema]'); if (!b) return;
+  localStorage.setItem('tema', b.dataset.tema); aplicaTema(); if (vista === 'ajustes') pinta(); });
+
 function pintaAjustes() {
   let p = {}; try { p = JSON.parse(N.permisos()); } catch (e) { }
   const aj = D.aj, est = (ok, t, s, perm, b) => `<div class="estado${ok ? '' : ' mal'}"><span class="punto"></span><div>${t}<small>${s}</small></div>${ok ? '' : `<button data-perm="${perm}">${b}</button>`}</div>`;
   $('vAjustes').innerHTML = `
     ${tarjetaCuenta()}
+    ${tarjetaTema()}
     <p class="texto-tenue">Revisa que todo esté en verde para que ningún aviso se pierda.</p>
     <div class="tarjeta">
       ${est(p.notis !== false, 'Avisos', p.notis !== false ? 'Activados' : 'Apagados: no te puedo avisar', 'notis', 'Activar')}
