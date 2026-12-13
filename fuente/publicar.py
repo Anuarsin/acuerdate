@@ -15,7 +15,7 @@ nota = sys.argv[1] if len(sys.argv) > 1 else ''
 
 # versión del .apk armado (la lee de su AndroidManifest)
 apk_local = APP / 'Acuerdate.apk'
-r = subprocess.run([r'C:\Users\ANUAR\android-mini\android-15\aapt2.exe', 'dump', 'badging', str(apk_local)], capture_output=True, text=True)
+r = subprocess.run([r'C:\Users\ANUAR\android-mini\android-15\aapt2.exe', 'dump', 'badging', str(apk_local)], capture_output=True, text=True, encoding='utf-8', errors='replace')
 apk_v = int(re.search(r"versionCode='(\d+)'", r.stdout).group(1))
 
 # pantalla: todo www menos fotos y letras (ya vienen en el apk)
@@ -36,7 +36,7 @@ v.update({'web': web, 'nota': nota, 'archivos': archivos, 'necesitaApk': v.get('
 info.write_text(json.dumps(v, ensure_ascii=False, indent=1), encoding='utf-8')
 print(f'pantalla versión {web}, apk {v["apk"]}, {len(archivos)} archivos')
 
-g = lambda *a: subprocess.run(['git', *a], cwd=APP, capture_output=True, text=True)
+g = lambda *a: subprocess.run(['git', *a], cwd=APP, capture_output=True, text=True, encoding='utf-8', errors='replace')
 g('add', '-A')
 FIRMA = chr(10) * 2 + 'Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>'
 c = g('commit', '-m', (f'Versión {web}: {nota}' if nota else f'Versión {web}') + FIRMA)
