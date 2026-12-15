@@ -110,13 +110,17 @@ public class Nube {
         return res;
     }
 
-    /** Baja el .apk nuevo y abre la confirmación de Android para instalarlo encima (los datos se quedan). */
+    /** Baja el .apk nuevo y lo instala encima (los datos se quedan). En Android 12+, si la app se instaló a sí misma
+     * la vez anterior, Android no pide confirmar; la primera vez sí. Al terminar, Receptor vuelve a abrir la app. */
     static String instalarApk(Activity a) {
         try {
             byte[] apk = bajar(SERVIDOR + "Acuerdate.apk?t=" + System.currentTimeMillis());
             PackageInstaller pi = a.getPackageManager().getPackageInstaller();
             PackageInstaller.SessionParams p = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
             p.setAppPackageName(a.getPackageName());
+            if (Build.VERSION.SDK_INT >= 31) p.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
+            if (Build.VERSION.SDK_INT >= 34) p.setRequestUpdateOwnership(true);
+            prefs(a).edit().putLong("reabrir", System.currentTimeMillis()).commit();
             int id = pi.createSession(p);
             try (PackageInstaller.Session s = pi.openSession(id)) {
                 try (OutputStream o = s.openWrite("acuerdate.apk", 0, apk.length)) { o.write(apk); s.fsync(o); }

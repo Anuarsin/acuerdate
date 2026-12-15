@@ -3,7 +3,9 @@ uso: python fuente/publicar.py "nota de lo que cambió"
   - Copia la pantalla (html, js, css, lista de ejercicios) a nube/, sube la versión y hace git push.
     GitHub lo guarda y la app la baja al abrirse con internet.
   - Si armaste un .apk nuevo (cambios de Android) con apk.py, también lo sube y la app ofrece instalarlo con un toque.
-Las fotos de ejercicios, las imágenes de las cartas y las letras vienen dentro del .apk: no se suben."""
+Las fotos de ejercicios, las imágenes de las cartas y las letras vienen dentro del .apk: no se suben.
+GitHub Actions (.github/workflows/apk.yml) lo corre solo en cada cambio de main, con ACU_APK_VERSION y ACU_SIN_GIT."""
+import os
 import json, re, shutil, subprocess, sys, zipfile
 from pathlib import Path
 APP = Path(__file__).resolve().parent.parent
@@ -14,9 +16,12 @@ v = json.loads(info.read_text(encoding='utf-8')) if info.exists() else {'web': 0
 nota = sys.argv[1] if len(sys.argv) > 1 else ''
 
 # versión del .apk armado (la lee de su AndroidManifest)
-apk_local = APP / 'Acuerdate.apk'
-r = subprocess.run([r'C:\Users\ANUAR\android-mini\android-15\aapt2.exe', 'dump', 'badging', str(apk_local)], capture_output=True, text=True, encoding='utf-8', errors='replace')
-apk_v = int(re.search(r"versionCode='(\d+)'", r.stdout).group(1))
+apk_local = Path(os.environ.get('ACU_SALIDA', APP / 'Acuerdate.apk'))
+if os.environ.get('ACU_APK_VERSION'):
+    apk_v = int(os.environ['ACU_APK_VERSION'])
+else:
+    r = subprocess.run([r'C:\Users\ANUAR\android-mini\android-15\aapt2.exe', 'dump', 'badging', str(apk_local)], capture_output=True, text=True, encoding='utf-8', errors='replace')
+    apk_v = int(re.search(r"versionCode='(\d+)'", r.stdout).group(1))
 
 # pantalla: todo www menos fotos y letras (ya vienen en el apk)
 for d in NUBE.iterdir():
@@ -36,6 +41,7 @@ v.update({'web': web, 'nota': nota, 'archivos': archivos, 'necesitaApk': v.get('
 info.write_text(json.dumps(v, ensure_ascii=False, indent=1), encoding='utf-8')
 print(f'pantalla versión {web}, apk {v["apk"]}, {len(archivos)} archivos')
 
+if os.environ.get('ACU_SIN_GIT'): sys.exit(0)
 g = lambda *a: subprocess.run(['git', *a], cwd=APP, capture_output=True, text=True, encoding='utf-8', errors='replace')
 g('add', '-A')
 FIRMA = chr(10) * 2 + 'Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>'
