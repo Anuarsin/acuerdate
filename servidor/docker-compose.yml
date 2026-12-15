@@ -1,0 +1,38 @@
+# Servidor de cuentas de Acuérdate en un VPS propio: API (Node) + Postgres.
+# Arranque: ver desplegar.sh (se despliega solo desde main).
+# La API entra a la red de Caddy (pdfstudio_edge, IP fija); la base de datos solo se ve desde la API.
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: acuerdate
+      POSTGRES_DB: acuerdate
+      POSTGRES_PASSWORD: ${DB_CLAVE}
+    volumes:
+      - ${DATOS:-./datos}/postgres:/var/lib/postgresql/data
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U acuerdate"]
+      interval: 10s
+      retries: 5
+    networks: [interna]
+  api:
+    build: .
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://acuerdate:${DB_CLAVE}@db:5432/acuerdate
+      ACU_SECRETO: ${ACU_SECRETO}
+      PORT: "8100"
+    depends_on:
+      db: { condition: service_healthy }
+    mem_limit: 128m
+    networks:
+      interna: {}
+      edge:
+        ipv4_address: 172.30.0.70
+networks:
+  interna: {}
+  edge:
+    name: pdfstudio_edge
+    external: true

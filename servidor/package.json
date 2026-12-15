@@ -1,1 +1,1 @@
-{ "name": "acuerdate-cuentas", "private": true, "type": "module", "dependencies": { "@neondatabase/serverless": "^1.0.0" } }
+{"name":"acuerdate-cuentas","private":true,"type":"module","scripts":{"start":"node servidor.mjs"},"dependencies":{"postgres":"^3.4.11"}}

@@ -1,0 +1,9 @@
+# Caddy del VPS (va en ~/pdfstudio/deploy/caddy-extra/): HTTPS para la API de Acuérdate.
+acuerdate.duckdns.org {
+	encode gzip
+	header -Server
+	request_body {
+		max_size 6MB
+	}
+	reverse_proxy 172.30.0.70:8100
+}

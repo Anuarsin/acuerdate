@@ -1,5 +1,6 @@
 """Arma Acuerdate.apk sin Android Studio: aapt2 + javac + d8 + apksigner.
 Herramientas en C:/Users/ANUAR/android-mini (las mismas de la app de Kitty Velvet).
+En GitHub Actions (.github/workflows/apk.yml) las rutas, la llave y su clave llegan por variables ACU_*.
 uso: python fuente/apk.py [versión]   → Acuerdate.apk   (cada versión nueva debe tener un número mayor)
 IMPORTANTE: la firma está en fuente/acuerdate.keystore. Sin ese archivo no se puede actualizar la app instalada."""
 import json, os, shutil, subprocess, sys, zipfile
@@ -9,11 +10,13 @@ from PIL import Image
 AQUI = Path(__file__).resolve().parent
 APP = AQUI.parent
 SDK = Path('C:/Users/ANUAR/android-mini')
-BT, JAR = SDK / 'android-15', SDK / 'android-35' / 'android.jar'
-JDK = Path('C:/Program Files/Java/jdk-23/bin')
+BT = Path(os.environ.get('ACU_BUILD_TOOLS', SDK / 'android-15'))
+JAR = Path(os.environ.get('ACU_ANDROID_JAR', SDK / 'android-35' / 'android.jar'))
+JDK = Path(os.environ.get('ACU_JDK_BIN', 'C:/Program Files/Java/jdk-23/bin'))
+EXE = '.exe' if os.name == 'nt' else ''
 OBRA = AQUI / '_obra'
 VERSION = int(sys.argv[1]) if len(sys.argv) > 1 else 1
-CLAVE = (Path(__file__).parent / 'clave.txt').read_text().strip()   # contraseña de la llave: solo en tu PC, no va a GitHub
+CLAVE = os.environ.get('ACU_CLAVE') or (Path(__file__).parent / 'clave.txt').read_text().strip()   # contraseña de la llave: solo en tu PC (o secreto de GitHub), no va al repo
 env = dict(os.environ, PATH=str(JDK) + os.pathsep + os.environ['PATH'], JAVA_HOME=str(JDK.parent))
 
 def corre(*a):
@@ -39,24 +42,24 @@ man = (APP / 'android' / 'AndroidManifest.xml').read_text(encoding='utf-8')
 man = man.replace('package="com.acuerdate.app"', f'package="com.acuerdate.app" android:versionCode="{VERSION}" android:versionName="1.{VERSION - 1}"')
 (OBRA / 'AndroidManifest.xml').write_text(man, encoding='utf-8')
 
-corre(BT / 'aapt2.exe', 'compile', '--dir', OBRA / 'res', '-o', OBRA / 'res.zip')
+corre(BT / f'aapt2{EXE}', 'compile', '--dir', OBRA / 'res', '-o', OBRA / 'res.zip')
 gen = OBRA / 'gen'; gen.mkdir()
-corre(BT / 'aapt2.exe', 'link', '-o', OBRA / 'base.apk', '-I', JAR, '--manifest', OBRA / 'AndroidManifest.xml', '-A', OBRA / 'assets',
+corre(BT / f'aapt2{EXE}', 'link', '-o', OBRA / 'base.apk', '-I', JAR, '--manifest', OBRA / 'AndroidManifest.xml', '-A', OBRA / 'assets',
       OBRA / 'res.zip', '--auto-add-overlay', '--java', gen)
 clases = OBRA / 'clases'; clases.mkdir()
 java = list((APP / 'android' / 'src').rglob('*.java')) + list(gen.rglob('*.java'))
-corre(JDK / 'javac.exe', '--release', '8', '-nowarn', '-encoding', 'UTF-8', '-cp', JAR, '-d', clases, *java)
+corre(JDK / f'javac{EXE}', '--release', '8', '-nowarn', '-encoding', 'UTF-8', '-cp', JAR, '-d', clases, *java)
 dex = OBRA / 'dex'; dex.mkdir()
-corre(JDK / 'java.exe', '-Xmx1g', '-cp', BT / 'lib' / 'd8.jar', 'com.android.tools.r8.D8', '--release', '--min-api', '26', '--lib', JAR, '--output', dex, *clases.rglob('*.class'))
+corre(JDK / f'java{EXE}', '-Xmx1g', '-cp', BT / 'lib' / 'd8.jar', 'com.android.tools.r8.D8', '--release', '--min-api', '26', '--lib', JAR, '--output', dex, *clases.rglob('*.class'))
 with zipfile.ZipFile(OBRA / 'base.apk', 'a') as z: z.write(dex / 'classes.dex', 'classes.dex')
-corre(BT / 'zipalign.exe', '-p', '-f', '4', OBRA / 'base.apk', OBRA / 'alineado.apk')
+corre(BT / f'zipalign{EXE}', '-p', '-f', '4', OBRA / 'base.apk', OBRA / 'alineado.apk')
 
-ks = AQUI / 'acuerdate.keystore'
+ks = Path(os.environ.get('ACU_KEYSTORE', AQUI / 'acuerdate.keystore'))
 if not ks.exists():
-    corre(JDK / 'keytool.exe', '-genkeypair', '-keystore', ks, '-alias', 'acuerdate', '-keyalg', 'RSA', '-keysize', '2048', '-validity', '10000',
+    corre(JDK / f'keytool{EXE}', '-genkeypair', '-keystore', ks, '-alias', 'acuerdate', '-keyalg', 'RSA', '-keysize', '2048', '-validity', '10000',
           '-dname', 'CN=Acuerdate, O=Acuerdate, C=PA', '-storepass', CLAVE, '-keypass', CLAVE)
-salida = APP / 'Acuerdate.apk'
-corre(JDK / 'java.exe', '-jar', BT / 'lib' / 'apksigner.jar', 'sign', '--ks', ks, '--ks-pass', 'pass:' + CLAVE, '--key-pass', 'pass:' + CLAVE, '--out', salida, OBRA / 'alineado.apk')
-corre(JDK / 'java.exe', '-jar', BT / 'lib' / 'apksigner.jar', 'verify', salida)
+salida = Path(os.environ.get('ACU_SALIDA', APP / 'Acuerdate.apk'))
+corre(JDK / f'java{EXE}', '-jar', BT / 'lib' / 'apksigner.jar', 'sign', '--ks', ks, '--ks-pass', 'pass:' + CLAVE, '--key-pass', 'pass:' + CLAVE, '--out', salida, OBRA / 'alineado.apk')
+corre(JDK / f'java{EXE}', '-jar', BT / 'lib' / 'apksigner.jar', 'verify', salida)
 shutil.rmtree(OBRA, ignore_errors=True)
 print(f'listo: {salida} (versión {VERSION}, {salida.stat().st_size // 1024} KB)')
