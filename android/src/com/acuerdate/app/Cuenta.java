@@ -17,7 +17,7 @@ import java.security.MessageDigest;
  * Cada documento lleva la hora de su último cambio ("act"): gana el más nuevo.
  */
 public class Cuenta {
-    static final String API = "https://acuerdate-cuentas.vercel.app/api/";
+    static final String API = "https://acuerdate.duckdns.org/api/";
     static final String[] CLAVES = {"datos", "gym", "pasos"};
 
     static SharedPreferences p(Context c) { return c.getSharedPreferences("cuenta", Context.MODE_PRIVATE); }

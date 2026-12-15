@@ -1,8 +1,10 @@
-// Base del servidor de cuentas de Acuérdate: base de datos (Neon, solo de esta app), claves y fichas de sesión.
-import { neon } from '@neondatabase/serverless';
+// Base del servidor de cuentas de Acuérdate: base de datos (Postgres propio, solo de esta app), claves y fichas de sesión.
+import postgres from 'postgres';
 import crypto from 'node:crypto';
 
-export const sql = neon(process.env.DATABASE_URL);
+// los JSON llegan ya como texto (JSON.stringify): se pasan tal cual para no codificarlos dos veces
+const json = { to: 3802, from: [114, 3802], serialize: x => typeof x === 'string' ? x : JSON.stringify(x), parse: JSON.parse };
+export const sql = postgres(process.env.DATABASE_URL, { max: 10, idle_timeout: 60, onnotice: () => {}, types: { json } });
 
 let lista = null;
 export function prepara() {

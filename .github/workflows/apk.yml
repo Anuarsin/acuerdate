@@ -1,0 +1,55 @@
+# Arma Acuerdate.apk en GitHub cada vez que main cambia en android/, www/ o el armador.
+# La deja en Actions (artefacto) y, si está firmada con la llave de la app, en Releases.
+# En los PR también la arma (para ver que compila), sin Release.
+# Secretos (Settings → Secrets and variables → Actions):
+#   ACU_KEYSTORE_B64  fuente/acuerdate.keystore en base64   (PowerShell: [Convert]::ToBase64String([IO.File]::ReadAllBytes("fuente\acuerdate.keystore")) | Set-Clipboard)
+#   ACU_CLAVE         contenido de fuente/clave.txt
+# Sin esos secretos igual arma una APK de prueba, con otra firma: se instala pero no actualiza la app instalada.
+name: APK
+on:
+  push:
+    branches: [main]
+    paths: ['android/**', 'www/**', 'fuente/apk.py', 'fuente/icono.png', 'fuente/aviso.png', '.github/workflows/apk.yml']
+  pull_request:
+    paths: ['android/**', 'www/**', 'fuente/apk.py', 'fuente/icono.png', 'fuente/aviso.png', '.github/workflows/apk.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: { group: 'apk-${{ github.ref }}', cancel-in-progress: true }
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q pillow
+      - name: Herramientas de Android
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0" "platforms;android-35" > /dev/null
+      - name: Llave
+        env: { KS: '${{ secrets.ACU_KEYSTORE_B64 }}', CLAVE: '${{ secrets.ACU_CLAVE }}' }
+        run: |
+          if [ -n "$KS" ] && [ -n "$CLAVE" ]; then
+            echo "$KS" | base64 -d > "$RUNNER_TEMP/acuerdate.keystore"
+            echo "ACU_CLAVE=$CLAVE" >> "$GITHUB_ENV"; echo "FIRMADA=1" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Sin ACU_KEYSTORE_B64/ACU_CLAVE: APK de prueba con otra firma (no actualiza la instalada)."
+            echo "ACU_CLAVE=prueba-$GITHUB_RUN_ID" >> "$GITHUB_ENV"; echo "FIRMADA=0" >> "$GITHUB_ENV"
+          fi
+          echo "ACU_KEYSTORE=$RUNNER_TEMP/acuerdate.keystore" >> "$GITHUB_ENV"
+      - name: Armar
+        run: |
+          export ACU_BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0" ACU_ANDROID_JAR="$ANDROID_HOME/platforms/android-35/android.jar"
+          V=$(python -c "import json; print(json.load(open('nube/version.json'))['apk'] + 1)")
+          echo "V=$V" >> "$GITHUB_ENV"
+          ACU_JDK_BIN="$JAVA_HOME/bin" ACU_SALIDA="$PWD/Acuerdate.apk" python fuente/apk.py "$V"
+      - uses: actions/upload-artifact@v4
+        with: { name: 'Acuerdate-v${{ env.V }}', path: Acuerdate.apk }
+      - name: Release
+        if: env.FIRMADA == '1' && github.event_name != 'pull_request'
+        env: { GH_TOKEN: '${{ github.token }}', NOTA: '${{ github.event.head_commit.message }}' }
+        run: |
+          gh release create "apk-$GITHUB_RUN_NUMBER" Acuerdate.apk --target "$GITHUB_SHA" --prerelease \
+            --title "APK v${V} (${GITHUB_SHA::7})" --notes "${NOTA:-Armada a mano}"
