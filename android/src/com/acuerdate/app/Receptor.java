@@ -11,6 +11,7 @@ public class Receptor extends BroadcastReceiver {
         final Context ctx = c.getApplicationContext();
         final String a = i.getAction() == null ? "" : i.getAction();
         final String id = i.getStringExtra("id"), tipo = i.getStringExtra("tipo");
+        if (Intent.ACTION_MY_PACKAGE_REPLACED.equals(a)) reabrir(ctx);
         new Thread(new Runnable() { public void run() {
             try {
                 Motor.canales(ctx);
@@ -20,5 +21,14 @@ public class Receptor extends BroadcastReceiver {
                 else Motor.alarma(ctx);   // reinicio, cambio de hora, app actualizada
             } finally { pr.finish(); }
         }}).start();
+    }
+
+    /** Si la actualización la pidió la persona desde la app (hace menos de 10 min), la vuelve a abrir sola. */
+    static void reabrir(Context c) {
+        android.content.SharedPreferences p = Nube.prefs(c);
+        long t = p.getLong("reabrir", 0);
+        if (t == 0 || System.currentTimeMillis() - t > 600000) return;
+        p.edit().remove("reabrir").commit();
+        try { c.startActivity(new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP)); } catch (Exception ignored) { }
     }
 }
