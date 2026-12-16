@@ -50,7 +50,7 @@ function tarjetaAmigos() {
     <p class="sub">Elige tu nombre de atleta, comparte tu código y mira quién levanta más para su peso.</p>
     <div class="pie"><button class="btn btn-tinta" data-ha="unirse">Elegir mi nombre</button></div></article>`;
   const l = todos().sort((a, b) => (b.stats.t || 0) - (a.stats.t || 0)), pos = l.findIndex(x => x.soyYo) + 1, rec = (AM && AM.recibidas || []).length;
-  return `<button class="tarjeta h-amigos" data-ha="ranking"><div class="h-fila-tit"><b>${icoSvg('usuarios')} Ranking de amigos</b><span>${rec ? `<em class="h-punto">${rec}</em>` : ''}${l.length > 1 ? `Vas ${pos}° de ${l.length}` : 'Agrega amigos'} <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span></div>
+  return `<button class="tarjeta h-amigos" data-ha="ranking"><div class="h-fila-tit"><b>${icoSvg('usuarios')} Ranking de amigos</b><span>${rec ? `<em class="h-punto">${rec}</em>` : ''}${l.length > 1 ? `Vas ${pos}° de ${l.length}` : 'Agrega amigos'} <svg class="ff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></div>
     <ol class="h-podio">${l.slice(0, 3).map((a, i) => `<li class="${a.soyYo ? 'yo' : ''}"><span class="h-pos p${i + 1}">${i + 1}</span><b>${esc(a.alias)}</b>${insignia(titulo(a.stats.t || 0)[2], 'chica')}<em>${a.stats.t || 0}</em></li>`).join('')}</ol>
     ${l.length < 2 ? `<small class="h-ver">Tu código: <b>${esc((AM && AM.yo && AM.yo.codigo) || '…')}</b>. Compártelo para competir.</small>` : ''}</button>`;
 }

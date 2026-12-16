@@ -176,7 +176,7 @@ function pintaGym() {
     ${typeof tarjetaRegalo === 'function' ? tarjetaRegalo() : ''}${typeof tarjetaPase === 'function' ? tarjetaPase() : ''}
 
     <button class="tarjeta h-semana" data-h="calendario">
-      <div class="h-fila-tit"><b>Mi semana</b><span>${nDias} de ${metaSem} días <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span></div>
+      <div class="h-fila-tit"><b>Mi semana</b><span>${nDias} de ${metaSem} días <svg class="ff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></div>
       <div class="h-dias">${dias}</div>
       <small class="h-ver">Toca para ver el calendario completo</small>
     </button>
@@ -354,8 +354,8 @@ function calendario(mes) {
         <b>${d}</b><span>${gs.length ? gs.slice(0, 3).map(g => icoG(g)).join('') : futuro && plan && (plan.mus || []).length ? '<i class="h-plan">' + icoG(plan.mus[0]) + '</i>' : ''}</span></button>`;
     }
     const top = Object.keys(cuenta).sort((a, b) => cuenta[b] - cuenta[a]);
-    return `<div class="h-mes"><button class="ico" data-hmes="-1" aria-label="Mes anterior"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
-        <b>${MESES[m.m].replace(/^./, c => c.toUpperCase())} ${m.a}</b><button class="ico" data-hmes="1" aria-label="Mes siguiente" ${m.a === hoy.getFullYear() && m.m === hoy.getMonth() ? 'disabled' : ''}><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+    return `<div class="h-mes"><button class="ico" data-hmes="-1" aria-label="Mes anterior"><svg class="ff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+        <b>${MESES[m.m].replace(/^./, c => c.toUpperCase())} ${m.a}</b><button class="ico" data-hmes="1" aria-label="Mes siguiente" ${m.a === hoy.getFullYear() && m.m === hoy.getMonth() ? 'disabled' : ''}><svg class="ff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
       <div class="h-cal"><i>L</i><i>M</i><i>M</i><i>J</i><i>V</i><i>S</i><i>D</i>${cel}</div>
       <div class="cifras g-cifras"><div><b>${fueron}</b><small>${fueron === 1 ? 'día' : 'días'} de gym</small></div><div><b>${rachaSemanas()}</b><small>semanas de racha</small></div>
         <div><b>${top.length ? icoG(top[0]) : '–'}</b><small>${top.length ? 'lo que más hiciste' : 'sin datos'}</small></div></div>
@@ -403,10 +403,10 @@ function tarjetaPlan() {
   if (!hay) return `<article class="tarjeta h-plan-card"><div class="h-fila-tit"><b>${icoSvg('calendario')} Mi rutina</b></div><p class="sub">Arma tu rutina: por días de la semana o por orden (A, B, C…) para que se acomode a los días que de verdad vas.</p>
     <div class="pie"><button class="btn btn-tinta" data-h="plan">Armar mi rutina</button></div></article>`;
   if (enOrden()) { const sig = proximoCiclo(), hoyS = diaLibre(hoyF()), hoyI = hoyS && hoyS.rut != null ? hoyS.rut : sig;
-    return `<button class="tarjeta h-plan-card" data-h="plan"><div class="h-fila-tit"><b>${icoSvg('repetir')} Mi rutina por orden</b><span>Editar <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span></div>
+    return `<button class="tarjeta h-plan-card" data-h="plan"><div class="h-fila-tit"><b>${icoSvg('repetir')} Mi rutina por orden</b><span>Editar <svg class="ff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></div>
       <ul class="h-semplan">${C.map((p, i) => `<li class="${i === hoyI ? 'hoy' : ''}"><b>${String.fromCharCode(65 + i)}</b><span>${p.n ? esc(p.n) + ': ' : ''}${(p.mus || []).map(g => icoG(g) + ' ' + GRI[g][1]).join(' ')}${i === hoyI ? ' <em>· te toca</em>' : ''}</span></li>`).join('')}</ul></button>`; }
   const d0 = diaSem(hoyF());
-  return `<button class="tarjeta h-plan-card" data-h="plan"><div class="h-fila-tit"><b>${icoSvg('calendario')} Mi rutina</b><span>Editar <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span></div>
+  return `<button class="tarjeta h-plan-card" data-h="plan"><div class="h-fila-tit"><b>${icoSvg('calendario')} Mi rutina</b><span>Editar <svg class="ff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></div>
     <ul class="h-semplan">${DSEMG.map((n, i) => { const p = P[i]; return `<li class="${i === d0 ? 'hoy' : ''}"><b>${n.slice(0, 3)}</b><span>${p && (p.mus || []).length ? (p.n ? esc(p.n) + ': ' : '') + p.mus.map(g => icoG(g) + ' ' + GRI[g][1]).join(' ') : '<em>Descanso</em>'}</span></li>`; }).join('')}</ul></button>`;
 }
 function plan() {
@@ -468,7 +468,7 @@ const COMO_EVALUAR = { pecho: 'press de banca o press con mancuernas', espalda: 
   triceps: 'extensión en polea o fondos', pierna: 'sentadilla, prensa o extensión', gluteo: 'hip thrust' };
 function tarjetaMusculos() {
   const P = puntajes(), t = titulo(P.total);
-  return `<button class="tarjeta h-mus" data-h="musculos"><div class="h-fila-tit"><b>Mis músculos</b><span>${P.n ? `${insignia(t[2], 'chica')} ${t[1]} · ${P.total}` : 'Ver'} <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span></div>
+  return `<button class="tarjeta h-mus" data-h="musculos"><div class="h-fila-tit"><b>Mis músculos</b><span>${P.n ? `${insignia(t[2], 'chica')} ${t[1]} · ${P.total}` : 'Ver'} <svg class="ff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></div>
     <div class="h-barras">${GR_FUERZA.map(g => { const m = P.g[g]; return `<div><span>${icoG(g)} ${GRI[g][1]}</span><i><em style="width:${m ? m.pts : 0}%" class="n${m ? Math.max(0, Math.ceil(m.pts / 20) - 1) : 0}"></em></i><b>${m ? m.pts : '–'}</b></div>`; }).join('')}</div>
     ${P.n < GR_FUERZA.length ? `<small class="h-ver">Puntaje de 0 a 100 según tu peso. Anota los ejercicios base para evaluar los que faltan.</small>` : ''}</button>`;
 }
@@ -510,7 +510,7 @@ function tarjetaMeta() {
   const d = datosMeta();
   if (!d) return `<article class="tarjeta h-meta"><div class="h-fila-tit"><b>Meta de peso</b></div><p class="sub">Dime a cuánto quieres llegar y te calculo calorías, proteína, ritmo, fecha y la rutina para lograrlo.</p>
     <div class="pie"><button class="btn btn-tinta" data-h="meta">Poner mi meta</button></div></article>`;
-  return `<button class="tarjeta h-meta" data-h="meta"><div class="h-fila-tit"><b>Meta: ${gPeso(d.meta)}</b><span>${d.dif < 0.3 ? '¡Llegaste!' : `faltan ${gPeso(d.dif)}`} <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span></div>
+  return `<button class="tarjeta h-meta" data-h="meta"><div class="h-fila-tit"><b>Meta: ${gPeso(d.meta)}</b><span>${d.dif < 0.3 ? '¡Llegaste!' : `faltan ${gPeso(d.dif)}`} <svg class="ff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></div>
     <div class="h-meta-barra"><span>${gPeso(d.ini.kg)}</span><i><em style="width:${d.hecho}%"></em></i><span>${gPeso(d.meta)}</span></div>
     <div class="cifras g-cifras"><div><b>${d.kcal.toLocaleString('es')}</b><small>kcal al día</small></div><div><b>${d.prot} g</b><small>proteína</small></div><div><b>${d.semanas ? MESES[d.fin.getMonth()].slice(0, 3) + ' ' + d.fin.getFullYear() : 'hoy'}</b><small>llegas aprox.</small></div></div></button>`;
 }

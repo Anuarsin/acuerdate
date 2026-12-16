@@ -112,7 +112,7 @@ function pase() {
 }
 function tarjetaPase() {
   const p = xpDe(), [ic, txt] = siguientePaso(p); setTimeout(revisaNivel, 600);
-  return `<button class="tarjeta pz-card" data-ka="pase"><div class="h-fila-tit"><b>${icoSvg('estrella')} Pase de cartas</b><span>Nivel ${p.nivel} <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span></div>
+  return `<button class="tarjeta pz-card" data-ka="pase"><div class="h-fila-tit"><b>${icoSvg('estrella')} Pase de cartas</b><span>Nivel ${p.nivel} <svg class="ff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></div>
     <div class="pz-barra"><i style="width:${Math.round(p.cur / XP_NIVEL * 100)}%"></i></div>
     <p class="pz-linea"><span>${p.cur}/${XP_NIVEL} XP · siguiente sobre en ${XP_NIVEL - p.cur} XP</span></p>
     <p class="pz-tip">${icoSvg(ic)} ${txt}</p></button>`;
@@ -194,12 +194,12 @@ function album(colIni, deAmigo) {
     const c = COLI[col], nuevas = ajeno ? [] : C.nuevas.filter(id => CI[id].col === col), np = Math.ceil(c.c.length / POR_PAG);
     if (sel && CI[sel].col === col) pag = Math.floor((CI[sel].num - 1) / POR_PAG);
     pag = Math.min(pag, np - 1); const desde = pag * POR_PAG;
-    return `<div class="k-pag k-${col}"><header><button class="ico" data-ka="portada" aria-label="Volver a la portada"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    return `<div class="k-pag k-${col}"><header><button class="ico" data-ka="portada" aria-label="Volver a la portada"><svg class="ff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
         <div><b>${c.n}</b><small>${c.s} · ${c.c.filter(x => tienePegada(x[0])).length}/${c.c.length}</small></div></header>
       <div class="k-grid">${c.c.slice(desde, desde + POR_PAG).map((x, j) => { const i = desde + j, p = tienePegada(x[0]), puede = sel && CI[sel].id === x[0], cant = ajeno ? 0 : (C.rep[x[0]] || 0);
         return `<button class="k-slot${p ? ' lleno r' + x[4] : ''}${puede ? ' destino' : ''}" data-kslot="${x[0]}">${p ? `<img src="${CI[x[0]].img}" alt="${esc(x[1])}" loading="lazy">${cant ? `<b class="k-cant">x${cant + 1}</b>` : ''}` : `<span class="k-num">${i + 1}</span><small>${esc(x[1].split(' · ')[0])}</small><em class="k-rar r${x[4]}">${RAREZA[x[4]]}</em>`}</button>`; }).join('')}</div>
-      ${np > 1 ? `<nav class="k-paginas"><button class="ico" data-kpag="${pag - 1}" ${pag ? '' : 'disabled'} aria-label="Página anterior"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
-        <span>Página ${pag + 1} de ${np}</span><button class="ico" data-kpag="${pag + 1}" ${pag < np - 1 ? '' : 'disabled'} aria-label="Página siguiente"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></nav>` : ''}</div>
+      ${np > 1 ? `<nav class="k-paginas"><button class="ico" data-kpag="${pag - 1}" ${pag ? '' : 'disabled'} aria-label="Página anterior"><svg class="ff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+        <span>Página ${pag + 1} de ${np}</span><button class="ico" data-kpag="${pag + 1}" ${pag < np - 1 ? '' : 'disabled'} aria-label="Página siguiente"><svg class="ff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></nav>` : ''}</div>
       ${nuevas.length ? `<div class="k-bandeja"><p>${sel ? 'Ahora toca su lugar en la página (brilla)' : 'Por pegar: toca una carta y luego su lugar'}</p><div>${nuevas.map(id => `<button class="k-mini r${CI[id].r}${sel === id ? ' sel' : ''}" data-ksel="${id}"><img src="${CI[id].img}" alt="${esc(CI[id].n)}"></button>`).join('')}</div></div>` : ''}`;
   };
   abrePanel(ajeno ? 'Álbum de ' + esc(deAmigo.alias) : 'Mi álbum', () => col ? pagina() : portada(), c => {
@@ -314,7 +314,7 @@ const tieneAmigo = (a, id) => (a.stats.al || []).includes(id) || (a.stats.rp || 
 function tarjetaAlbum() {
   const C = cartasDe(), n = totalPegadas(), porPegar = C.nuevas.length;
   const muestra = Object.keys(C.pegadas).sort((a, b) => C.pegadas[b] - C.pegadas[a]).slice(0, 4);
-  return `<button class="tarjeta k-card" data-ka="album"><div class="h-fila-tit"><b>${icoSvg('album')} Mi álbum</b><span>${n}/${TOTAL_CARTAS} <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span></div>
+  return `<button class="tarjeta k-card" data-ka="album"><div class="h-fila-tit"><b>${icoSvg('album')} Mi álbum</b><span>${n}/${TOTAL_CARTAS} <svg class="ff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></div>
     <div class="k-abanico">${muestra.length ? muestra.map(id => `<img class="r${CI[id].r}" src="${CI[id].img}" alt="" loading="lazy">`).join('') : CARTAS.map(c => `<span class="k-dorso-mini k-${c.id}"></span>`).join('')}</div>
     <p class="k-resumen">${C.sobres ? `<b class="k-badge">${C.sobres} ${C.sobres === 1 ? 'sobre' : 'sobres'} por abrir</b>` : ''}${porPegar ? `<b class="k-badge claro">${porPegar} por pegar</b>` : ''}${!C.sobres && !porPegar ? 'Pokémon, One Piece, Dragon Ball, Naruto y fútbol de los Mundiales. Gana sobres subiendo de nivel en tu pase.' : ''}</p></button>`;
 }
