@@ -1159,3 +1159,11 @@ img[src*="content-card_"] { object-fit: cover; object-position: center; }
 
 /* íconos fontfine: trazo fino y parejo en toda la app (pisa los grosores de antes) */
 svg.ff { stroke-width: 1.6 !important; overflow: visible; }
+
+/* cabecera: fecha y botones en la primera fila; el título usa todo el ancho (con 4 botones se partía en dos líneas) */
+.top { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px; }
+.top > div:first-child { display: contents; }
+.top .fecha { grid-column: 1; grid-row: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.top .top-btns { grid-column: 2; grid-row: 1; gap: 2px; }
+.top .saludo { grid-column: 1 / -1; grid-row: 2; }
+.top .puntos { grid-column: 1 / -1; grid-row: 3; justify-self: start; }
