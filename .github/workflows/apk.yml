@@ -75,6 +75,8 @@ jobs:
         if: github.event_name != 'pull_request' && (env.WEB == '1' || env.FIRMADA == '1')
         env: { NOTA: '${{ github.event.head_commit.message }}' }
         run: |
+          # en un merge de PR la primera línea es "Merge pull request #N..."; la nota es el título del PR (última línea)
+          case "$NOTA" in "Merge pull request"*) NOTA=$(printf '%s\n' "$NOTA" | sed '/^\s*$/d' | tail -1) ;; esac
           NOTA=$(printf '%s' "${NOTA:-Mejoras}" | head -1 | sed -E 's/^Versi[oó]n [0-9]+: //' | cut -c1-200)
           if [ "$FIRMADA" = 1 ]; then APKV=$V; else APKV=$(python -c "import json; print(json.load(open('nube/version.json'))['apk'])"); fi
           ACU_SIN_GIT=1 ACU_APK_VERSION=$APKV ACU_SALIDA="$PWD/Acuerdate.apk" python fuente/publicar.py "$NOTA"

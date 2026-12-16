@@ -1,7 +1,7 @@
 {
  "web": 21,
  "apk": 14,
- "nota": "Merge pull request #4 from Anuarsin/perfil-facil",
+ "nota": "Perfil a un toque: botón de cuenta arriba",
  "archivos": [
   "alerta.css",
   "alerta.html",
