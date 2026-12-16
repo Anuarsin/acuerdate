@@ -266,6 +266,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                 o.put("bateria", pm.isIgnoringBatteryOptimizations(getPackageName()));
                 o.put("encima", Settings.canDrawOverlays(MainActivity.this));
                 o.put("completa", Build.VERSION.SDK_INT < 34 || nm.canUseFullScreenIntent());
+                o.put("instalar", getPackageManager().canRequestPackageInstalls());
             } catch (Exception ignored) { }
             return o.toString();
         }
@@ -296,6 +297,11 @@ public class MainActivity extends Activity implements SensorEventListener {
         }
         @JavascriptInterface public void abrirCompleta() {
             try { startActivity(new Intent("android.settings.MANAGE_APP_USE_FULL_SCREEN_INTENT", Uri.parse("package:" + getPackageName()))); }
+            catch (Exception e) { abrirApp(); }
+        }
+        /** "Instalar apps desconocidas" para Acuérdate: sin esto Android rechaza las actualizaciones */
+        @JavascriptInterface public void abrirInstalar() {
+            try { startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()))); }
             catch (Exception e) { abrirApp(); }
         }
         @JavascriptInterface public void pruebaPantalla() {
