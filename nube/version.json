@@ -1,7 +1,7 @@
 {
- "web": 29,
+ "web": 30,
  "apk": 16,
- "nota": "Instalar abre directo el permiso; Gym: qué ver en Ajustes",
+ "nota": "El ícono de persona abre Mi cuenta",
  "archivos": [
   "alerta.css",
   "alerta.html",
