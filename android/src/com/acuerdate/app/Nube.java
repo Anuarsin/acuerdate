@@ -87,7 +87,11 @@ public class Nube {
      * Revisa el servidor (se llama en segundo plano). Si hay pantalla nueva, la baja completa y la deja lista.
      * Devuelve {web: true si se instaló una pantalla nueva, nota, apk: versión del .apk nuevo o 0}.
      */
-    static JSONObject revisar(Context c) {
+    /** avisa cuántos archivos van bajando (para la pantalla de "Actualizando…") */
+    interface Progreso { void paso(int i, int n); }
+
+    static JSONObject revisar(Context c) { return revisar(c, null); }
+    static JSONObject revisar(Context c, Progreso prog) {
         JSONObject res = new JSONObject();
         try {
             JSONObject v = new JSONObject(new String(bajar(SERVIDOR + "version.json?t=" + System.currentTimeMillis()), "UTF-8"));
@@ -102,6 +106,7 @@ public class Nube {
                     String n = arch.getString(i); if (n.contains("..")) continue;
                     File f = new File(tmp, n); f.getParentFile().mkdirs();
                     try (FileOutputStream fo = new FileOutputStream(f)) { fo.write(bajar(SERVIDOR + n + "?v=" + web)); }
+                    if (prog != null) prog.paso(i + 1, arch.length());
                 }
                 File www = new File(c.getFilesDir(), "www"); borrar(www);
                 if (tmp.renameTo(www)) { prefs(c).edit().putInt("web", web).apply(); res.put("web", true); }
