@@ -528,7 +528,7 @@ document.addEventListener('click', e => {
     if (ds.perm === 'notis') N.pedirNotis(); else if (ds.perm === 'exactas') N.abrirExactas();
     else if (ds.perm === 'cuenta') hojaCuenta('crear');
     else if (ds.perm === 'entrar') hojaCuenta('entrar');
-    else if (ds.perm === 'apk') { b.disabled = true; b.textContent = 'Bajando…'; N.instalarApk(); }
+    else if (ds.perm === 'apk') instalarApk(b);
     else if (ds.perm === 'encima') N.abrirEncima(); else if (ds.perm === 'completa') N.abrirCompleta();
     else if (ds.perm === 'auto') { N.abrirAutoinicio && N.abrirAutoinicio(); localStorage.setItem('auto-ok', '1'); setTimeout(pintaAjustes, 800); }
     else N.abrirBateria();
@@ -738,13 +738,33 @@ window.alProgreso = (i, n) => { if (arranque.hidden || arranque.classList.contai
   $('arrTxt').textContent = `Actualizando… ${i} de ${n}`; $('arrBar').style.width = Math.round(100 * i / n) + '%'; };
 window.alActualizar = r => {
   if (!arranque.hidden && !arranque.classList.contains('fuera')) {
+    // todo en una sola actualización: si hay APK nueva, se instala de una (la app se cierra y se vuelve a abrir)
+    const intento = JSON.parse(localStorage.getItem('apk-intento') || '{}');   // si falló hace poco, no insiste al abrir: queda el botón
+    if (r.apk && puedeInstalar() === true && !(intento.v === r.apk && Date.now() - intento.t < 10 * 60000)) { apkNueva = r.apk; localStorage.setItem('apk-intento', JSON.stringify({ v: r.apk, t: Date.now() })); if (r.web) sessionStorage.setItem('nota-act', r.nota || 'Ya tienes lo último');
+      $('arrTxt').textContent = 'Instalando la versión nueva…'; $('arrBar').style.width = '100%'; clearTimeout(arrTope); arrTope = setTimeout(entra, 15000); return N.instalarApk(); }
     if (r.web) { sessionStorage.setItem('nota-act', r.nota || 'Ya tienes lo último'); $('arrTxt').textContent = 'Listo, entrando…'; $('arrBar').style.width = '100%'; return location.reload(); }
     entra();
   }
   if (r.apk && r.apk !== apkNueva) { apkNueva = r.apk; if (libre()) pinta(); }
   if (r.web) { recargar = true; sessionStorage.setItem('nota-act', r.nota || 'Ya tienes lo último'); barraAct(100, libre() ? 'Actualizando…' : 'Actualización lista: se aplica al cerrar esto'); }
 };
-window.alInstalar = r => { if (r !== 'ok') toast(r); pinta(); };
+window.alInstalar = r => { if (r === 'permiso') { entra(); hojaPermisoInstalar(true); } else if (r !== 'ok') { toast(r); entra(); } pinta(); };
+// Android rechaza la actualización si Acuérdate no puede "instalar apps desconocidas": se pide antes
+const puedeInstalar = () => { try { return JSON.parse(N.permisos()).instalar; } catch (e) { return undefined; } };   // undefined: APK vieja, no sabe
+function hojaPermisoInstalar(nueva) {
+  abreHoja(`<h2>Falta un permiso para actualizar</h2><p class="sub">Android necesita que permitas <b>Instalar apps desconocidas</b> para Acuérdate. Es solo para sus propias actualizaciones.</p>
+    <p class="texto-tenue">${nueva ? 'Toca Abrir ajustes, activa el permiso y vuelve.' : 'Toca Abrir ajustes → Instalar apps desconocidas (o Avanzado → Instalar apps desconocidas) → Permitir, y vuelve.'}</p>
+    <div class="pie"><button class="btn btn-claro" id="pAj">Abrir ajustes</button><button class="btn btn-tinta" id="pYa">Ya lo permití: instalar</button></div>`, () => {
+    $('pAj').onclick = () => (N.abrirInstalar || N.abrirApp)();
+    $('pYa').onclick = () => { cierraHoja(); localStorage.setItem('instalar-ok', '1'); instalarApk(); };
+  });
+}
+function instalarApk(b) {
+  const p = puedeInstalar();
+  if (p === false || (p === undefined && !localStorage.getItem('instalar-ok'))) return hojaPermisoInstalar(p === false);
+  if (b) { b.disabled = true; b.textContent = 'Bajando…'; }
+  N.instalarApk();
+}
 setInterval(() => { if (recargar && libre() && !document.hidden) location.reload(); }, 2000);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { if (recargar && libre()) location.reload(); } else revisarNube();

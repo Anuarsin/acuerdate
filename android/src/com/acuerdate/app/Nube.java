@@ -119,6 +119,7 @@ public class Nube {
      * la vez anterior, Android no pide confirmar; la primera vez sí. Al terminar, Receptor vuelve a abrir la app. */
     static String instalarApk(Activity a) {
         try {
+            if (!a.getPackageManager().canRequestPackageInstalls()) return "permiso";   // la pantalla abre el ajuste
             byte[] apk = bajar(SERVIDOR + "Acuerdate.apk?t=" + System.currentTimeMillis());
             PackageInstaller pi = a.getPackageManager().getPackageInstaller();
             PackageInstaller.SessionParams p = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
@@ -137,12 +138,18 @@ public class Nube {
         } catch (Exception e) { return "No se pudo bajar la actualización: " + e.getMessage(); }
     }
 
-    /** Android avisa aquí; si pide confirmación, se la mostramos a la persona. */
+    /** Android avisa aquí; si pide confirmación, se la mostramos a la persona; si falla, se lo decimos (antes fallaba callado). */
     public static class Resultado extends BroadcastReceiver {
         @Override public void onReceive(Context c, Intent i) {
-            if (i.getIntExtra(PackageInstaller.EXTRA_STATUS, -99) == PackageInstaller.STATUS_PENDING_USER_ACTION) {
+            int st = i.getIntExtra(PackageInstaller.EXTRA_STATUS, -99);
+            if (st == PackageInstaller.STATUS_PENDING_USER_ACTION) {
                 Intent confirmar = i.getParcelableExtra(Intent.EXTRA_INTENT);
                 if (confirmar != null) { confirmar.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); c.startActivity(confirmar); }
+            } else if (st != PackageInstaller.STATUS_SUCCESS) {
+                prefs(c).edit().remove("reabrir").apply();
+                String m = i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
+                android.util.Log.w("Acuerdate", "instalar apk: estado " + st + " " + m);
+                android.widget.Toast.makeText(c, st == PackageInstaller.STATUS_FAILURE_ABORTED ? "Actualización cancelada" : "No se pudo instalar la actualización (" + st + "): " + m, android.widget.Toast.LENGTH_LONG).show();
             }
         }
     }
