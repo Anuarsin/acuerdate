@@ -1,7 +1,7 @@
 {
- "web": 20,
+ "web": 21,
  "apk": 14,
- "nota": "Mejoras",
+ "nota": "Merge pull request #4 from Anuarsin/perfil-facil",
  "archivos": [
   "alerta.css",
   "alerta.html",

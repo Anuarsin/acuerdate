@@ -206,6 +206,7 @@ function pinta() {
   $('saludo').textContent = vista === 'hechas' ? 'Lo que ya hiciste' : vista === 'ajustes' ? 'Ajustes' : vista === 'logros' ? 'Logros y premios' : vista === 'mente' ? 'Entrena tu memoria' : vista === 'gym' ? 'Gimnasio'
     : !p.length ? 'Todo al día' : atr ? (atr === 1 ? 'Se te pasó 1 cosa' : 'Se te pasaron ' + atr) : p.length === 1 ? 'Tienes 1 pendiente' : 'Tienes ' + p.length + ' pendientes';
   pintaPuntos();
+  { const c = cuentaDe(); $('bCuenta').classList.toggle('sin-cuenta', !c.conectada); $('bCuenta').setAttribute('aria-label', c.conectada ? 'Mi cuenta: ' + (c.correo || '') : 'Crear cuenta o entrar'); }
   if (vista === 'hoy') pintaHoy(); else if (vista === 'hechas') pintaHechas(); else if (vista === 'logros') pintaLogros();
   else if (vista === 'mente') pintaMente(); else if (vista === 'gym') pintaGym(); else pintaAjustes();
   revisarLogros();
@@ -230,7 +231,7 @@ function alertaPermisos() {
   if (autoinicio() && !localStorage.getItem('auto-ok') && pendientes().length) return `<div class="alerta"><p><b>Para que te avise con la app cerrada</b>En tu celular hay que activar "Inicio automático" para Acuérdate.</p><button data-perm="auto">Activar</button></div>`;
   if (p.bateria === false && pendientes().length) return `<div class="alerta"><p><b>Que el celular no me apague</b>Algunos celulares cierran la app y los avisos no llegan.</p><button data-perm="bateria">Arreglar</button></div>`;
   if (cuentaDe().vencio && !cuentaDe().conectada) return `<div class="alerta"><p><b>Tu sesión terminó</b>Entra otra vez para que tus cosas se sigan guardando en la nube.</p><button data-perm="entrar">Entrar</button></div>`;
-  if (!cuentaDe().conectada && !localStorage.getItem('cuenta-no') && (D.tareas.length >= 2 || (G && G.ses && G.ses.length))) return `<div class="alerta"><p><b>Guarda tus cosas en una cuenta</b>Si cambias de celular o desinstalas la app, no pierdes nada.</p><button data-perm="cuenta">Crear</button></div>`;
+  if (!cuentaDe().conectada && !localStorage.getItem('cuenta-no')) return `<div class="alerta"><p><b>Guarda tus cosas en una cuenta</b>Si cambias de celular o desinstalas la app, no pierdes nada.</p><button data-perm="cuenta">Crear o entrar</button></div>`;
   return '';
 }
 
@@ -538,6 +539,8 @@ document.addEventListener('change', e => {
 });
 $('bHechas').onclick = () => ir(vista === 'hechas' ? 'hoy' : 'hechas');
 $('bAjustes').onclick = () => ir(vista === 'ajustes' ? 'hoy' : 'ajustes');
+// perfil a un toque: sin cuenta abre directo crear/entrar; con cuenta lleva a Ajustes, donde está todo lo de la cuenta
+$('bCuenta').onclick = () => { const c = cuentaDe(); if (c.conectada) ir('ajustes'); else hojaCuenta(c.correo ? 'entrar' : 'crear'); };
 $('bPuntos').onclick = () => ir(vista === 'logros' ? 'hoy' : 'logros');
 $('bMas').onclick = () => { if (vista === 'gym') { if (!G || !G.perfil) hojaPerfil(); else hojaMas(); } else { if (vista !== 'hoy') ir('hoy'); $('iCaptura').focus(); } };
 document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => ir(b.dataset.tab));
