@@ -219,8 +219,8 @@ const gFoto = (id, cls = '') => { const s = gImg(id); return s ? `<img class="${
 //  VISTA PRINCIPAL
 // =====================================================================
 /* la vista principal y el botón + están en gym-hoy.js */
-const ICO_PESA = '<svg viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>';
-const ICO_CORAZON = '<svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z"/><path d="M8 12h2l1.5-2.5L13 14l1-2h2"/></svg>';
+const ICO_PESA = '<svg class="ff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 7h1.5a1 1 0 0 1 1 1v8a1 1 0 0 1 -1 1h-1.5a1 1 0 0 1 -1 -1v-8a1 1 0 0 1 1 -1z"/><path d="M18 7h1.5a1 1 0 0 1 1 1v8a1 1 0 0 1 -1 1h-1.5a1 1 0 0 1 -1 -1v-8a1 1 0 0 1 1 -1z"/><path d="M7 12h10M2 10v4M22 10v4"/></svg>';
+const ICO_CORAZON = '<svg class="ff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-8-4.8-8-10.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.5C20 15.2 12 20 12 20z"/><path d="M6.5 12.5H9l1.5-2.5 2.5 4.5 1.5-2h3"/></svg>';
 function rutinaCard(r, k) {
   const mus = [...new Set(r.ej.flatMap(id => EJI[id] ? EJI[id].m : []))].map(m => G_MUS[m]);
   return `<button class="g-rut" data-grut="${k}"><span class="g-rut-foto">${gFoto(r.ej[0])}</span><b>${esc(r.n)}</b>
@@ -287,7 +287,7 @@ function tarjetaPasos() {
   if (pasos >= meta && ps.perm) setTimeout(() => premioUnaVez('pasos-' + hoy, 15, 'gPasos', 'Llegaste a tu meta de pasos'), 0);
   if (!ps.sensor) return '<p class="sub">Este celular no tiene contador de pasos.</p>';
   if (!ps.perm) return `<div class="g-pasos-off"><p><b>Cuenta tus pasos</b><small>Con el celular encima, sin abrir la app.</small></p><button class="btn btn-tinta chico" data-g="pasos">Activar</button></div>`;
-  return `<span class="mini-anillo grande coral" style="--p:${pct}"><svg viewBox="0 0 24 24"><path d="M8 20c-1.5 0-2.5-1-2.5-2.6 0-2 1-3.4 2.6-3.4 1.4 0 2 1 2 2.6S9.4 20 8 20zM16 13c-1.5 0-2.5-1-2.5-2.6 0-2 1-3.4 2.6-3.4 1.4 0 2 1 2 2.6S17.4 13 16 13z"/></svg></span>
+  return `<span class="mini-anillo grande coral" style="--p:${pct}"><svg class="ff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3c2 0 3 2 3 4.5S8 12 6.5 12 4 10 4 7.5 4 3 6 3z"/><path d="M6 13h1a1.5 1.5 0 0 1 1.5 1.5v0a1.5 1.5 0 0 1 -1.5 1.5h-1a1.5 1.5 0 0 1 -1.5 -1.5v0a1.5 1.5 0 0 1 1.5 -1.5z"/><path d="M17 8c2 0 3 2 3 4.5S19 17 17.5 17 15 15 15 12.5 15 8 17 8z"/><path d="M17 18h1a1.5 1.5 0 0 1 1.5 1.5v0a1.5 1.5 0 0 1 -1.5 1.5h-1a1.5 1.5 0 0 1 -1.5 -1.5v0a1.5 1.5 0 0 1 1.5 -1.5z"/></svg></span>
     <p class="g-pasos-n"><b>${pasos.toLocaleString('es')}</b> / ${meta.toLocaleString('es')}<small>pasos hoy</small></p>
     <p class="g-pasos-x"><b>${gNum(pasos * zancadaKm())} km</b><small>${kcalPasos(pasos)} kcal</small></p>`;
 }
@@ -314,7 +314,7 @@ function muestraPanel() {
   const p = pilaPanel[pilaPanel.length - 1], el = $('panel');
   if (!p) { el.hidden = true; el.innerHTML = ''; return; }
   el.hidden = false;
-  el.innerHTML = `<header class="p-top"><button class="ico" id="pAtras" aria-label="Volver"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>${p.titulo}</h2>${p.opciones.derecha || ''}</header><div class="p-cuerpo" id="pCuerpo">${typeof p.html === 'function' ? p.html() : p.html}</div>`;
+  el.innerHTML = `<header class="p-top"><button class="ico" id="pAtras" aria-label="Volver"><svg class="ff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><h2>${p.titulo}</h2>${p.opciones.derecha || ''}</header><div class="p-cuerpo" id="pCuerpo">${typeof p.html === 'function' ? p.html() : p.html}</div>`;
   el.scrollTop = 0;
   $('pAtras').onclick = cierraPanel;
   if (p.alAbrir) p.alAbrir($('pCuerpo'));
@@ -418,7 +418,7 @@ function pintaSesion() {
   const anterior = id => (historia(id)[0] || {}).sets || [];
   $('sesion').innerHTML = `
     <header class="s-top">
-      <button class="ico" id="sMin" aria-label="Minimizar"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+      <button class="ico" id="sMin" aria-label="Minimizar"><svg class="ff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
       <div><input id="sNom" value="${esc(a.nom)}" placeholder="Entrenamiento" maxlength="40"><span id="sReloj">${mmss((Date.now() - a.ini) / 1000)}</span></div>
       <button class="btn btn-rojo-lleno chico" id="sFin">Terminar</button>
     </header>
@@ -426,7 +426,7 @@ function pintaSesion() {
       ${a.ej.map((x, i) => { const e = EJI[x.id], ant = anterior(x.id), sg = sugerir(x.id), r = rango(e), todos = x.s.length && x.s.every(s => s.ok);
         return `<article class="s-ej" data-i="${i}">
           <header><button class="s-ej-tit" data-det="${x.id}">${gFoto(x.id, 'g-mini')}<span><b>${esc(e.n)}</b><small>${e.m.map(m => G_MUS[m]).join(', ')}${r ? `, ${r[0]}–${r[1]} reps` : ''}</small></span></button>
-            <button class="ico chico" data-quitar="${i}" aria-label="Quitar ejercicio"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+            <button class="ico chico" data-quitar="${i}" aria-label="Quitar ejercicio"><svg class="ff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
           ${sg.txt ? `<p class="s-sug ${sg.sube ? 'sube' : ''}">${esc(sg.txt)}</p>` : ''}
           <table class="s-tabla"><thead><tr><th>Serie</th><th>Anterior</th><th>${gU()}</th><th>Reps</th><th></th></tr></thead><tbody>
           ${x.s.map((s, j) => { const p = ant[j], phKg = x.sg && x.sg.kg ? gNum(aU(x.sg.kg)) : p && p.kg ? gNum(aU(p.kg)) : '', phR = x.sg && x.sg.r ? x.sg.r : p ? p.r : '';
@@ -685,7 +685,7 @@ function metas() {
       <p class="sub">Un ritmo sano para bajar es entre 0,5% y 1% de tu peso por semana.</p></section>
     <section class="grupo"><h3>Marcas que quieres lograr</h3>
       ${m.marcas.length ? `<ul class="g-lista">${m.marcas.map((x, i) => { const best = mejorDe(x.id).kg, pct = Math.min(100, Math.round(best / x.kg * 100));
-        return `<li><div class="g-marca">${gFoto(x.id, 'g-mini')}<span><b>${esc(EJI[x.id].n)}: ${gPeso(x.kg)}</b><span class="barra"><i style="width:${pct}%"></i></span><small>${best >= x.kg ? '¡Lograda!' : 'Llevas ' + gPeso(best) + ', ' + pct + '%'}</small></span><button class="ico chico" data-qm="${i}" aria-label="Quitar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></li>`; }).join('')}</ul>` : ''}
+        return `<li><div class="g-marca">${gFoto(x.id, 'g-mini')}<span><b>${esc(EJI[x.id].n)}: ${gPeso(x.kg)}</b><span class="barra"><i style="width:${pct}%"></i></span><small>${best >= x.kg ? '¡Lograda!' : 'Llevas ' + gPeso(best) + ', ' + pct + '%'}</small></span><button class="ico chico" data-qm="${i}" aria-label="Quitar"><svg class="ff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></li>`; }).join('')}</ul>` : ''}
       <button class="enlace" id="mNueva">+ Agregar una marca</button></section>`;
   abrePanel('Metas', html, function montar(c) {
     c.onclick = e => {
