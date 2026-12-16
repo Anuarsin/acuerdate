@@ -773,5 +773,10 @@ if (N.actualizar && !sessionStorage.getItem('nota-act')) { ultRevision = Date.no
 else entra();
 if (sessionStorage.getItem('nota-act')) { const n = sessionStorage.getItem('nota-act'); sessionStorage.removeItem('nota-act'); setTimeout(() => toast('App actualizada: ' + n), 600); }
 
-ir('hoy');
+// al recargarse por una actualización vuelve a la misma sección y al mismo punto de la pantalla, no al inicio
+addEventListener('pagehide', () => { try { sessionStorage.setItem('lugar', JSON.stringify({ v: vista, y: scrollY })); } catch (e) { } });
+{ let l = null; try { l = JSON.parse(sessionStorage.getItem('lugar') || 'null'); } catch (e) { }
+  sessionStorage.removeItem('lugar');
+  ir(l && VISTAS[l.v] ? l.v : 'hoy');
+  if (l && l.y) requestAnimationFrame(() => requestAnimationFrame(() => scrollTo(0, l.y))); }
 if (!localStorage.getItem('pidio')) { localStorage.setItem('pidio', '1'); try { if (JSON.parse(N.permisos()).notis === false) N.pedirNotis(); } catch (e) { } }
