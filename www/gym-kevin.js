@@ -1,6 +1,7 @@
 'use strict';
 /* Ideas de Kevin para el gym. Archivo aparte: no cambia lo que ya existe; sus tarjetas van debajo del ranking de amigos
    y llevan la etiqueta "Idea de Kevin".
+   - Gym: qué ver (en Ajustes): apagar las tarjetas del gym que no te interesan. Se guarda en G.gymOculto.
    - Mis días de entreno: días por músculo (pierna, pecho…) sin atarlos a la semana; "Hoy hice esto" lo marca en el calendario.
    - Mis marcas: por ejercicio, solo la marca (peso) y las repeticiones; sin fechas ni series. Se guarda en G.prs (kg).
    - Ranking de marcas: cerrada no muestra nada; adentro, por ejercicio, gana el peso más alto y si empatan, más repeticiones.
@@ -25,6 +26,32 @@ pintaGym = function () {
   pintaGymBase();
   const a = $('hAmigos'); if (!a || !G || !G.perfil) return;
   a.insertAdjacentHTML('afterend', `<div id="hKevin">${tarjetaDiasK()}${tarjetaMarcas()}${tarjetaRankMarcas()}</div>`);
+  aplicaOcultos();
+};
+
+// ---------- gym: qué ver (Ajustes) ----------
+const PARTES_GYM = [
+  ['hoy', 'Mi día (registro de hoy)', '#vGym > .h-hoy'], ['regalo', 'Regalo de cartas', '#vGym > .k-regalo'], ['pase', 'Pase de cartas', '#vGym > .pz-card'],
+  ['semana', 'Mi semana', '#vGym > .h-semana'], ['comida', 'Alimentación', '#vGym > .c-comida'], ['objetivo', 'Mi objetivo', '#vGym > .c-obj'],
+  ['meta', 'Meta de peso', '#vGym > .h-meta'], ['peso', 'Mi peso', '#vGym > .c-peso'], ['musculos', 'Mis músculos', '#vGym > .h-mus'],
+  ['amigos', 'Ranking de amigos', '#hAmigos'], ['album', 'Mi álbum', '#vGym > .k-card'], ['plan', 'Mi rutina', '#vGym > .h-plan-card'],
+  ['pasos', 'Pasos', '#gPasosCard'], ['menu', 'Menú (ejercicios, progreso, calculadoras…)', '#vGym > .g-menu'],
+  ['diasK', 'Mis días de entreno', '#hKevin > .h-diask'], ['marcas', 'Mis marcas', '#hKevin > .h-marcas'], ['rankMarcas', 'Ranking de marcas', '#hKevin > .h-rank-marcas'],
+];
+const ocultos = () => (G && G.gymOculto) || [];
+function aplicaOcultos() {
+  const o = ocultos();
+  PARTES_GYM.forEach(([k, , sel]) => document.querySelectorAll(sel).forEach(el => { el.style.display = o.includes(k) ? 'none' : ''; }));
+}
+const pintaAjustesBase = pintaAjustes;
+pintaAjustes = function () {
+  pintaAjustesBase();
+  if (!G) gLeer();
+  if (!G.perfil) return;
+  const o = ocultos();
+  $('vAjustes').insertAdjacentHTML('beforeend', `<div class="tarjeta aj-gym"><div class="h-fila-tit"><b>Gym: qué ver</b>${KEVIN}</div>
+    <p class="texto-tenue">Apaga lo que no te interesa y deja de salir en el gym. Lo puedes volver a prender cuando quieras.</p>
+    ${PARTES_GYM.map(([k, t]) => `<div class="interruptor"><div><b>${t}</b></div><button class="sw" role="switch" aria-checked="${!o.includes(k)}" data-gv="${k}"></button></div>`).join('')}</div>`);
 };
 
 // ---------- mis días de entreno (sin días de la semana) ----------
@@ -132,6 +159,9 @@ function rankingMarcas() {
 }
 
 document.addEventListener('click', e => {
+  const v = e.target.closest('[data-gv]');
+  if (v) { const k = v.dataset.gv, o = ocultos(), ver = o.includes(k);
+    G.gymOculto = ver ? o.filter(x => x !== k) : o.concat(k); gGuardar(); v.setAttribute('aria-checked', ver); return; }
   const h = e.target.closest('[data-dkh]'); if (h) return hiceDiaK(h.dataset.dkh);
   const d = e.target.closest('[data-dk]'); if (d) return hojaDiaK(d.dataset.dk === '+' ? null : d.dataset.dk);
   const b = e.target.closest('[data-mk]'); if (!b) return;
