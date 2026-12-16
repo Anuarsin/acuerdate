@@ -748,20 +748,25 @@ window.alActualizar = r => {
   if (r.apk && r.apk !== apkNueva) { apkNueva = r.apk; if (libre()) pinta(); }
   if (r.web) { recargar = true; sessionStorage.setItem('nota-act', r.nota || 'Ya tienes lo último'); barraAct(100, libre() ? 'Actualizando…' : 'Actualización lista: se aplica al cerrar esto'); }
 };
-window.alInstalar = r => { if (r === 'permiso') { entra(); hojaPermisoInstalar(true); } else if (r !== 'ok') { toast(r); entra(); } pinta(); };
+window.alInstalar = r => { if (r === 'permiso') { entra(); abrirPermisoInstalar(); } else if (r !== 'ok') { toast(r); entra(); } pinta(); };
 // Android rechaza la actualización si Acuérdate no puede "instalar apps desconocidas": se pide antes
 const puedeInstalar = () => { try { return JSON.parse(N.permisos()).instalar; } catch (e) { return undefined; } };   // undefined: APK vieja, no sabe
-function hojaPermisoInstalar(nueva) {
-  abreHoja(`<h2>Falta un permiso para actualizar</h2><p class="sub">Android necesita que permitas <b>Instalar apps desconocidas</b> para Acuérdate. Es solo para sus propias actualizaciones.</p>
-    <p class="texto-tenue">${nueva ? 'Toca Abrir ajustes, activa el permiso y vuelve.' : 'Toca Abrir ajustes → Instalar apps desconocidas (o Avanzado → Instalar apps desconocidas) → Permitir, y vuelve.'}</p>
-    <div class="pie"><button class="btn btn-claro" id="pAj">Abrir ajustes</button><button class="btn btn-tinta" id="pYa">Ya lo permití: instalar</button></div>`, () => {
-    $('pAj').onclick = () => (N.abrirInstalar || N.abrirApp)();
-    $('pYa').onclick = () => { cierraHoja(); localStorage.setItem('instalar-ok', '1'); instalarApk(); };
-  });
+// sin el permiso, al tocar Instalar se abre directo el ajuste; al volver a la app se instala sola
+let instalarAlVolver = false;
+function abrirPermisoInstalar() {
+  instalarAlVolver = true; localStorage.setItem('instalar-ok', Date.now());
+  toast('Activa "Instalar apps desconocidas" para Acuérdate y vuelve');
+  if (N.abrirInstalar) N.abrirInstalar(); else N.abrirApp();   // (llamarlas sueltas no funciona en Android)
 }
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || !instalarAlVolver) return;
+  instalarAlVolver = false;
+  setTimeout(() => { if (puedeInstalar() !== false) N.instalarApk(); else toast('Sigue faltando el permiso para instalar'); }, 400);
+});
 function instalarApk(b) {
   const p = puedeInstalar();
-  if (p === false || (p === undefined && !localStorage.getItem('instalar-ok'))) return hojaPermisoInstalar(p === false);
+  // APK vieja (no sabe si hay permiso): la primera vez abre el ajuste; si en 3 min no se instaló, lo vuelve a abrir
+  if (p === false || (p === undefined && !(Date.now() - (+localStorage.getItem('instalar-ok') || 0) < 3 * 60000))) return abrirPermisoInstalar();
   if (b) { b.disabled = true; b.textContent = 'Bajando…'; }
   N.instalarApk();
 }
