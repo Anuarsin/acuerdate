@@ -539,8 +539,8 @@ document.addEventListener('change', e => {
 });
 $('bHechas').onclick = () => ir(vista === 'hechas' ? 'hoy' : 'hechas');
 $('bAjustes').onclick = () => ir(vista === 'ajustes' ? 'hoy' : 'ajustes');
-// perfil a un toque: sin cuenta abre directo crear/entrar; con cuenta lleva a Ajustes, donde está todo lo de la cuenta
-$('bCuenta').onclick = () => { const c = cuentaDe(); if (c.conectada) ir('ajustes'); else hojaCuenta(c.correo ? 'entrar' : 'crear'); };
+// perfil a un toque: sin cuenta abre directo crear/entrar; con cuenta abre la hoja "Mi cuenta"
+$('bCuenta').onclick = () => { const c = cuentaDe(); if (c.conectada) abreHoja(`<h2>Mi cuenta</h2>${tarjetaCuenta()}`); else hojaCuenta(c.correo ? 'entrar' : 'crear'); };
 $('bPuntos').onclick = () => ir(vista === 'logros' ? 'hoy' : 'logros');
 $('bMas').onclick = () => { if (vista === 'gym') { if (!G || !G.perfil) hojaPerfil(); else hojaMas(); } else { if (vista !== 'hoy') ir('hoy'); $('iCaptura').focus(); } };
 document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => ir(b.dataset.tab));
