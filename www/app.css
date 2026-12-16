@@ -37,6 +37,8 @@ body.con-captura #app { padding-bottom: calc(170px + var(--abajo)); }
 .top-btns { display: flex; gap: 6px; }
 .ico { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; color: var(--tinta); background: var(--hoja); border: 1px solid var(--linea); }
 .ico.on { background: var(--losa); color: #fff; border-color: var(--losa); }
+#bCuenta { position: relative; }
+#bCuenta.sin-cuenta::after { content: ''; position: absolute; top: 8px; right: 8px; width: 9px; height: 9px; border-radius: 50%; background: #E5484D; box-shadow: 0 0 0 2px var(--fondo, #fff); }
 
 /* ---------- lo siguiente (lo memorable) ---------- */
 .siguiente { position: relative; background: var(--hoja); border-radius: var(--r-grande); padding: 30px 22px 20px; margin-bottom: 26px;
