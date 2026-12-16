@@ -1,7 +1,7 @@
 {
- "web": 25,
+ "web": 26,
  "apk": 16,
- "nota": "Cabecera sin saltos de línea",
+ "nota": "Ideas de Kevin: días de entreno libres, mis marcas y ranking de marcas",
  "archivos": [
   "alerta.css",
   "alerta.html",
@@ -17,6 +17,7 @@
   "gym-comida.js",
   "gym-cuerpo.js",
   "gym-hoy.js",
+  "gym-kevin.js",
   "gym.js",
   "index.html",
   "isla-demo.html",
