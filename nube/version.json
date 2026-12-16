@@ -1,7 +1,7 @@
 {
- "web": 23,
- "apk": 15,
- "nota": "Pantalla de actualizando al abrir: entra ya con lo último",
+ "web": 24,
+ "apk": 16,
+ "nota": "Una sola actualización al abrir y pedir el permiso de instalar",
  "archivos": [
   "alerta.css",
   "alerta.html",
