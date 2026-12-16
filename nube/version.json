@@ -1,7 +1,7 @@
 {
- "web": 27,
+ "web": 28,
  "apk": 16,
- "nota": "Ranking de marcas: la marca en una sola línea",
+ "nota": "Al actualizarse, la app se queda donde estabas",
  "archivos": [
   "alerta.css",
   "alerta.html",
