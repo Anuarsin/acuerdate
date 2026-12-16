@@ -56,7 +56,7 @@ function tarjetaObjetivo() {
   if (!o) return `<article class="tarjeta c-obj"><div class="h-fila-tit"><b>${icoSvg('diana')} Mi objetivo</b></div><p class="sub">¿Qué quieres lograr? Más pierna, más espalda, menos grasa en la cara, mantener… Te armo calorías, series y ejercicios para eso.</p>
     <div class="pie"><button class="btn btn-tinta" data-c="objetivo">Elegir mi objetivo</button></div></article>`;
   const t = OBJ_TIPOS.find(x => x[0] === o.tipo), musF = (o.foco || []).filter(k => FOCOI[k] && FOCOI[k][2]);
-  return `<button class="tarjeta c-obj" data-c="objetivo"><div class="h-fila-tit"><b>${icoSvg('diana')} ${esc(t ? t[1] : 'Mi objetivo')}</b><span>Ver <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span></div>
+  return `<button class="tarjeta c-obj" data-c="objetivo"><div class="h-fila-tit"><b>${icoSvg('diana')} ${esc(t ? t[1] : 'Mi objetivo')}</b><span>Ver <svg class="ff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></div>
     ${musF.length ? `<ul class="c-focos">${musF.map(k => { const n = seriesSemana(FOCOI[k][2]), meta = 14; return `<li><span>${FOCOI[k][1]}</span><i><em style="width:${Math.min(100, n / meta * 100)}%"></em></i><b>${n}/${meta}</b></li>`; }).join('')}</ul><small class="sub">Series esta semana de tus músculos prioridad</small>` : ''}</button>`;
 }
 function hojaObjetivo() {
@@ -127,7 +127,7 @@ function tarjetaPeso() {
   const l = G.peso.slice().sort((a, b) => a[0] < b[0] ? -1 : 1), u = l[l.length - 1];
   const hace = dias => { const f = ymd(Date.now() - dias * DIA), x = l.filter(z => z[0] <= f).pop(); return x && u && x !== u ? u[1] - x[1] : null; };
   const d30 = hace(30);
-  return `<button class="tarjeta c-peso" data-c="peso"><div class="h-fila-tit"><b>${icoSvg('scale')} Mi peso</b><span>Historial <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span></div>
+  return `<button class="tarjeta c-peso" data-c="peso"><div class="h-fila-tit"><b>${icoSvg('scale')} Mi peso</b><span>Historial <svg class="ff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></div>
     <div class="c-peso-fila"><b>${u ? gPeso(u[1]) : '—'}</b>${d30 != null ? `<em class="${d30 < 0 ? 'baja' : 'sube'}">${d30 > 0 ? '+' : ''}${coma(aU(d30).toFixed(1))} ${gU()} en 30 días</em>` : ''}
     <small>${u ? (u[0] === hoyF() ? 'Anotado hoy' : 'Última vez: ' + fechaLarga(u[0]).toLowerCase()) : 'Anota tu peso para ver tu progreso'}</small></div></button>`;
 }
@@ -168,7 +168,7 @@ function tarjetaComida() {
   const m = metasDia(), t = totalDia(hoyF()); if (!m) return '';
   const barra = (n, v, meta, cls) => `<div class="c-mac ${cls}"><small>${n}</small><i><em style="width:${Math.min(100, v / Math.max(1, meta) * 100)}%"></em></i><b>${r0(v)}/${meta} g</b></div>`;
   const pct = Math.min(100, t.k / m.kcal * 100), quedan = m.kcal - t.k;
-  return `<button class="tarjeta c-comida" data-c="comida"><div class="h-fila-tit"><b>${icoSvg('utensils')} Alimentación de hoy</b><span>Anotar <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span></div>
+  return `<button class="tarjeta c-comida" data-c="comida"><div class="h-fila-tit"><b>${icoSvg('utensils')} Alimentación de hoy</b><span>Anotar <svg class="ff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></div>
     <div class="c-kcal"><div class="c-anillo" style="--p:${pct}"><b>${r0(Math.abs(quedan))}</b><small>${quedan >= 0 ? 'kcal quedan' : 'kcal de más'}</small></div>
       <div class="c-macs">${barra('Proteína', t.p, m.prot, 'p')}${barra('Carbohidratos', t.c, m.carb, 'c')}${barra('Grasa', t.f, m.grasa, 'g')}</div></div></button>`;
 }
@@ -177,8 +177,8 @@ function comida(f0) {
   const html = () => {
     const m = metasDia(), d = diaComida(f) || {}, t = totalDia(f);
     const sem = [...Array(7)].map((_, i) => { const x = ymd(Date.now() - (6 - i) * DIA); return [x, totalDia(x).k]; }), mx = Math.max(m.kcal, ...sem.map(x => x[1]));
-    return `<div class="c-fecha"><button class="ico" data-cf="-1" aria-label="Día anterior"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><b>${f === hoyF() ? 'Hoy' : fechaLarga(f)}</b>
-        <button class="ico" data-cf="1" ${f >= hoyF() ? 'disabled' : ''} aria-label="Día siguiente"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+    return `<div class="c-fecha"><button class="ico" data-cf="-1" aria-label="Día anterior"><svg class="ff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><b>${f === hoyF() ? 'Hoy' : fechaLarga(f)}</b>
+        <button class="ico" data-cf="1" ${f >= hoyF() ? 'disabled' : ''} aria-label="Día siguiente"><svg class="ff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
       <div class="c-resumen"><div><b>${r0(t.k)}</b><small>de ${r0(m.kcal)} kcal</small></div><div><b>${r0(t.p)} g</b><small>proteína / ${m.prot}</small></div><div><b>${r0(t.c)} g</b><small>carbos / ${m.carb}</small></div><div><b>${r0(t.f)} g</b><small>grasa / ${m.grasa}</small></div></div>
       <p class="sub c-de">Objetivo calculado para ${esc(m.de)}.</p>
       ${TIEMPOS.map(([k, n, ic]) => { const l = d[k] || [], s = sumaM(l.map(x => macros(x.i, x.g)));

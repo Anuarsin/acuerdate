@@ -59,7 +59,7 @@ function revisarLogros() {
     <div class="pie"><button class="btn btn-tinta" id="bFestejo">Seguir</button></div></div>`, () => { $('bFestejo').onclick = cierraHoja; });
   celebrando = false;
 }
-const ICO_MEDALLA = '<svg viewBox="0 0 48 48"><path d="M16 4l8 13 8-13" /><circle cx="24" cy="30" r="13"/><path d="M24 23l2.2 4.5 4.8.7-3.5 3.4.8 4.9-4.3-2.3-4.3 2.3.8-4.9-3.5-3.4 4.8-.7z" class="estrella"/></svg>';
+const ICO_MEDALLA = '<svg class="ff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 15a5.5 5.5 0 1 0 11 0a5.5 5.5 0 1 0 -11 0z"/><path d="M12 12.5l.9 1.8 2 .3-1.45 1.4.35 2-1.8-.95-1.8.95.35-2-1.45-1.4 2-.3z"/><path d="M8.5 10.75L6 3h4l2 5M15.5 10.75L18 3h-4l-2 5"/></svg>';
 
 // ---------- la pastilla de puntos en la cabecera ----------
 function pintaPuntos() {
@@ -89,7 +89,7 @@ function pintaLogros() {
       <p class="texto-tenue">Ponte premios reales y cámbialos por puntos: un capítulo de tu serie, un antojo, una salida. Te los ganas cumpliendo.</p>
       ${rec.length ? `<ul class="lista">${rec.map((r, i) => `<li class="fila premio-fila"><div class="txt"><b>${esc(r.t)}</b><small>${r.c} puntos${r.n ? `, canjeada ${r.n} ${r.n === 1 ? 'vez' : 'veces'}` : ''}</small></div>
         <button class="btn ${s >= r.c ? 'btn-tinta' : 'btn-claro'} canjear" data-canjear="${i}" ${s >= r.c ? '' : 'disabled'}>${s >= r.c ? 'Canjear' : 'Faltan ' + (r.c - s)}</button>
-        <button class="quitar" data-quitarrec="${i}" aria-label="Quitar recompensa"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></li>`).join('')}</ul>`
+        <button class="quitar" data-quitarrec="${i}" aria-label="Quitar recompensa"><svg class="ff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></li>`).join('')}</ul>`
       : `<div class="chips">${[['Ver un capítulo', 60], ['Un antojo', 100], ['Una salida', 300], ['Algo que quieres comprar', 800]].map(r => `<button class="chip" data-sugerida="${r[0]}|${r[1]}">${r[0]}<small>${r[1]} puntos</small></button>`).join('')}</div>`}
       <button class="enlace" id="bNuevaRec">+ Agregar una recompensa</button>
     </section>

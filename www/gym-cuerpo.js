@@ -16,12 +16,12 @@ function icoMusculo(g, cls = '') {
   const pol = Object.keys(V).map(m => V[m].map(p => `<polygon points="${p}" class="${d[1].includes(m) ? 'on' : ''}"/>`).join('')).join('');
   return `<svg class="ico-mus ${cls}" viewBox="${d[2]}" aria-hidden="true">${pol}</svg>`;
 }
-/* íconos de trazo: Lucide (gym/iconos.js). Nombres en español → nombre Lucide */
+/* íconos de trazo: fontfine (gym/iconos.js). Nombres en español → nombre Lucide */
 const ICO_ALIAS = { cardio: 'heart-pulse', pesa: 'dumbbell', trofeo: 'trophy', sube: 'trending-up', baja: 'trending-down', igual: 'minus', nuevo: 'sparkles', diana: 'target',
   flecha: 'arrow-right', llama: 'flame', plato: 'utensils', proteina: 'drumstick', pasos: 'footprints', luna: 'moon', bascula: 'scale', reloj: 'timer', calendario: 'calendar',
   corona: 'crown', usuarios: 'users', espadas: 'swords', compartir: 'share-2', lapiz: 'pencil', basura: 'trash-2', buscar: 'search', regalo: 'gift', sobre: 'package',
   album: 'book-open', cambio: 'arrow-left-right', regla: 'ruler', candado: 'lock', repetir: 'repeat', estrella: 'star', mano: 'hand', pegatina: 'sticker' };
-const icoSvg = (n, cls = '') => `<svg class="ico-l ${cls}" viewBox="0 0 24 24" aria-hidden="true">${LUCIDE[ICO_ALIAS[n] || n] || ''}</svg>`;
+const icoSvg = (n, cls = '') => `<svg class="ico-l ff ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONOS[ICO_ALIAS[n] || n] || ''}</svg>`;
 /* insignia de rango: escudo con 1 a 5 galones (bronce, plata, oro…) */
 function insignia(n, cls = '') {
   const col = ['#B07A4A', '#8D96A8', '#D4A72C', '#3E8E7E', '#E5483D'][Math.max(0, Math.min(4, n))];

@@ -1142,3 +1142,6 @@ img[src*="content-card_"] { object-fit: cover; object-position: center; }
 .k-mix { background: conic-gradient(from 200deg, #2C5FA8, #B3261E, #E8731A, #E0662B, #1F7A4A, #2C5FA8) !important; color: #fff; }
 .k-mix b { text-shadow: 0 2px 6px rgba(0,0,0,.45); } .k-mix small { padding: 0 14px; font-size: 12px; line-height: 1.35; text-shadow: 0 1px 3px rgba(0,0,0,.5); }
 .k-de { display: block; font-size: 12px; opacity: .7; margin: 2px 0; }
+
+/* íconos fontfine: trazo fino y parejo en toda la app (pisa los grosores de antes) */
+svg.ff { stroke-width: 1.6 !important; overflow: visible; }
