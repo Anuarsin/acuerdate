@@ -51,7 +51,9 @@ body.con-captura #app { padding-bottom: calc(170px + var(--abajo)); }
 .m-lista { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 2px; }
 .m-lista button { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 4px; border-bottom: 1px solid var(--linea); text-align: left; }
 .m-lista em { font-style: normal; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.m-rank li { grid-template-columns: 30px 1fr auto; }
+.h-podio.m-rank li { grid-template-columns: 30px minmax(0, 1fr) auto; }
+.h-podio.m-rank em { white-space: nowrap; }
+.h-podio.m-rank b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .m-ejs { flex-wrap: wrap; margin-bottom: 8px; }
 /* barrita de arriba: actualización bajando con la app abierta */
 .barra-act { position: fixed; top: 0; left: 0; right: 0; z-index: 9998; height: 22px; display: flex; align-items: center; justify-content: center; font-size: 12px; color: var(--tinta); background: var(--hoja, #fff); box-shadow: 0 1px 0 var(--linea, #E8E6E2); }
