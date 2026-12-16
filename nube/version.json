@@ -1,7 +1,7 @@
 {
- "web": 24,
+ "web": 25,
  "apk": 16,
- "nota": "Una sola actualización al abrir y pedir el permiso de instalar",
+ "nota": "Cabecera sin saltos de línea",
  "archivos": [
   "alerta.css",
   "alerta.html",
