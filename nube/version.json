@@ -1,7 +1,7 @@
 {
- "web": 22,
- "apk": 14,
- "nota": "Íconos de fontfine en toda la app",
+ "web": 23,
+ "apk": 15,
+ "nota": "Pantalla de actualizando al abrir: entra ya con lo último",
  "archivos": [
   "alerta.css",
   "alerta.html",
