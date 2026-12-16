@@ -1,7 +1,7 @@
 {
- "web": 26,
+ "web": 27,
  "apk": 16,
- "nota": "Ideas de Kevin: días de entreno libres, mis marcas y ranking de marcas",
+ "nota": "Ranking de marcas: la marca en una sola línea",
  "archivos": [
   "alerta.css",
   "alerta.html",
