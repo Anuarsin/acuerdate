@@ -725,8 +725,18 @@ setInterval(() => { if (N.cuentaLlego && !document.hidden && N.cuentaLlego()) al
 
 // ---------- actualizaciones: la app se pone al día sola desde el servidor ----------
 let apkNueva = 0, recargar = false, ultRevision = 0;
-function revisarNube() { if (N.actualizar && Date.now() - ultRevision > 30 * 60000) { ultRevision = Date.now(); N.actualizar(); } }
+function revisarNube() { if (N.actualizar && Date.now() - ultRevision > 2 * 60000) { ultRevision = Date.now(); N.actualizar(); } }
+// al abrir: pantalla de "Buscando actualizaciones…" hasta saber si hay algo nuevo; si lo hay, entra ya actualizada
+const arranque = $('arranque');
+let arrTope = 0;
+function entra() { clearTimeout(arrTope); if (arranque.hidden || arranque.classList.contains('fuera')) return; arranque.classList.add('fuera'); setTimeout(() => arranque.hidden = true, 300); }
+window.alProgreso = (i, n) => { if (arranque.hidden) return; clearTimeout(arrTope); arrTope = setTimeout(entra, 20000); arranque.classList.add('con-progreso');
+  $('arrTxt').textContent = `Actualizando… ${i} de ${n}`; $('arrBar').style.width = Math.round(100 * i / n) + '%'; };
 window.alActualizar = r => {
+  if (!arranque.hidden && !arranque.classList.contains('fuera')) {
+    if (r.web) { sessionStorage.setItem('nota-act', r.nota || 'Ya tienes lo último'); $('arrTxt').textContent = 'Listo, entrando…'; $('arrBar').style.width = '100%'; return location.reload(); }
+    entra();
+  }
   if (r.apk && r.apk !== apkNueva) { apkNueva = r.apk; if (libre()) pinta(); }
   if (r.web) { recargar = true; sessionStorage.setItem('nota-act', r.nota || 'Ya tienes lo último'); }
 };
@@ -735,7 +745,8 @@ setInterval(() => { if (recargar && libre() && !document.hidden) location.reload
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { if (recargar && libre()) location.reload(); } else revisarNube();
 });
-setTimeout(revisarNube, 1500);
+if (N.actualizar && !sessionStorage.getItem('nota-act')) { ultRevision = Date.now(); N.actualizar(); arrTope = setTimeout(entra, 7000); }   // sin internet o lento: entra igual
+else entra();
 if (sessionStorage.getItem('nota-act')) { const n = sessionStorage.getItem('nota-act'); sessionStorage.removeItem('nota-act'); setTimeout(() => toast('App actualizada: ' + n), 600); }
 
 ir('hoy');

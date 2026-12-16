@@ -163,7 +163,9 @@ public class MainActivity extends Activity implements SensorEventListener {
         /** busca actualizaciones en segundo plano y avisa a la pantalla con alActualizar(json) */
         @JavascriptInterface public void actualizar() {
             new Thread(new Runnable() { public void run() {
-                final String r = Nube.revisar(MainActivity.this).toString();
+                final String r = Nube.revisar(MainActivity.this, new Nube.Progreso() { public void paso(final int i, final int n) {
+                    runOnUiThread(new Runnable() { public void run() { web.evaluateJavascript("window.alProgreso && alProgreso(" + i + "," + n + ")", null); } });
+                } }).toString();
                 runOnUiThread(new Runnable() { public void run() { web.evaluateJavascript("window.alActualizar && alActualizar(" + r + ")", null); } });
             } }).start();
         }
