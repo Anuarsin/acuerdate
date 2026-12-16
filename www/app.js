@@ -725,12 +725,16 @@ setInterval(() => { if (N.cuentaLlego && !document.hidden && N.cuentaLlego()) al
 
 // ---------- actualizaciones: la app se pone al día sola desde el servidor ----------
 let apkNueva = 0, recargar = false, ultRevision = 0;
-function revisarNube() { if (N.actualizar && Date.now() - ultRevision > 2 * 60000) { ultRevision = Date.now(); N.actualizar(); } }
+function revisarNube() { if (N.actualizar && !recargar && Date.now() - ultRevision > 20000) { ultRevision = Date.now(); N.actualizar(); } }
+// con la app abierta: cada toque revisa si hay algo nuevo (como mucho cada 20 s)
+document.addEventListener('pointerdown', revisarNube, { passive: true, capture: true });
+// barrita de arriba mientras baja una actualización con la app abierta
+const barraAct = (pct, txt) => { const b = $('barraAct'); b.hidden = false; b.querySelector('i').style.width = pct + '%'; if (txt) b.querySelector('span').textContent = txt; };
 // al abrir: pantalla de "Buscando actualizaciones…" hasta saber si hay algo nuevo; si lo hay, entra ya actualizada
 const arranque = $('arranque');
 let arrTope = 0;
 function entra() { clearTimeout(arrTope); if (arranque.hidden || arranque.classList.contains('fuera')) return; arranque.classList.add('fuera'); setTimeout(() => arranque.hidden = true, 300); }
-window.alProgreso = (i, n) => { if (arranque.hidden) return; clearTimeout(arrTope); arrTope = setTimeout(entra, 20000); arranque.classList.add('con-progreso');
+window.alProgreso = (i, n) => { if (arranque.hidden || arranque.classList.contains('fuera')) return barraAct(Math.round(100 * i / n), `Actualizando… ${i} de ${n}`); clearTimeout(arrTope); arrTope = setTimeout(entra, 20000); arranque.classList.add('con-progreso');
   $('arrTxt').textContent = `Actualizando… ${i} de ${n}`; $('arrBar').style.width = Math.round(100 * i / n) + '%'; };
 window.alActualizar = r => {
   if (!arranque.hidden && !arranque.classList.contains('fuera')) {
@@ -738,7 +742,7 @@ window.alActualizar = r => {
     entra();
   }
   if (r.apk && r.apk !== apkNueva) { apkNueva = r.apk; if (libre()) pinta(); }
-  if (r.web) { recargar = true; sessionStorage.setItem('nota-act', r.nota || 'Ya tienes lo último'); }
+  if (r.web) { recargar = true; sessionStorage.setItem('nota-act', r.nota || 'Ya tienes lo último'); barraAct(100, libre() ? 'Actualizando…' : 'Actualización lista: se aplica al cerrar esto'); }
 };
 window.alInstalar = r => { if (r !== 'ok') toast(r); pinta(); };
 setInterval(() => { if (recargar && libre() && !document.hidden) location.reload(); }, 2000);
