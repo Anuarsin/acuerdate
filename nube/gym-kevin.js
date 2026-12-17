@@ -9,7 +9,7 @@
 
 const misPRs = () => (G && G.prs) || {};
 const nombreEj = id => (EJI[id] && EJI[id].n) || id;
-const textoPR = p => `${gPeso(p.kg)} × ${p.r}`;
+const textoPR = p => p.kg > 0 ? `${gPeso(p.kg)} × ${p.r}` : `${p.r} reps sin peso`;
 const KEVIN = '<span class="kevin">Idea de Kevin</span>';
 const FLECHA = '<svg class="ff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
 
@@ -119,14 +119,14 @@ function tarjetaMarcas() {
 }
 function hojaMarca(id) {
   const p = misPRs()[id];
-  abreHoja(`<h2>${esc(nombreEj(id))}</h2><p class="sub">Tu mejor marca: el peso y las repeticiones que hiciste.</p>
-    <label class="campo"><span>Peso (${gU()})</span><input id="mkKg" type="number" inputmode="decimal" min="0" step="any" value="${p ? gNum(aU(p.kg)) : ''}"></label>
+  abreHoja(`<h2>${esc(nombreEj(id))}</h2><p class="sub">Tu mejor marca: el peso y las repeticiones que hiciste. Sin peso extra (como dominadas), deja el peso en 0.</p>
+    <label class="campo"><span>Peso extra (${gU()}, opcional)</span><input id="mkKg" type="number" inputmode="decimal" min="0" step="any" placeholder="0" value="${p && p.kg > 0 ? gNum(aU(p.kg)) : ''}"></label>
     <label class="campo"><span>Repeticiones</span><input id="mkR" type="number" inputmode="numeric" min="1" step="1" value="${p ? p.r : ''}"></label>
     <p class="c-error" id="mkErr" role="alert"></p>
     <div class="pie">${p ? '<button class="btn btn-claro" id="mkBorrar">Borrar</button>' : ''}<button class="btn btn-tinta" id="mkOk">Guardar</button></div>`, () => {
     $('mkOk').onclick = () => {
-      const kg = deU(parseFloat(String($('mkKg').value).replace(',', '.'))), r = parseInt($('mkR').value, 10);
-      if (!(kg > 0)) return $('mkErr').textContent = 'Escribe el peso.';
+      const v = String($('mkKg').value).trim().replace(',', '.'), kg = v ? deU(parseFloat(v)) : 0, r = parseInt($('mkR').value, 10);
+      if (!(kg >= 0)) return $('mkErr').textContent = 'El peso no es válido.';
       if (!(r > 0)) return $('mkErr').textContent = 'Escribe las repeticiones.';
       G.prs = Object.assign({}, G.prs, { [id]: { kg, r } }); guardaMarcas(); cierraHoja(); toast('Marca guardada');
     };
