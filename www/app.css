@@ -1042,7 +1042,9 @@ button.tarjeta { display: block; width: 100%; text-align: left; color: inherit; 
 .baja { color: var(--hecho); } .sube { color: var(--hilo); } em.baja, em.sube { font-style: normal; font-weight: 700; }
 .c-cambios { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 14px 0; text-align: center; }
 .c-cambios div { background: var(--hoja); border: 1px solid var(--linea); border-radius: 12px; padding: 10px 4px; } .c-cambios small { display: block; font-size: 11px; color: var(--tenue); } .c-cambios b { font-size: 15px; }
-.c-hist .fila { gap: 6px; } .c-hist .ico { width: 38px; height: 38px; }
+.c-hist .fila { gap: 6px; padding-right: 10px; } .c-hist .txt { padding-left: 14px; } .c-hist .ico { width: 38px; height: 38px; flex: none; }
+.c-peso-in { flex-wrap: wrap; } .c-peso-in input[type=number] { flex: 1 1 120px; } .c-peso-in input[type=date] { flex: 1 1 140px; } .c-peso-in .btn { flex: 1 1 100%; }
+@media (max-width: 420px) { .c-cambios { grid-template-columns: repeat(2, 1fr); } }
 .g-fila-in input[type=date] { flex: 0 0 140px; }
 .c-focos { list-style: none; padding: 0; margin: 12px 0 6px; display: grid; gap: 8px; }
 .c-focos li { display: grid; grid-template-columns: 90px 1fr auto; gap: 10px; align-items: center; font-size: 14px; }
