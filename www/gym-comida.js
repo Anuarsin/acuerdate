@@ -136,9 +136,9 @@ function pesoHist() {
     const l = G.peso.slice().sort((a, b) => a[0] < b[0] ? -1 : 1), u = l[l.length - 1], pri = l[0];
     const hace = dias => { const f = ymd(Date.now() - dias * DIA), x = l.filter(z => z[0] <= f).pop(); return x && u && x !== u ? u[1] - x[1] : null; };
     const cambio = (t, v) => `<div><small>${t}</small><b class="${v == null ? '' : v < 0 ? 'baja' : 'sube'}">${v == null ? '—' : (v > 0 ? '+' : '') + coma(aU(v).toFixed(1)) + ' ' + gU()}</b></div>`;
-    return `<div class="g-fila-in"><input id="cpV" type="number" inputmode="decimal" step="0.1" placeholder="Peso (${gU()})"><input id="cpF" type="date" value="${hoyF()}" max="${hoyF()}"><button class="btn btn-tinta" id="cpOk">Anotar</button></div>
+    return `<div class="g-fila-in c-peso-in"><input id="cpV" type="number" inputmode="decimal" step="0.1" placeholder="Peso (${gU()})"><input id="cpF" type="date" value="${hoyF()}" max="${hoyF()}"><button class="btn btn-tinta" id="cpOk">Anotar</button></div>
       ${u ? `<div class="c-cambios">${cambio('7 días', hace(7))}${cambio('30 días', hace(30))}${cambio('90 días', hace(90))}${cambio('Desde el inicio', pri !== u ? u[1] - pri[1] : null)}</div>` : ''}
-      ${l.length > 1 ? `<div class="tarjeta">${grafica(l.map(([f, kg]) => [new Date(f + 'T12:00').getTime(), aU(kg)]), { etiqueta: 'Peso' })}</div>` : ''}
+      ${l.length > 1 ? grafica(l.map(([f, kg]) => [new Date(f + 'T12:00').getTime(), aU(kg)]), { etiqueta: 'Peso' }) : ''}
       <p class="sub">Pésate en la mañana, después del baño, y mira la tendencia: el peso sube y baja 1–2 kg de un día a otro por agua y comida.</p>
       <section class="grupo"><h3>Historial (${l.length})</h3><ul class="lista c-hist">${l.slice().reverse().map((z, i, a) => { const prev = a[i + 1], d = prev ? z[1] - prev[1] : 0;
         return `<li class="fila"><div class="txt"><b>${gPeso(z[1])}</b><small>${fechaLarga(z[0])}${prev ? ` · <span class="${d < 0 ? 'baja' : d > 0 ? 'sube' : ''}">${d > 0 ? '+' : ''}${coma(aU(d).toFixed(1))}</span>` : ''}</small></div>
