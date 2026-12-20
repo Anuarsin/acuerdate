@@ -1,7 +1,7 @@
 {
- "web": 35,
- "apk": 16,
- "nota": "Pide al abrir los permisos para actualizarse y abrirse sola",
+ "web": 36,
+ "apk": 17,
+ "nota": "Actualizaciones por detrás: abre sin esperar y se instala la próxima vez",
  "archivos": [
   "alerta.css",
   "alerta.html",
