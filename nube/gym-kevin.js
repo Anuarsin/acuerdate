@@ -5,9 +5,24 @@
    - Mis días de entreno: días por músculo (pierna, pecho…) sin atarlos a la semana; "Hoy hice esto" lo marca en el calendario.
    - Mis marcas: por ejercicio, solo la marca (peso) y las repeticiones; sin fechas ni series. Se guarda en G.prs (kg).
    - Ranking de marcas: cerrada no muestra nada; adentro, por ejercicio, gana el peso más alto y si empatan, más repeticiones.
-     Viaja con el resumen público de amigos (stats.pr), por el mismo camino que el ranking de siempre. */
+     Toma lo anotado a mano y también las series de los entrenamientos: vale la mejor de las dos.
+     Viaja con el resumen público de amigos (stats.pr), por el mismo camino que el ranking de siempre.
+   - Peso entre amigos: cada uno decide si comparte su peso (G.pesoAmigos, apagado de fábrica). Viaja en stats.ps = [[fecha, kg], …]. */
 
 const misPRs = () => (G && G.prs) || {};
+const ganaPR = (a, b) => !b || a.kg > b.kg || (a.kg === b.kg && a.r > b.r);
+/* la mejor marca de cada ejercicio: lo anotado a mano o la mejor serie de los entrenamientos, lo que sea más alto */
+function mejoresPRs() {
+  const out = Object.assign({}, misPRs()); let n = 0;
+  for (const s of (G && G.ses) || []) for (const e of s.ej || []) {
+    const j = EJI[e.id]; if (!j || j.c === 'estira' || j.c === 'cardio') continue;
+    for (const x of e.s || []) { if (!x.ok || !(x.r > 0)) continue;
+      const m = { kg: x.kg || 0, r: x.r };
+      if (!out[e.id] && ++n > 150) break;   // el resumen público tiene un tope de tamaño
+      if (ganaPR(m, out[e.id])) out[e.id] = m; }
+  }
+  return out;
+}
 const nombreEj = id => (EJI[id] && EJI[id].n) || id;
 const textoPR = p => p.kg > 0 ? `${gPeso(p.kg)} × ${p.r}` : `${p.r} reps sin peso`;
 const KEVIN = '<span class="kevin">Idea de Kevin</span>';
@@ -15,18 +30,28 @@ const FLECHA = '<svg class="ff" viewBox="0 0 24 24" fill="none" stroke="currentC
 
 // mis marcas van en el resumen que ven mis amigos
 const misStatsBase = misStats;
-misStats = () => { const s = misStatsBase(), p = misPRs(), pr = {};
+misStats = () => { const s = misStatsBase(), p = mejoresPRs(), pr = {};
   for (const id in p) pr[id] = { kg: Math.round(p[id].kg * 10) / 10, r: p[id].r };
   if (Object.keys(pr).length) s.pr = pr;
+  if (G.pesoAmigos) s.ps = pesoPublico();
   return s; };
+
+// si cambió una marca o el peso compartido (al terminar un entrenamiento, anotar, borrar…), se publica
+let ultimoPub = null;
+function publicaSiCambio() {
+  const x = JSON.stringify([mejoresPRs(), G.pesoAmigos ? pesoPublico() : null]);
+  if (ultimoPub !== null && x !== ultimoPub) programaPublicar();
+  ultimoPub = x;
+}
 
 // mis tarjetas van justo debajo del ranking de amigos
 const pintaGymBase = pintaGym;
 pintaGym = function () {
   pintaGymBase();
   const a = $('hAmigos'); if (!a || !G || !G.perfil) return;
-  a.insertAdjacentHTML('afterend', `<div id="hKevin">${tarjetaDiasK()}${tarjetaMarcas()}${tarjetaRankMarcas()}</div>`);
+  a.insertAdjacentHTML('afterend', `<div id="hKevin">${tarjetaDiasK()}${tarjetaMarcas()}${tarjetaRankMarcas()}${tarjetaPesoAmigos()}</div>`);
   aplicaOcultos();
+  publicaSiCambio();
 };
 
 // ---------- gym: qué ver (Ajustes) ----------
@@ -37,6 +62,7 @@ const PARTES_GYM = [
   ['amigos', 'Ranking de amigos', '#hAmigos'], ['album', 'Mi álbum', '#vGym > .k-card'], ['plan', 'Mi rutina', '#vGym > .h-plan-card'],
   ['pasos', 'Pasos', '#gPasosCard'], ['menu', 'Menú (ejercicios, progreso, calculadoras…)', '#vGym > .g-menu'],
   ['diasK', 'Mis días de entreno', '#hKevin > .h-diask'], ['marcas', 'Mis marcas', '#hKevin > .h-marcas'], ['rankMarcas', 'Ranking de marcas', '#hKevin > .h-rank-marcas'],
+  ['pesoAmigos', 'Peso entre amigos', '#hKevin > .h-peso-amigos'],
 ];
 const ocultos = () => (G && G.gymOculto) || [];
 function aplicaOcultos() {
@@ -111,19 +137,19 @@ function hiceDiaK(id) {
 
 // ---------- mis marcas ----------
 function tarjetaMarcas() {
-  const p = misPRs(), ids = Object.keys(p).sort((x, y) => nombreEj(x).localeCompare(nombreEj(y)));
+  const p = mejoresPRs(), ids = Object.keys(misPRs()).sort((x, y) => nombreEj(x).localeCompare(nombreEj(y)));
   return `<article class="tarjeta h-marcas"><div class="h-fila-tit"><b>${icoSvg('trofeo')} Mis marcas</b>${KEVIN}</div>
     ${ids.length ? `<ul class="m-lista">${ids.map(id => `<li><button data-mk="${esc(id)}"><span>${esc(nombreEj(id))}</span><em>${textoPR(p[id])}</em></button></li>`).join('')}</ul>`
       : '<p class="sub">Anota tu mejor marca de cada ejercicio: solo el peso y las repeticiones.</p>'}
     <div class="pie"><button class="btn btn-tinta" data-mk="+">Anotar marca</button></div></article>`;
 }
 function hojaMarca(id) {
-  const p = misPRs()[id];
-  abreHoja(`<h2>${esc(nombreEj(id))}</h2><p class="sub">Tu mejor marca: el peso y las repeticiones que hiciste. Sin peso extra (como dominadas), deja el peso en 0.</p>
+  const p = mejoresPRs()[id], aMano = !!misPRs()[id];
+  abreHoja(`<h2>${esc(nombreEj(id))}</h2><p class="sub">Tu mejor marca: el peso y las repeticiones que hiciste. Sin peso extra (como dominadas), deja el peso en 0. Si en un entrenamiento haces más, se actualiza sola.</p>
     <label class="campo"><span>Peso extra (${gU()}, opcional)</span><input id="mkKg" type="number" inputmode="decimal" min="0" step="any" placeholder="0" value="${p && p.kg > 0 ? gNum(aU(p.kg)) : ''}"></label>
     <label class="campo"><span>Repeticiones</span><input id="mkR" type="number" inputmode="numeric" min="1" step="1" value="${p ? p.r : ''}"></label>
     <p class="c-error" id="mkErr" role="alert"></p>
-    <div class="pie">${p ? '<button class="btn btn-claro" id="mkBorrar">Borrar</button>' : ''}<button class="btn btn-tinta" id="mkOk">Guardar</button></div>`, () => {
+    <div class="pie">${aMano ? '<button class="btn btn-claro" id="mkBorrar">Borrar</button>' : ''}<button class="btn btn-tinta" id="mkOk">Guardar</button></div>`, () => {
     $('mkOk').onclick = () => {
       const v = String($('mkKg').value).trim().replace(',', '.'), kg = v ? deU(parseFloat(v)) : 0, r = parseInt($('mkR').value, 10);
       if (!(kg >= 0)) return $('mkErr').textContent = 'El peso no es válido.';
@@ -146,11 +172,11 @@ function rankingMarcas() {
   const gente = () => todos().map(a => Object.assign({}, a, { pr: (a.stats && a.stats.pr) || {} }));
   const html = () => {
     const g = gente(), ids = [...new Set(g.flatMap(a => Object.keys(a.pr)))].sort((x, y) => nombreEj(x).localeCompare(nombreEj(y)));
-    if (!ids.length) return '<p class="sub">Todavía nadie anotó marcas. Anota la tuya en "Mis marcas".</p>';
-    if (!ids.includes(ej)) ej = ids.find(id => misPRs()[id]) || ids[0];
+    if (!ids.length) return '<p class="sub">Todavía no hay marcas. Registra un entrenamiento o anota la tuya en "Mis marcas".</p>';
+    if (!ids.includes(ej)) ej = ids.find(id => g[0].pr[id]) || ids[0];
     const l = g.filter(a => a.pr[ej]).sort((a, b) => (b.pr[ej].kg - a.pr[ej].kg) || (b.pr[ej].r - a.pr[ej].r));
     return `<div class="chips g-filtros m-ejs">${ids.map(id => `<button class="chip${id === ej ? ' on' : ''}" data-mej="${esc(id)}">${esc(nombreEj(id))}</button>`).join('')}</div>
-      <p class="sub">Gana el peso más alto; si empatan, quien hizo más repeticiones.</p>
+      <p class="sub">Gana el peso más alto; si empatan, quien hizo más repeticiones. Se actualiza solo con tus entrenamientos.</p>
       <ol class="h-podio m-rank">${l.map((a, i) => `<li class="${a.soyYo ? 'yo' : ''}"><span class="h-pos p${i + 1}">${i + 1}</span><b>${esc(a.alias)}</b><em>${textoPR(a.pr[ej])}</em></li>`).join('')}</ol>`;
   };
   const alAbrir = c => { c.onclick = e => { const b = e.target.closest('[data-mej]'); if (!b) return; ej = b.dataset.mej; c.innerHTML = html(); }; };
@@ -158,12 +184,48 @@ function rankingMarcas() {
   pedirAmigos(null, () => { const c = $('pCuerpo'); if (c && pilaPanel.length && pilaPanel[pilaPanel.length - 1].titulo === 'Ranking de marcas') c.innerHTML = html(); });
 }
 
+// ---------- peso entre amigos ----------
+const ordenPeso = l => l.slice().sort((a, b) => a[0] < b[0] ? -1 : 1);
+/* lo que ven mis amigos: los últimos 6 meses, hasta 60 pesajes */
+function pesoPublico() {
+  const desde = ymd(Date.now() - 180 * DIA);
+  return ordenPeso(G.peso).filter(z => z[0] >= desde).slice(-60).map(([f, kg]) => [f, Math.round(kg * 10) / 10]);
+}
+// lo que llega de otros se revisa antes de mostrarlo
+const pesosDe = a => ordenPeso((Array.isArray(a.stats.ps) ? a.stats.ps : []).filter(z => Array.isArray(z) && /^\d{4}-\d\d-\d\d$/.test(z[0]) && z[1] > 0).map(z => [z[0], +z[1]]));
+function tarjetaPesoAmigos() {
+  return `<button class="tarjeta h-peso-amigos" data-pa="ver"><div class="h-fila-tit"><b>${icoSvg('scale')} Peso entre amigos</b>${KEVIN}<span>Ver ${FLECHA}</span></div></button>`;
+}
+function pesoAmigos() {
+  if (!conectado() || !G.amigos || !G.amigos.alias) return toast('Primero únete al ranking de amigos (la tarjeta de arriba).');
+  const cambio = (t, v) => `<div><small>${t}</small><b>${v == null ? '—' : (v > 0 ? '+' : '') + coma(aU(v).toFixed(1)) + ' ' + gU()}</b></div>`;
+  const ficha = a => {
+    const l = pesosDe(a), u = l[l.length - 1], pri = l[0], f30 = ymd(Date.now() - 30 * DIA), x = l.filter(z => z[0] <= f30).pop();
+    return `<section class="grupo"><h3>${esc(a.alias)}${a.soyYo ? ' (tú)' : ''}</h3>${u ? `<div class="c-cambios tres"><div><small>${fechaCorta(u[0])}</small><b>${gPeso(u[1])}</b></div>${cambio('30 días', x && x !== u ? u[1] - x[1] : null)}${cambio(pri === u ? 'Desde el inicio' : 'Desde ' + fechaCorta(pri[0]), pri !== u ? u[1] - pri[1] : null)}</div>
+      ${grafica(l.map(([f, kg]) => [new Date(f + 'T12:00').getTime(), kg]), { etiqueta: 'Peso' })}` : '<p class="sub">Todavía no hay pesajes.</p>'}</section>`;
+  };
+  const html = () => {
+    const otros = todos().filter(a => !a.soyYo), ven = otros.filter(a => Array.isArray(a.stats.ps)), no = otros.filter(a => !Array.isArray(a.stats.ps));
+    return `<div class="tarjeta"><div class="interruptor"><div><b>Compartir mi peso</b><small>Tus amigos ven tus pesajes de los últimos 6 meses. Si lo apagas, dejan de verlos.</small></div><button class="sw" role="switch" aria-label="Compartir mi peso" aria-checked="${!!G.pesoAmigos}" data-pa="sw"></button></div></div>
+      ${G.pesoAmigos ? ficha(yo()) : ''}${ven.map(ficha).join('')}
+      ${!otros.length ? '<p class="sub">Todavía no tienes amigos agregados. Agrégalos en "Ranking de amigos".</p>' : no.length ? `<p class="sub">No comparten su peso: ${no.map(a => esc(a.alias)).join(', ')}.</p>` : ''}`;
+  };
+  const repinta = () => { const c = $('pCuerpo'); if (c && pilaPanel.length && pilaPanel[pilaPanel.length - 1].titulo === 'Peso entre amigos') c.innerHTML = html(); };
+  abrePanel('Peso entre amigos', html, c => { c.onclick = e => {
+    if (!e.target.closest('[data-pa="sw"]')) return;
+    G.pesoAmigos = !G.pesoAmigos; gGuardar(); repinta(); publicar(repinta);
+  }; });
+  publicar(repinta);
+}
+const fechaCorta = f => new Date(f + 'T12:00').toLocaleDateString('es', { day: 'numeric', month: 'short' });
+
 document.addEventListener('click', e => {
   const v = e.target.closest('[data-gv]');
   if (v) { const k = v.dataset.gv, o = ocultos(), ver = o.includes(k);
     G.gymOculto = ver ? o.filter(x => x !== k) : o.concat(k); gGuardar(); v.setAttribute('aria-checked', ver); return; }
   const h = e.target.closest('[data-dkh]'); if (h) return hiceDiaK(h.dataset.dkh);
   const d = e.target.closest('[data-dk]'); if (d) return hojaDiaK(d.dataset.dk === '+' ? null : d.dataset.dk);
+  if (e.target.closest('[data-pa="ver"]')) return pesoAmigos();
   const b = e.target.closest('[data-mk]'); if (!b) return;
   const k = b.dataset.mk;
   if (k === '+') { const elegir = id => { pilaPanel.length = 0; muestraPanel(); hojaMarca(id); }; elegir.texto = 'Anotar mi marca aquí'; biblioteca(elegir, 'Elige el ejercicio'); }
