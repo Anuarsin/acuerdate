@@ -1,7 +1,7 @@
 {
- "web": 32,
+ "web": 33,
  "apk": 16,
- "nota": "Peso entre amigos; marcas al día con los entrenamientos",
+ "nota": "El peso de los amigos va dentro de Mi peso",
  "archivos": [
   "alerta.css",
   "alerta.html",
