@@ -1,7 +1,7 @@
 {
- "web": 33,
+ "web": 34,
  "apk": 16,
- "nota": "El peso de los amigos va dentro de Mi peso",
+ "nota": "Ranking de marcas: la tarjeta muestra el top de la última marca",
  "archivos": [
   "alerta.css",
   "alerta.html",
