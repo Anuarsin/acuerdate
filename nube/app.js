@@ -227,6 +227,8 @@ function alertaPermisos() {
   if (p.notis === false) return `<div class="alerta"><p><b>Los avisos están apagados</b>Sin ellos no te puedo recordar nada.</p><button data-perm="notis">Activar</button></div>`;
   if (p.exactas === false) return `<div class="alerta"><p><b>Falta permitir alarmas</b>Para avisarte a la hora exacta.</p><button data-perm="exactas">Permitir</button></div>`;
   if (D.aj.pantalla !== false && p.encima === false && pendientes().length && !localStorage.getItem('encima-no')) return `<div class="alerta"><p><b>Que el recordatorio salte en tu pantalla</b>Permite "mostrar encima de otras apps" para que aparezca aunque estés usando el celular.</p><button data-perm="encima">Permitir</button></div>`;
+  if (p.instalar === false && !localStorage.getItem('instalar-no')) return `<div class="alerta"><p><b>Actualizarme sola</b>Permite que instale mis actualizaciones. Solo se hace una vez.</p><button class="al-no" data-perm="instalar-no">Ahora no</button><button data-perm="instalar">Permitir</button></div>`;
+  if (p.encima === false && p.instalar !== undefined && !localStorage.getItem('reabrir-no')) return `<div class="alerta"><p><b>Abrirme sola al actualizarme</b>Permite "mostrar encima de otras apps". Solo se hace una vez.</p><button class="al-no" data-perm="reabrir-no">Ahora no</button><button data-perm="encima">Permitir</button></div>`;
   if (D.aj.pantalla !== false && p.completa === false) return `<div class="alerta"><p><b>Falta permitir pantalla completa</b>Para que el recordatorio aparezca con el celular bloqueado.</p><button data-perm="completa">Permitir</button></div>`;
   if (autoinicio() && !localStorage.getItem('auto-ok') && pendientes().length) return `<div class="alerta"><p><b>Para que te avise con la app cerrada</b>En tu celular hay que activar "Inicio automático" para Acuérdate.</p><button data-perm="auto">Activar</button></div>`;
   if (p.bateria === false && pendientes().length) return `<div class="alerta"><p><b>Que el celular no me apague</b>Algunos celulares cierran la app y los avisos no llegan.</p><button data-perm="bateria">Arreglar</button></div>`;
@@ -530,6 +532,8 @@ document.addEventListener('click', e => {
     else if (ds.perm === 'entrar') hojaCuenta('entrar');
     else if (ds.perm === 'apk') instalarApk(b);
     else if (ds.perm === 'encima') N.abrirEncima(); else if (ds.perm === 'completa') N.abrirCompleta();
+    else if (ds.perm === 'reabrir-no' || ds.perm === 'instalar-no') { localStorage.setItem(ds.perm, '1'); pinta(); }
+    else if (ds.perm === 'instalar') { if (N.abrirInstalar) N.abrirInstalar(); else N.abrirApp(); }
     else if (ds.perm === 'auto') { N.abrirAutoinicio && N.abrirAutoinicio(); localStorage.setItem('auto-ok', '1'); setTimeout(pintaAjustes, 800); }
     else N.abrirBateria();
   } else if (ds.aj) { const v = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', v); usar(N.guardarAjustes(JSON.stringify({ [ds.aj]: v }))); }

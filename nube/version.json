@@ -1,7 +1,7 @@
 {
- "web": 34,
+ "web": 35,
  "apk": 16,
- "nota": "Ranking de marcas: la tarjeta muestra el top de la última marca",
+ "nota": "Pide al abrir los permisos para actualizarse y abrirse sola",
  "archivos": [
   "alerta.css",
   "alerta.html",

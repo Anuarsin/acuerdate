@@ -105,6 +105,9 @@ body.con-captura #app { padding-bottom: calc(170px + var(--abajo)); }
 .alerta p { margin: 0; flex: 1; font-size: 15px; }
 .alerta b { display: block; font-size: 16px; }
 .alerta button { background: var(--hoja); color: var(--tinta); border-radius: 12px; padding: 10px 14px; font-weight: 700; white-space: nowrap; }
+.alerta:has(.al-no) { flex-wrap: wrap; justify-content: flex-end; }
+.alerta:has(.al-no) p { flex-basis: 100%; }
+.alerta button.al-no.al-no { background: none; color: inherit; opacity: .8; }
 
 /* ---------- listas ---------- */
 .grupo { margin-bottom: 22px; }
