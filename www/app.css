@@ -55,7 +55,7 @@ body.con-captura #app { padding-bottom: calc(170px + var(--abajo)); }
 .h-podio.m-rank em { white-space: nowrap; }
 .h-podio.m-rank b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* peso entre amigos */
-.h-peso-amigos { display: block; width: 100%; text-align: left; }
+.pa-nom { margin: 18px 0 0; font-size: 17px; }
 .c-cambios.tres { grid-template-columns: repeat(3, 1fr); }
 .m-ejs { flex-wrap: wrap; margin-bottom: 8px; }
 /* barrita de arriba: actualización bajando con la app abierta */

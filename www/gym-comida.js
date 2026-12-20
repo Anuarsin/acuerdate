@@ -138,13 +138,15 @@ function pesoHist() {
     const cambio = (t, v) => `<div><small>${t}</small><b class="${v == null ? '' : v < 0 ? 'baja' : 'sube'}">${v == null ? '—' : (v > 0 ? '+' : '') + coma(aU(v).toFixed(1)) + ' ' + gU()}</b></div>`;
     return `<div class="g-fila-in c-peso-in"><input id="cpV" type="number" inputmode="decimal" step="0.1" placeholder="Peso (${gU()})"><input id="cpF" type="date" value="${hoyF()}" max="${hoyF()}"><button class="btn btn-tinta" id="cpOk">Anotar</button></div>
       ${u ? `<div class="c-cambios">${cambio('7 días', hace(7))}${cambio('30 días', hace(30))}${cambio('90 días', hace(90))}${cambio('Desde el inicio', pri !== u ? u[1] - pri[1] : null)}</div>` : ''}
-      ${l.length > 1 ? grafica(l.map(([f, kg]) => [new Date(f + 'T12:00').getTime(), aU(kg)]), { etiqueta: 'Peso' }) : ''}
+      ${l.length > 1 ? grafica(l.map(([f, kg]) => [new Date(f + 'T12:00').getTime(), kg]), { etiqueta: 'Peso' }) : ''}
       <p class="sub">Pésate en la mañana, después del baño, y mira la tendencia: el peso sube y baja 1–2 kg de un día a otro por agua y comida.</p>
+      <div id="pesoAmigos">${pesoAmigosHtml()}</div>
       <section class="grupo"><h3>Historial (${l.length})</h3><ul class="lista c-hist">${l.slice().reverse().map((z, i, a) => { const prev = a[i + 1], d = prev ? z[1] - prev[1] : 0;
         return `<li class="fila"><div class="txt"><b>${gPeso(z[1])}</b><small>${fechaLarga(z[0])}${prev ? ` · <span class="${d < 0 ? 'baja' : d > 0 ? 'sube' : ''}">${d > 0 ? '+' : ''}${coma(aU(d).toFixed(1))}</span>` : ''}</small></div>
           <button class="ico" data-pe="${z[0]}" aria-label="Editar">${icoSvg('lapiz')}</button><button class="ico" data-pb="${z[0]}" aria-label="Borrar">${icoSvg('basura')}</button></li>`; }).join('') || '<li class="sub">Todavía no anotas tu peso.</li>'}</ul></section>`;
   };
   abrePanel('Mi peso', html, c => {
+    publicar(pintaPesoAmigos);   // trae lo último de los amigos
     const re = () => { const el = $('pCuerpo'); if (el) el.innerHTML = html(); };
     c.onclick = e => { const b = e.target.closest('button'); if (!b) return;
       if (b.id === 'cpOk') { const v = parseFloat($('cpV').value.replace(',', '.')), f = $('cpF').value || hoyF(); if (!(v > 20 && v < 700)) return $('cpV').focus();

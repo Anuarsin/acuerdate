@@ -7,7 +7,7 @@
    - Ranking de marcas: cerrada no muestra nada; adentro, por ejercicio, gana el peso más alto y si empatan, más repeticiones.
      Toma lo anotado a mano y también las series de los entrenamientos: vale la mejor de las dos.
      Viaja con el resumen público de amigos (stats.pr), por el mismo camino que el ranking de siempre.
-   - Peso entre amigos: cada uno decide si comparte su peso (G.pesoAmigos, apagado de fábrica). Viaja en stats.ps = [[fecha, kg], …]. */
+   - Peso entre amigos (dentro de Mi peso): cada uno decide si comparte su peso (G.pesoAmigos, apagado de fábrica). Viaja en stats.ps = [[fecha, kg], …]. */
 
 const misPRs = () => (G && G.prs) || {};
 const ganaPR = (a, b) => !b || a.kg > b.kg || (a.kg === b.kg && a.r > b.r);
@@ -49,7 +49,7 @@ const pintaGymBase = pintaGym;
 pintaGym = function () {
   pintaGymBase();
   const a = $('hAmigos'); if (!a || !G || !G.perfil) return;
-  a.insertAdjacentHTML('afterend', `<div id="hKevin">${tarjetaDiasK()}${tarjetaMarcas()}${tarjetaRankMarcas()}${tarjetaPesoAmigos()}</div>`);
+  a.insertAdjacentHTML('afterend', `<div id="hKevin">${tarjetaDiasK()}${tarjetaMarcas()}${tarjetaRankMarcas()}</div>`);
   aplicaOcultos();
   publicaSiCambio();
 };
@@ -62,7 +62,6 @@ const PARTES_GYM = [
   ['amigos', 'Ranking de amigos', '#hAmigos'], ['album', 'Mi álbum', '#vGym > .k-card'], ['plan', 'Mi rutina', '#vGym > .h-plan-card'],
   ['pasos', 'Pasos', '#gPasosCard'], ['menu', 'Menú (ejercicios, progreso, calculadoras…)', '#vGym > .g-menu'],
   ['diasK', 'Mis días de entreno', '#hKevin > .h-diask'], ['marcas', 'Mis marcas', '#hKevin > .h-marcas'], ['rankMarcas', 'Ranking de marcas', '#hKevin > .h-rank-marcas'],
-  ['pesoAmigos', 'Peso entre amigos', '#hKevin > .h-peso-amigos'],
 ];
 const ocultos = () => (G && G.gymOculto) || [];
 function aplicaOcultos() {
@@ -193,30 +192,23 @@ function pesoPublico() {
 }
 // lo que llega de otros se revisa antes de mostrarlo
 const pesosDe = a => ordenPeso((Array.isArray(a.stats.ps) ? a.stats.ps : []).filter(z => Array.isArray(z) && /^\d{4}-\d\d-\d\d$/.test(z[0]) && z[1] > 0).map(z => [z[0], +z[1]]));
-function tarjetaPesoAmigos() {
-  return `<button class="tarjeta h-peso-amigos" data-pa="ver"><div class="h-fila-tit"><b>${icoSvg('scale')} Peso entre amigos</b>${KEVIN}<span>Ver ${FLECHA}</span></div></button>`;
-}
-function pesoAmigos() {
-  if (!conectado() || !G.amigos || !G.amigos.alias) return toast('Primero únete al ranking de amigos (la tarjeta de arriba).');
+/* va dentro de "Mi peso" (gym-comida.js), debajo de tu gráfica */
+function pesoAmigosHtml() {
+  if (!conectado() || !G.amigos || !G.amigos.alias) return '<section class="grupo"><h3>Mis amigos</h3><p class="sub">Únete al "Ranking de amigos" para compartir tu peso y ver el progreso de ellos.</p></section>';
   const cambio = (t, v) => `<div><small>${t}</small><b>${v == null ? '—' : (v > 0 ? '+' : '') + coma(aU(v).toFixed(1)) + ' ' + gU()}</b></div>`;
   const ficha = a => {
     const l = pesosDe(a), u = l[l.length - 1], pri = l[0], f30 = ymd(Date.now() - 30 * DIA), x = l.filter(z => z[0] <= f30).pop();
-    return `<section class="grupo"><h3>${esc(a.alias)}${a.soyYo ? ' (tú)' : ''}</h3>${u ? `<div class="c-cambios tres"><div><small>${fechaCorta(u[0])}</small><b>${gPeso(u[1])}</b></div>${cambio('30 días', x && x !== u ? u[1] - x[1] : null)}${cambio(pri === u ? 'Desde el inicio' : 'Desde ' + fechaCorta(pri[0]), pri !== u ? u[1] - pri[1] : null)}</div>
-      ${grafica(l.map(([f, kg]) => [new Date(f + 'T12:00').getTime(), kg]), { etiqueta: 'Peso' })}` : '<p class="sub">Todavía no hay pesajes.</p>'}</section>`;
+    return `<h4 class="pa-nom">${esc(a.alias)}</h4>${u ? `<div class="c-cambios tres"><div><small>${fechaCorta(u[0])}</small><b>${gPeso(u[1])}</b></div>${cambio('30 días', x && x !== u ? u[1] - x[1] : null)}${cambio(pri === u ? 'Desde el inicio' : 'Desde ' + fechaCorta(pri[0]), pri !== u ? u[1] - pri[1] : null)}</div>
+      ${grafica(l.map(([f, kg]) => [new Date(f + 'T12:00').getTime(), kg]), { etiqueta: 'Peso' })}` : '<p class="sub">Todavía no hay pesajes.</p>'}`;
   };
-  const html = () => {
-    const otros = todos().filter(a => !a.soyYo), ven = otros.filter(a => Array.isArray(a.stats.ps)), no = otros.filter(a => !Array.isArray(a.stats.ps));
-    return `<div class="tarjeta"><div class="interruptor"><div><b>Compartir mi peso</b><small>Tus amigos ven tus pesajes de los últimos 6 meses. Si lo apagas, dejan de verlos.</small></div><button class="sw" role="switch" aria-label="Compartir mi peso" aria-checked="${!!G.pesoAmigos}" data-pa="sw"></button></div></div>
-      ${G.pesoAmigos ? ficha(yo()) : ''}${ven.map(ficha).join('')}
-      ${!otros.length ? '<p class="sub">Todavía no tienes amigos agregados. Agrégalos en "Ranking de amigos".</p>' : no.length ? `<p class="sub">No comparten su peso: ${no.map(a => esc(a.alias)).join(', ')}.</p>` : ''}`;
-  };
-  const repinta = () => { const c = $('pCuerpo'); if (c && pilaPanel.length && pilaPanel[pilaPanel.length - 1].titulo === 'Peso entre amigos') c.innerHTML = html(); };
-  abrePanel('Peso entre amigos', html, c => { c.onclick = e => {
-    if (!e.target.closest('[data-pa="sw"]')) return;
-    G.pesoAmigos = !G.pesoAmigos; gGuardar(); repinta(); publicar(repinta);
-  }; });
-  publicar(repinta);
+  const otros = todos().filter(a => !a.soyYo), ven = otros.filter(a => Array.isArray(a.stats.ps)), no = otros.filter(a => !Array.isArray(a.stats.ps));
+  return `<section class="grupo"><h3>Mis amigos</h3>
+    <div class="tarjeta"><div class="interruptor"><div><b>Compartir mi peso</b><small>Tus amigos ven tus pesajes de los últimos 6 meses. Si lo apagas, dejan de verlos.</small></div><button class="sw" role="switch" aria-label="Compartir mi peso" aria-checked="${!!G.pesoAmigos}" data-pa="sw"></button></div></div>
+    ${ven.map(ficha).join('')}
+    ${!otros.length ? '<p class="sub">Todavía no tienes amigos agregados. Agrégalos en "Ranking de amigos".</p>' : no.length ? `<p class="sub">No comparten su peso: ${no.map(a => esc(a.alias)).join(', ')}.</p>` : ''}</section>`;
 }
+// solo repinta su parte, para no borrar el peso que estés escribiendo
+const pintaPesoAmigos = () => { const el = $('pesoAmigos'); if (el) el.innerHTML = pesoAmigosHtml(); };
 const fechaCorta = f => new Date(f + 'T12:00').toLocaleDateString('es', { day: 'numeric', month: 'short' });
 
 document.addEventListener('click', e => {
@@ -225,7 +217,7 @@ document.addEventListener('click', e => {
     G.gymOculto = ver ? o.filter(x => x !== k) : o.concat(k); gGuardar(); v.setAttribute('aria-checked', ver); return; }
   const h = e.target.closest('[data-dkh]'); if (h) return hiceDiaK(h.dataset.dkh);
   const d = e.target.closest('[data-dk]'); if (d) return hojaDiaK(d.dataset.dk === '+' ? null : d.dataset.dk);
-  if (e.target.closest('[data-pa="ver"]')) return pesoAmigos();
+  if (e.target.closest('[data-pa="sw"]')) { G.pesoAmigos = !G.pesoAmigos; gGuardar(); pintaPesoAmigos(); publicar(pintaPesoAmigos); return; }
   const b = e.target.closest('[data-mk]'); if (!b) return;
   const k = b.dataset.mk;
   if (k === '+') { const elegir = id => { pilaPanel.length = 0; muestraPanel(); hojaMarca(id); }; elegir.texto = 'Anotar mi marca aquí'; biblioteca(elegir, 'Elige el ejercicio'); }
