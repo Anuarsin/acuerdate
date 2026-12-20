@@ -57,7 +57,7 @@ function tarjetaAmigos() {
 
 // ---------- unirse ----------
 function hojaUnirse() {
-  abreHoja(`<h2>Tu nombre de atleta</h2><p class="sub">Así te verán tus amigos. Ellos ven tus puntajes, tus mejores marcas y cuántos días entrenas; nada más de la app.</p>
+  abreHoja(`<h2>Tu nombre de atleta</h2><p class="sub">Así te verán tus amigos. Ellos ven tus puntajes, tus mejores marcas y cuántos días entrenas. Tu peso solo lo ven si tú lo compartes.</p>
     <label class="campo"><span>Nombre</span><input id="auN" maxlength="24" placeholder="Ej: Anuar" value="${esc((G.amigos && G.amigos.alias) || '')}"></label>
     <div class="pie"><button class="btn btn-tinta" id="auOk">Listo</button></div>`, () => {
     $('auOk').onclick = () => { const n = $('auN').value.replace(/[<>]/g, '').trim(); if (n.length < 2) return $('auN').focus();
@@ -160,7 +160,7 @@ if (!window.Nativo) {
   N.cuentaConfiar = (id, v) => {
     if (!String(id).startsWith('amigos:')) return confiar(id, v);
     const a = JSON.parse(id.slice(7));
-    if (a.a === 'yo') { SIM.yo = SIM.yo || { codigo: 'K7QM2X', id: '1' }; SIM.yo.alias = a.alias; }
+    if (a.a === 'yo') { SIM.yo = SIM.yo || { codigo: 'K7QM2X', id: '1' }; SIM.yo.alias = a.alias; SIM.yo.stats = a.stats; }
     else if (a.a === 'agregar') { const f = falsos[a.codigo.toUpperCase()]; if (!f) SIM.aviso = 'No encontré a nadie con el código ' + a.codigo.toUpperCase() + '. Revísalo.';
       else if (!SIM.amigos.some(x => x.id === f.id)) { SIM.amigos.push(f); SIM.aviso = '¡Ahora tú y ' + f.alias + ' son amigos!'; } }
     else if (a.a === 'aceptar') { const r = SIM.recibidas.find(x => x.id === a.id); SIM.recibidas = SIM.recibidas.filter(x => x.id !== a.id);
