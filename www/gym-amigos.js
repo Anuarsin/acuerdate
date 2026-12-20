@@ -15,7 +15,7 @@ window.alCelulares = r => {
   if (r.amigos) { AM = r.amigos; localStorage.setItem('amigos-cache', JSON.stringify(AM)); if (typeof aplicaCambios === 'function') aplicaCambios(); }
   if (AM && AM.aviso) { toast(AM.aviso); AM.aviso = ''; }
   const f = alLlegarAmigos; alLlegarAmigos = null; if (f) f();
-  if ($('hAmigos') && !pilaPanel.length) $('hAmigos').innerHTML = tarjetaAmigos();
+  if ($('hAmigos') && !pilaPanel.length) { $('hAmigos').innerHTML = tarjetaAmigos(); if (typeof refrescaRankMarcas === 'function') refrescaRankMarcas(); }
 };
 const conectado = () => !!cuentaDe().conectada;
 function pedirAmigos(accion, luego) {

@@ -4,7 +4,7 @@
    - Gym: qué ver (en Ajustes): apagar las tarjetas del gym que no te interesan. Se guarda en G.gymOculto.
    - Mis días de entreno: días por músculo (pierna, pecho…) sin atarlos a la semana; "Hoy hice esto" lo marca en el calendario.
    - Mis marcas: por ejercicio, solo la marca (peso) y las repeticiones; sin fechas ni series. Se guarda en G.prs (kg).
-   - Ranking de marcas: cerrada no muestra nada; adentro, por ejercicio, gana el peso más alto y si empatan, más repeticiones.
+   - Ranking de marcas: cerrada muestra el top 3 del último ejercicio en que alguien mejoró su marca; adentro, por ejercicio, gana el peso más alto y si empatan, más repeticiones.
      Toma lo anotado a mano y también las series de los entrenamientos: vale la mejor de las dos.
      Viaja con el resumen público de amigos (stats.pr), por el mismo camino que el ranking de siempre.
    - Peso entre amigos (dentro de Mi peso): cada uno decide si comparte su peso (G.pesoAmigos, apagado de fábrica). Viaja en stats.ps = [[fecha, kg], …]. */
@@ -17,9 +17,10 @@ function mejoresPRs() {
   for (const s of (G && G.ses) || []) for (const e of s.ej || []) {
     const j = EJI[e.id]; if (!j || j.c === 'estira' || j.c === 'cardio') continue;
     for (const x of e.s || []) { if (!x.ok || !(x.r > 0)) continue;
-      const m = { kg: x.kg || 0, r: x.r };
+      const m = { kg: x.kg || 0, r: x.r, t: s.ini }, o = out[e.id];
       if (!out[e.id] && ++n > 150) break;   // el resumen público tiene un tope de tamaño
-      if (ganaPR(m, out[e.id])) out[e.id] = m; }
+      if (ganaPR(m, o)) out[e.id] = m;
+      else if (o.kg === m.kg && o.r === m.r && !(o.t <= m.t)) out[e.id] = m; }   // repetir la misma marca no cuenta como nueva
   }
   return out;
 }
@@ -31,7 +32,7 @@ const FLECHA = '<svg class="ff" viewBox="0 0 24 24" fill="none" stroke="currentC
 // mis marcas van en el resumen que ven mis amigos
 const misStatsBase = misStats;
 misStats = () => { const s = misStatsBase(), p = mejoresPRs(), pr = {};
-  for (const id in p) pr[id] = { kg: Math.round(p[id].kg * 10) / 10, r: p[id].r };
+  for (const id in p) pr[id] = { kg: Math.round(p[id].kg * 10) / 10, r: p[id].r, t: p[id].t || 0 };
   if (Object.keys(pr).length) s.pr = pr;
   if (G.pesoAmigos) s.ps = pesoPublico();
   return s; };
@@ -40,7 +41,7 @@ misStats = () => { const s = misStatsBase(), p = mejoresPRs(), pr = {};
 let ultimoPub = null;
 function publicaSiCambio() {
   const x = JSON.stringify([mejoresPRs(), G.pesoAmigos ? pesoPublico() : null]);
-  if (ultimoPub !== null && x !== ultimoPub) programaPublicar();
+  if (x !== ultimoPub) programaPublicar();   // la primera vez también: trae lo último de los amigos
   ultimoPub = x;
 }
 
@@ -153,7 +154,7 @@ function hojaMarca(id) {
       const v = String($('mkKg').value).trim().replace(',', '.'), kg = v ? deU(parseFloat(v)) : 0, r = parseInt($('mkR').value, 10);
       if (!(kg >= 0)) return $('mkErr').textContent = 'El peso no es válido.';
       if (!(r > 0)) return $('mkErr').textContent = 'Escribe las repeticiones.';
-      G.prs = Object.assign({}, G.prs, { [id]: { kg, r } }); guardaMarcas(); cierraHoja(); toast('Marca guardada');
+      G.prs = Object.assign({}, G.prs, { [id]: { kg, r, t: p && p.kg === kg && p.r === r ? p.t || 0 : Date.now() } }); guardaMarcas(); cierraHoja(); toast('Marca guardada');
     };
     if ($('mkBorrar')) $('mkBorrar').onclick = () => { delete G.prs[id]; guardaMarcas(); cierraHoja(); };
     setTimeout(() => $('mkKg').focus(), 50);
@@ -162,21 +163,34 @@ function hojaMarca(id) {
 function guardaMarcas() { gGuardar(); if (typeof programaPublicar === 'function') programaPublicar(); pinta(); }
 
 // ---------- ranking de marcas ----------
-function tarjetaRankMarcas() {
-  return `<button class="tarjeta h-rank-marcas" data-mk="ranking"><div class="h-fila-tit"><b>${icoSvg('usuarios')} Ranking de marcas</b>${KEVIN}<span>Ver ${FLECHA}</span></div></button>`;
+const genteMarcas = () => todos().map(a => Object.assign({}, a, { pr: (a.stats && a.stats.pr) || {} }));
+const topMarcas = (g, id) => g.filter(a => a.pr[id]).sort((a, b) => (b.pr[id].kg - a.pr[id].kg) || (b.pr[id].r - a.pr[id].r));
+const podioMarcas = (l, id) => `<ol class="h-podio m-rank">${l.map((a, i) => `<li class="${a.soyYo ? 'yo' : ''}"><span class="h-pos p${i + 1}">${i + 1}</span><b>${esc(a.alias)}</b><em>${textoPR(a.pr[id])}</em></li>`).join('')}</ol>`;
+/* la última marca que alguien mejoró: { id, t, a }. Las viejas no traen fecha: entonces, el ejercicio con más gente */
+function ultimaMarca(g) {
+  let u = null;
+  for (const a of g) for (const id in a.pr) { const t = +a.pr[id].t || 0, n = t ? 0 : g.filter(z => z.pr[id]).length;
+    if (!u || t > u.t || (t === u.t && n > u.n)) u = { id, t, n, a }; }
+  return u;
 }
+function tarjetaRankMarcas() {
+  const g = genteMarcas(), u = ultimaMarca(g);
+  return `<button class="tarjeta h-rank-marcas" data-mk="ranking"><div class="h-fila-tit"><b>${icoSvg('usuarios')} Ranking de marcas</b>${KEVIN}<span>Ver ${FLECHA}</span></div>
+    ${u ? `<p class="m-ult"><b>${esc(nombreEj(u.id))}</b>${u.t ? `<small>${u.a.soyYo ? 'Tu marca' : 'Marca de ' + esc(u.a.alias)} · ${haceCuantoDia(u.t)}</small>` : ''}</p>${podioMarcas(topMarcas(g, u.id).slice(0, 3), u.id)}`
+      : '<p class="sub">Registra un entrenamiento y aquí sale el top de la última marca.</p>'}</button>`;
+}
+// llegó algo de los amigos: la tarjeta se pone al día
+function refrescaRankMarcas() { const el = document.querySelector('#hKevin > .h-rank-marcas'); if (el) { el.outerHTML = tarjetaRankMarcas(); aplicaOcultos(); } }
 function rankingMarcas() {
   if (!conectado() || !G.amigos || !G.amigos.alias) return toast('Primero únete al ranking de amigos (la tarjeta de arriba).');
-  let ej = null;
-  const gente = () => todos().map(a => Object.assign({}, a, { pr: (a.stats && a.stats.pr) || {} }));
+  const u = ultimaMarca(genteMarcas()); let ej = u && u.id;
   const html = () => {
-    const g = gente(), ids = [...new Set(g.flatMap(a => Object.keys(a.pr)))].sort((x, y) => nombreEj(x).localeCompare(nombreEj(y)));
+    const g = genteMarcas(), ids = [...new Set(g.flatMap(a => Object.keys(a.pr)))].sort((x, y) => nombreEj(x).localeCompare(nombreEj(y)));
     if (!ids.length) return '<p class="sub">Todavía no hay marcas. Registra un entrenamiento o anota la tuya en "Mis marcas".</p>';
     if (!ids.includes(ej)) ej = ids.find(id => g[0].pr[id]) || ids[0];
-    const l = g.filter(a => a.pr[ej]).sort((a, b) => (b.pr[ej].kg - a.pr[ej].kg) || (b.pr[ej].r - a.pr[ej].r));
     return `<div class="chips g-filtros m-ejs">${ids.map(id => `<button class="chip${id === ej ? ' on' : ''}" data-mej="${esc(id)}">${esc(nombreEj(id))}</button>`).join('')}</div>
       <p class="sub">Gana el peso más alto; si empatan, quien hizo más repeticiones. Se actualiza solo con tus entrenamientos.</p>
-      <ol class="h-podio m-rank">${l.map((a, i) => `<li class="${a.soyYo ? 'yo' : ''}"><span class="h-pos p${i + 1}">${i + 1}</span><b>${esc(a.alias)}</b><em>${textoPR(a.pr[ej])}</em></li>`).join('')}</ol>`;
+      ${podioMarcas(topMarcas(g, ej), ej)}`;
   };
   const alAbrir = c => { c.onclick = e => { const b = e.target.closest('[data-mej]'); if (!b) return; ej = b.dataset.mej; c.innerHTML = html(); }; };
   abrePanel('Ranking de marcas', html, alAbrir);
