@@ -115,12 +115,58 @@ public class Nube {
         return res;
     }
 
+    /** La APK se baja por detrás mientras se usa la app (files/apk/acuerdate-N.apk) y se instala la próxima vez que se abre. */
+    static File apkArchivo(Context c, int v) { return new File(c.getFilesDir(), "apk/acuerdate-" + v + ".apk"); }
+
+    /** Versión de la APK ya bajada y más nueva que la instalada (0 si no hay). Borra las que ya se instalaron. */
+    static int apkLista(Context c) {
+        File[] l = new File(c.getFilesDir(), "apk").listFiles();
+        if (l == null) return 0;
+        int mejor = 0;
+        for (File f : l) {
+            String n = f.getName();
+            if (!n.startsWith("acuerdate-") || !n.endsWith(".apk")) continue;   // las .part son descargas a medias
+            int v;
+            try { v = Integer.parseInt(n.substring(10, n.length() - 4)); } catch (Exception e) { continue; }
+            if (v > apkActual(c)) mejor = Math.max(mejor, v); else f.delete();
+        }
+        return mejor;
+    }
+
+    interface Avance { void va(int porcentaje); }
+
+    /** Baja la APK v por partes; solo queda con su nombre final si llegó completa. */
+    static boolean bajarApk(Context c, int v, Avance av) {
+        File dst = apkArchivo(c, v);
+        if (dst.isFile()) return true;
+        dst.getParentFile().mkdirs();
+        File parte = new File(dst.getPath() + ".part");
+        try {
+            HttpURLConnection h = (HttpURLConnection) new URL(SERVIDOR + "Acuerdate.apk?t=" + System.currentTimeMillis()).openConnection();
+            h.setConnectTimeout(10000); h.setReadTimeout(60000); h.setUseCaches(false);
+            if (h.getResponseCode() != 200) return false;
+            long total = h.getContentLengthLong(), n = 0;
+            try (InputStream in = h.getInputStream(); OutputStream o = new FileOutputStream(parte)) {
+                byte[] b = new byte[65536]; int r, ult = -1;
+                while ((r = in.read(b)) > 0) {
+                    o.write(b, 0, r); n += r;
+                    if (total > 0) { int p = (int) (100 * n / total); if (p != ult) { ult = p; av.va(p); } }
+                }
+            }
+            if (total > 0 && n != total) { parte.delete(); return false; }
+            return parte.renameTo(dst);
+        } catch (Exception e) { parte.delete(); return false; }
+    }
+
     /** Baja el .apk nuevo y lo instala encima (los datos se quedan). En Android 12+, si la app se instaló a sí misma
      * la vez anterior, Android no pide confirmar; la primera vez sí. Al terminar, Receptor vuelve a abrir la app. */
     static String instalarApk(Activity a) {
         try {
             if (!a.getPackageManager().canRequestPackageInstalls()) return "permiso";   // la pantalla abre el ajuste
-            byte[] apk = bajar(SERVIDOR + "Acuerdate.apk?t=" + System.currentTimeMillis());
+            int lista = apkLista(a);   // la que ya se bajó por detrás; si no hay, se baja ahora
+            byte[] apk;
+            if (lista > 0) { try (InputStream in = new FileInputStream(apkArchivo(a, lista))) { apk = leer(in); } }
+            else apk = bajar(SERVIDOR + "Acuerdate.apk?t=" + System.currentTimeMillis());
             PackageInstaller pi = a.getPackageManager().getPackageInstaller();
             PackageInstaller.SessionParams p = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
             p.setAppPackageName(a.getPackageName());

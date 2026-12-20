@@ -728,30 +728,44 @@ document.addEventListener('click', e => {
 setInterval(() => { if (N.cuentaLlego && !document.hidden && N.cuentaLlego()) alNube({ llego: true }); }, 3000);
 
 // ---------- actualizaciones: la app se pone al día sola desde el servidor ----------
-let apkNueva = 0, recargar = false, ultRevision = 0;
+// Lo nuevo se baja por detrás mientras se usa la app y entra la próxima vez que se abre:
+//  - pantalla (www): ya queda guardada; se recarga cuando la app no está a la vista (no se nota), o al abrirla.
+//  - APK: se baja con la barrita de arriba y se instala al abrir la app (o al volver tras 2 min fuera): eso sí la cierra y reabre.
+let apkNueva = 0, recargar = false, webLista = false, bajandoApk = false, ultRevision = 0;
 function revisarNube() { if (N.actualizar && !recargar && Date.now() - ultRevision > 20000) { ultRevision = Date.now(); N.actualizar(); } }
 // con la app abierta: cada toque revisa si hay algo nuevo (como mucho cada 20 s)
 document.addEventListener('pointerdown', revisarNube, { passive: true, capture: true });
-// barrita de arriba mientras baja una actualización con la app abierta
+// barrita de arriba mientras baja una actualización
 const barraAct = (pct, txt) => { const b = $('barraAct'); b.hidden = false; b.querySelector('i').style.width = pct + '%'; if (txt) b.querySelector('span').textContent = txt; };
-// al abrir: pantalla de "Buscando actualizaciones…" hasta saber si hay algo nuevo; si lo hay, entra ya actualizada
+const quitaBarra = () => { $('barraAct').hidden = true; };
 const arranque = $('arranque');
 let arrTope = 0;
 function entra() { clearTimeout(arrTope); if (arranque.hidden || arranque.classList.contains('fuera')) return; arranque.classList.add('fuera'); setTimeout(() => arranque.hidden = true, 300); }
-window.alProgreso = (i, n) => { if (arranque.hidden || arranque.classList.contains('fuera')) return barraAct(Math.round(100 * i / n), `Actualizando… ${i} de ${n}`); clearTimeout(arrTope); arrTope = setTimeout(entra, 20000); arranque.classList.add('con-progreso');
-  $('arrTxt').textContent = `Actualizando… ${i} de ${n}`; $('arrBar').style.width = Math.round(100 * i / n) + '%'; };
+window.alProgreso = (i, n) => barraAct(Math.round(100 * i / n), 'Actualizando…');
 window.alActualizar = r => {
-  if (!arranque.hidden && !arranque.classList.contains('fuera')) {
-    // todo en una sola actualización: si hay APK nueva, se instala de una (la app se cierra y se vuelve a abrir)
-    const intento = JSON.parse(localStorage.getItem('apk-intento') || '{}');   // si falló hace poco, no insiste al abrir: queda el botón
-    if (r.apk && puedeInstalar() === true && !(intento.v === r.apk && Date.now() - intento.t < 10 * 60000)) { apkNueva = r.apk; localStorage.setItem('apk-intento', JSON.stringify({ v: r.apk, t: Date.now() })); if (r.web) sessionStorage.setItem('nota-act', r.nota || 'Ya tienes lo último');
-      $('arrTxt').textContent = 'Instalando la versión nueva…'; $('arrBar').style.width = '100%'; clearTimeout(arrTope); arrTope = setTimeout(entra, 15000); return N.instalarApk(); }
-    if (r.web) { sessionStorage.setItem('nota-act', r.nota || 'Ya tienes lo último'); $('arrTxt').textContent = 'Listo, entrando…'; $('arrBar').style.width = '100%'; return location.reload(); }
-    entra();
+  if (r.apk) {
+    if (N.bajarApk) { if (+N.apkLista() !== r.apk && !bajandoApk) { bajandoApk = true; barraAct(0, 'Actualizando… 0%'); N.bajarApk(r.apk); } }
+    else if (r.apk !== apkNueva) { apkNueva = r.apk; if (libre()) pinta(); }   // APK vieja sin descarga por detrás: botón "Instalar"
   }
-  if (r.apk && r.apk !== apkNueva) { apkNueva = r.apk; if (libre()) pinta(); }
-  if (r.web) { recargar = true; sessionStorage.setItem('nota-act', r.nota || 'Ya tienes lo último'); barraAct(100, libre() ? 'Actualizando…' : 'Actualización lista: se aplica al cerrar esto'); }
+  if (r.web) { webLista = true; sessionStorage.setItem('nota-act', r.nota || 'Ya tienes lo último'); }
+  if (!bajandoApk) quitaBarra();
 };
+window.alBajarApk = p => barraAct(p, `Actualizando… ${p}%`);
+window.alApkLista = ok => { bajandoApk = false; quitaBarra(); if (ok) toast('Actualización lista: se instala la próxima vez que abras la app'); };
+// Instala la APK que ya se bajó (al abrir o al volver tras 2 min fuera). Si falló hace poco, no insiste: queda el botón.
+function instalarLista() {
+  const v = N.apkLista ? +N.apkLista() : 0;
+  if (!v) return false;
+  if (puedeInstalar() !== true) { apkNueva = v; return false; }
+  const intento = JSON.parse(localStorage.getItem('apk-intento') || '{}');
+  if (intento.v === v && Date.now() - intento.t < 10 * 60000) { apkNueva = v; return false; }
+  localStorage.setItem('apk-intento', JSON.stringify({ v, t: Date.now() }));
+  arranque.hidden = false; arranque.classList.remove('fuera'); arranque.classList.add('con-progreso');
+  $('arrTxt').textContent = 'Instalando la versión nueva…'; $('arrBar').style.width = '100%';
+  clearTimeout(arrTope); arrTope = setTimeout(entra, 15000);
+  N.instalarApk();
+  return true;
+}
 window.alInstalar = r => { if (r === 'permiso') { entra(); abrirPermisoInstalar(); } else if (r !== 'ok') { toast(r); entra(); } pinta(); };
 // Android rechaza la actualización si Acuérdate no puede "instalar apps desconocidas": se pide antes
 const puedeInstalar = () => { try { return JSON.parse(N.permisos()).instalar; } catch (e) { return undefined; } };   // undefined: APK vieja, no sabe
@@ -774,12 +788,19 @@ function instalarApk(b) {
   if (b) { b.disabled = true; b.textContent = 'Bajando…'; }
   N.instalarApk();
 }
-setInterval(() => { if (recargar && libre() && !document.hidden) location.reload(); }, 2000);
+setInterval(() => { if (recargar && libre() && !document.hidden) location.reload(); }, 2000);   // cambios que llegaron de la cuenta
+let ocultaDesde = 0;
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { if (recargar && libre()) location.reload(); } else revisarNube();
+  if (document.hidden) { ocultaDesde = Date.now(); if ((recargar || webLista) && libre()) location.reload(); return; }
+  const tras = ocultaDesde && Date.now() - ocultaDesde >= 2 * 60000;
+  ocultaDesde = 0;
+  if (!(tras && libre() && instalarLista())) revisarNube();
 });
-if (N.actualizar && !sessionStorage.getItem('nota-act')) { ultRevision = Date.now(); N.actualizar(); arrTope = setTimeout(entra, 7000); }   // sin internet o lento: entra igual
-else entra();
+// al abrir no se espera a internet: si hay una APK ya bajada se instala; si no, se entra de una y se revisa por detrás
+if (!instalarLista()) {
+  entra();
+  if (N.actualizar && !sessionStorage.getItem('nota-act')) { ultRevision = Date.now(); N.actualizar(); }
+}
 if (sessionStorage.getItem('nota-act')) { const n = sessionStorage.getItem('nota-act'); sessionStorage.removeItem('nota-act'); setTimeout(() => toast('App actualizada: ' + n), 600); }
 
 // al recargarse por una actualización vuelve a la misma sección y al mismo punto de la pantalla, no al inicio

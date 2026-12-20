@@ -169,6 +169,17 @@ public class MainActivity extends Activity implements SensorEventListener {
                 runOnUiThread(new Runnable() { public void run() { web.evaluateJavascript("window.alActualizar && alActualizar(" + r + ")", null); } });
             } }).start();
         }
+        /** versión de la APK ya bajada por detrás (0 si no hay) */
+        @JavascriptInterface public int apkLista() { return Nube.apkLista(MainActivity.this); }
+        /** baja la APK por detrás y avisa el avance (alBajarApk) y el final (alApkLista) */
+        @JavascriptInterface public void bajarApk(final int v) {
+            new Thread(new Runnable() { public void run() {
+                final boolean ok = Nube.bajarApk(MainActivity.this, v, new Nube.Avance() { public void va(final int p) {
+                    runOnUiThread(new Runnable() { public void run() { web.evaluateJavascript("window.alBajarApk && alBajarApk(" + p + ")", null); } });
+                } });
+                runOnUiThread(new Runnable() { public void run() { web.evaluateJavascript("window.alApkLista && alApkLista(" + ok + ")", null); } });
+            } }).start();
+        }
         @JavascriptInterface public void instalarApk() {
             new Thread(new Runnable() { public void run() {
                 final String r = Nube.instalarApk(MainActivity.this);
