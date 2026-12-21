@@ -3,7 +3,7 @@
    y llevan la etiqueta "Idea de Kevin".
    - Gym: qué ver (en Ajustes): apagar las tarjetas del gym que no te interesan. Se guarda en G.gymOculto.
    - Mis días de entreno: días por músculo (pierna, pecho…) sin atarlos a la semana; "Hoy hice esto" lo marca en el calendario.
-   - Mis marcas: por ejercicio, solo la marca (peso) y las repeticiones; sin fechas ni series. Se guarda en G.prs (kg).
+   - Mis marcas: por ejercicio, solo la marca (peso) y las repeticiones; sin fechas ni series. Salen solas de los entrenamientos y también se anotan a mano (G.prs, en kg).
    - Ranking de marcas: cerrada muestra el top 3 del último ejercicio en que alguien mejoró su marca; adentro, por ejercicio, gana el peso más alto y si empatan, más repeticiones.
      Toma lo anotado a mano y también las series de los entrenamientos: vale la mejor de las dos.
      Viaja con el resumen público de amigos (stats.pr), por el mismo camino que el ranking de siempre.
@@ -136,12 +136,16 @@ function hiceDiaK(id) {
 }
 
 // ---------- mis marcas ----------
+const MARCAS_VISTA = 8; let todasMarcas = false;   // cerrada: solo las más recientes
 function tarjetaMarcas() {
-  const p = mejoresPRs(), ids = Object.keys(misPRs()).sort((x, y) => nombreEj(x).localeCompare(nombreEj(y)));
+  const p = mejoresPRs(), total = Object.keys(p).length;
+  let ids = Object.keys(p).sort((x, y) => (p[y].t || 0) - (p[x].t || 0));
+  if (!todasMarcas) ids = ids.slice(0, MARCAS_VISTA);
+  ids.sort((x, y) => nombreEj(x).localeCompare(nombreEj(y)));
   return `<article class="tarjeta h-marcas"><div class="h-fila-tit"><b>${icoSvg('trofeo')} Mis marcas</b>${KEVIN}</div>
     ${ids.length ? `<ul class="m-lista">${ids.map(id => `<li><button data-mk="${esc(id)}"><span>${esc(nombreEj(id))}</span><em>${textoPR(p[id])}</em></button></li>`).join('')}</ul>`
-      : '<p class="sub">Anota tu mejor marca de cada ejercicio: solo el peso y las repeticiones.</p>'}
-    <div class="pie"><button class="btn btn-tinta" data-mk="+">Anotar marca</button></div></article>`;
+      : '<p class="sub">Registra un entrenamiento y tus mejores marcas salen aquí solas. También puedes anotarlas a mano.</p>'}
+    <div class="pie">${total > MARCAS_VISTA ? `<button class="btn btn-claro" data-mk="todas">${todasMarcas ? 'Ver menos' : `Ver todas (${total})`}</button>` : ''}<button class="btn btn-tinta" data-mk="+">Anotar marca</button></div></article>`;
 }
 function hojaMarca(id) {
   const p = mejoresPRs()[id], aMano = !!misPRs()[id];
@@ -154,7 +158,8 @@ function hojaMarca(id) {
       const v = String($('mkKg').value).trim().replace(',', '.'), kg = v ? deU(parseFloat(v)) : 0, r = parseInt($('mkR').value, 10);
       if (!(kg >= 0)) return $('mkErr').textContent = 'El peso no es válido.';
       if (!(r > 0)) return $('mkErr').textContent = 'Escribe las repeticiones.';
-      G.prs = Object.assign({}, G.prs, { [id]: { kg, r, t: p && p.kg === kg && p.r === r ? p.t || 0 : Date.now() } }); guardaMarcas(); cierraHoja(); toast('Marca guardada');
+      G.prs = Object.assign({}, G.prs, { [id]: { kg, r, t: p && p.kg === kg && p.r === r ? p.t || 0 : Date.now() } }); guardaMarcas(); cierraHoja();
+      const m = mejoresPRs()[id]; toast(ganaPR(m, { kg, r }) ? `Tu mejor marca sigue siendo ${textoPR(m)}, de un entrenamiento` : 'Marca guardada');
     };
     if ($('mkBorrar')) $('mkBorrar').onclick = () => { delete G.prs[id]; guardaMarcas(); cierraHoja(); };
     setTimeout(() => $('mkKg').focus(), 50);
@@ -235,6 +240,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-mk]'); if (!b) return;
   const k = b.dataset.mk;
   if (k === '+') { const elegir = id => { pilaPanel.length = 0; muestraPanel(); hojaMarca(id); }; elegir.texto = 'Anotar mi marca aquí'; biblioteca(elegir, 'Elige el ejercicio'); }
+  else if (k === 'todas') { todasMarcas = !todasMarcas; const el = document.querySelector('#hKevin > .h-marcas'); if (el) { el.outerHTML = tarjetaMarcas(); aplicaOcultos(); } }
   else if (k === 'ranking') rankingMarcas();
   else hojaMarca(k);
 });
