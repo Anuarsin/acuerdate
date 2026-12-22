@@ -53,13 +53,19 @@ body.con-captura #app { padding-bottom: calc(170px + var(--abajo)); }
 .h-podio.m-rank li { grid-template-columns: 30px minmax(0, 1fr) auto; }
 .h-podio.m-rank em { white-space: nowrap; }
 .h-podio.m-rank b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* ranking de marcas: lista vertical, cada ejercicio se abre con su ranking */
+.m-ejs li { background: var(--hoja); border-radius: var(--r-medio); box-shadow: var(--sombra); min-width: 0; }
+.m-ejs li.sub { background: none; box-shadow: none; }
+.g-lista.m-ejs button { background: none; box-shadow: none; }
+.m-ejs button > .ff { width: 22px; height: 22px; flex: none; color: var(--tenue); transform: rotate(90deg); transition: transform .15s; }
+.m-ejs .abierto button > .ff { transform: rotate(-90deg); }
+.m-ejs .h-podio { padding: 2px 10px 12px; }
 .h-rank-marcas { display: block; width: 100%; text-align: left; }
 .m-ult { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 10px; margin: 10px 0 8px; }
 .m-ult small { color: var(--tenue); }
 /* peso entre amigos */
 .pa-nom { margin: 18px 0 0; font-size: 17px; }
 .c-cambios.tres { grid-template-columns: repeat(3, 1fr); }
-.m-ejs { flex-wrap: wrap; margin-bottom: 8px; }
 /* barrita de arriba: actualización bajando con la app abierta */
 .barra-act { position: fixed; top: 0; left: 0; right: 0; z-index: 9998; height: 22px; display: flex; align-items: center; justify-content: center; font-size: 12px; color: var(--tinta); background: var(--hoja, #fff); box-shadow: 0 1px 0 var(--linea, #E8E6E2); }
 .barra-act[hidden] { display: none; }
