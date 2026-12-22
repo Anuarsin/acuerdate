@@ -19,7 +19,9 @@ function cartasDe() {
   // v3 (13 dic 2026, sobres mezclados y 671 cartas): álbum, sobres y sobre de bienvenida vuelven a cero para todos; el nivel del pase se conserva
   if (!G.cartas || G.cartas.v !== 3) { const a = G.cartas && G.cartas.v === 2 ? G.cartas : null;
     G.cartas = { v: 3, desde: a ? a.desde : hoyF(), desdeTs: Date.now(), nivel: a ? a.nivel || 0 : 0, dados: a ? Object.fromEntries(Object.entries(a.dados || {}).filter(([k]) => /^(meta|sem)-/.test(k))) : {} }; }
-  G.cartas = Object.assign({ sobres: 0, nuevas: [], pegadas: {}, rep: {}, esc: {}, aplic: {}, dados: {}, abiertos: 0 }, G.cartas);
+  // se completa el mismo objeto: si se cambia por otro, quien ya lo tenía guarda en una copia perdida
+  const base = { sobres: 0, nuevas: [], pegadas: {}, rep: {}, esc: {}, aplic: {}, dados: {}, abiertos: 0 };
+  for (const k in base) if (!(k in G.cartas)) G.cartas[k] = base[k];
   return G.cartas;
 }
 const tengo = id => { const C = cartasDe(); return !!C.pegadas[id] || C.nuevas.includes(id); };
