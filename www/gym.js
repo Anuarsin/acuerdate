@@ -68,7 +68,12 @@ const gUid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,
 
 // ---------- unidades ----------
 const LB = 2.20462;
-const gU = () => (G.perfil && G.perfil.u) || 'kg';
+let uVer = '';                                                 // unidad de la hoja que se está pintando (manda sobre la del perfil)
+const gU = () => uVer || (G.perfil && G.perfil.u) || 'kg';
+const conU = (u, f) => { const antes = uVer; uVer = u; try { return f(); } finally { uVer = antes; } };
+const uPesas = () => G.uUlt || gU();                           // la última que usaste al anotar pesas
+/* interruptor Kilos | Libras: cambia todas las series a la vez */
+const uniSel = u => `<div class="u-sel" role="group" aria-label="Unidad del peso">${[['kg', 'Kilos'], ['lb', 'Libras']].map(([k, t]) => `<button type="button" data-uni="${k}" aria-pressed="${u === k}">${t}</button>`).join('')}</div>`;
 const aU = kg => gU() === 'lb' ? kg * LB : kg;                 // kg → unidad que ves
 const deU = v => gU() === 'lb' ? v / LB : v;                   // lo que escribes → kg
 const gNum = n => (Math.round(n * 10) / 10).toString().replace(/\.0$/, '');
@@ -413,8 +418,9 @@ function pita() {
   toast('Descanso terminado: siguiente serie');
 }
 
-function pintaSesion() {
-  const a = G.activa; if (!a) return;
+function pintaSesion() { if (G.activa) conU(uPesas(), pintaSesionU); }
+function pintaSesionU() {
+  const a = G.activa;
   const anterior = id => (historia(id)[0] || {}).sets || [];
   $('sesion').innerHTML = `
     <header class="s-top">
@@ -423,6 +429,7 @@ function pintaSesion() {
       <button class="btn btn-rojo-lleno chico" id="sFin">Terminar</button>
     </header>
     <div class="s-cuerpo">
+      ${a.ej.length ? uniSel(gU()) : ''}
       ${a.ej.map((x, i) => { const e = EJI[x.id], ant = anterior(x.id), sg = sugerir(x.id), r = rango(e), todos = x.s.length && x.s.every(s => s.ok);
         return `<article class="s-ej" data-i="${i}">
           <header><button class="s-ej-tit" data-det="${x.id}">${gFoto(x.id, 'g-mini')}<span><b>${esc(e.n)}</b><small>${e.m.map(m => G_MUS[m]).join(', ')}${r ? `, ${r[0]}–${r[1]} reps` : ''}</small></span></button>
@@ -447,8 +454,9 @@ function pintaSesion() {
   tic();
 }
 
-function sesEvento(e) {
-  const a = G.activa; if (!a) return;
+function sesEvento(e) { if (G.activa) conU(uPesas(), () => sesEventoU(e)); }
+function sesEventoU(e) {
+  const a = G.activa;
   const b = e.target.closest('button');
   if (e.type === 'change' || e.type === 'input') {
     const t = e.target, k = t.dataset.kg || t.dataset.r; if (!k) { if (t.id === 'sNom') { a.nom = t.value.trim(); gGuardar(); } return; }
@@ -459,6 +467,7 @@ function sesEvento(e) {
   }
   if (!b) return;
   const ds = b.dataset;
+  if (ds.uni) { G.uUlt = ds.uni; gGuardar(); return pintaSesion(); }
   if (b.id === 'sMin') return minimizaSesion();
   if (b.id === 'sFin') return terminar();
   if (b.id === 'sAgregar') return biblioteca(id => { a.ej.push(nuevoEj(id)); gGuardar(); pilaPanel.length = 0; muestraPanel(); pintaSesion(); toast('Agregado'); }, 'Agregar ejercicio');
@@ -485,7 +494,7 @@ function sesEvento(e) {
 }
 
 function terminar() {
-  const a = G.activa, hechos = a.ej.map(x => Object.assign({}, x, { s: x.s.filter(s => s.ok && s.r > 0) })).filter(x => x.s.length);
+  const a = G.activa, hechos = a.ej.map(x => Object.assign({}, x, { s: x.s.filter(s => s.ok && s.r > 0).map(s => Object.assign({}, s, { u: uPesas() })) })).filter(x => x.s.length);
   if (!hechos.length && !(a.cardio && a.cardio.length)) return toast('Marca al menos una serie con ✓ o agrega cardio');
   const fin = Date.now(), min = Math.max(1, Math.round((fin - a.ini) / 60000));
   const prs = [];
