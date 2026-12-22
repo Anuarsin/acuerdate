@@ -1,7 +1,7 @@
 {
- "web": 41,
+ "web": 42,
  "apk": 17,
- "nota": "Ranking de marcas en lista vertical con buscador",
+ "nota": "La pantalla nueva entra sola sin cerrar la app",
  "archivos": [
   "alerta.css",
   "alerta.html",
