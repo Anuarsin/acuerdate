@@ -728,8 +728,8 @@ document.addEventListener('click', e => {
 setInterval(() => { if (N.cuentaLlego && !document.hidden && N.cuentaLlego()) alNube({ llego: true }); }, 3000);
 
 // ---------- actualizaciones: la app se pone al día sola desde el servidor ----------
-// Lo nuevo se baja por detrás mientras se usa la app y entra la próxima vez que se abre:
-//  - pantalla (www): ya queda guardada; se recarga cuando la app no está a la vista (no se nota), o al abrirla.
+// Lo nuevo se baja por detrás mientras se usa la app:
+//  - pantalla (www): entra sola, sin cerrar la app, apenas la persona lleva 3 s quieta (o al salir de la app). Vuelve al mismo lugar.
 //  - APK: se baja con la barrita de arriba y se instala al abrir la app (o al volver tras 2 min fuera): eso sí la cierra y reabre.
 let apkNueva = 0, recargar = false, webLista = false, bajandoApk = false, ultRevision = 0;
 function revisarNube() { if (N.actualizar && !recargar && Date.now() - ultRevision > 20000) { ultRevision = Date.now(); N.actualizar(); } }
@@ -789,6 +789,12 @@ function instalarApk(b) {
   N.instalarApk();
 }
 setInterval(() => { if (recargar && libre() && !document.hidden) location.reload(); }, 2000);   // cambios que llegaron de la cuenta
+// pantalla nueva con la app abierta: no interrumpe si está tocando, escribiendo, en un descanso, con un aviso a la vista o bajando la APK
+let ultToque = Date.now();
+['pointerdown', 'scroll', 'input'].forEach(t => document.addEventListener(t, () => { ultToque = Date.now(); }, { passive: true, capture: true }));
+const quieto = () => Date.now() - ultToque > 3000 && !$('iCaptura').value.trim() && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '')
+  && $('aviso').hidden && !bajandoApk && !(typeof descanso !== 'undefined' && descanso);
+setInterval(() => { if (webLista && !document.hidden && libre() && quieto()) location.reload(); }, 1000);
 let ocultaDesde = 0;
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { ocultaDesde = Date.now(); if ((recargar || webLista) && libre()) location.reload(); return; }
