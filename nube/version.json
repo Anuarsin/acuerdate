@@ -1,7 +1,7 @@
 {
- "web": 38,
+ "web": 39,
  "apk": 17,
- "nota": "Quita la etiqueta Idea de Kevin de las tarjetas del gym",
+ "nota": "El aviso de subir de nivel sale una sola vez y suma el sobre",
  "archivos": [
   "alerta.css",
   "alerta.html",
