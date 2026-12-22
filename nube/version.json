@@ -1,7 +1,7 @@
 {
- "web": 39,
+ "web": 40,
  "apk": 17,
- "nota": "El aviso de subir de nivel sale una sola vez y suma el sobre",
+ "nota": "Botón Kilos | Libras que cambia todas las series a la vez",
  "archivos": [
   "alerta.css",
   "alerta.html",

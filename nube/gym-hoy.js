@@ -263,8 +263,8 @@ function refrescaDia(f) {
 // ---------- anotar / editar un ejercicio de un día ----------
 function hojaEj(id, f) {
   const e = EJI[id], s0 = diaLibre(f), ya = s0 && s0.ej.find(x => x.id === id);
-  const sg = sugerirAntes(id, f), ant = (historia(id).find(h => ymd(h.ses.ini) < f) || {}).sets || [];
-  let u = G.uUlt || gU();
+  const ant = (historia(id).find(h => ymd(h.ses.ini) < f) || {}).sets || [];
+  let u = uPesas(), sg = conU(u, () => sugerirAntes(id, f));
   let conPeso = e.e !== 'cuerpo' || !!(ya && ya.s.some(z => z.kg > 0));
   let filas = ya ? ya.s.map(z => ({ v: z.kg ? +gNum(z.u === 'lb' ? z.kg * LB : z.kg) : '', u: z.u || 'kg', r: z.r })) :
     [...Array(Math.max(3, Math.min(ant.length, 5)))].map((_, i) => ({ v: '', u, r: '' }));
@@ -274,10 +274,14 @@ function hojaEj(id, f) {
       <span class="h-por">×</span><label class="h-in r"><input inputmode="numeric" data-r="${i}" value="${z.r}" placeholder="${ph(i).r}" aria-label="Repeticiones serie ${i + 1}"><small>reps</small></label>
       <button type="button" class="h-borra" data-b="${i}" aria-label="Borrar serie">×</button>
       <small class="h-conv" id="hc${i}"></small></div>`;
+  // lo de arriba (sugerencia, la vez pasada, meta) sale en la misma unidad que las series
+  const antes = () => conU(u, () => `${sg.txt ? `<div class="g-sug"><b>Para ${f === hoyF() ? 'hoy' : 'ese día'}</b>${esc(sg.txt)}</div>` : ''}
+    ${ant.length ? `<p class="h-antes">La vez pasada: ${ant.map(z => (z.kg ? coma(gNum(aU(z.kg))) + ' ' + u + ' × ' : '') + z.r).join(' · ')}</p>` : ''}
+    ${lineaMetaEj(id)}`);
+  const unidad = () => conPeso ? uniSel(filas.every(z => z.u === filas[0].u) ? filas[0].u : '') : '';
   abreHoja(`<div class="h-hoja-top">${gFoto(id, 'g-mini')}<div><h2>${esc(e.n)}</h2><p class="sub">${fechaLarga(f)} · ${e.m.map(m => G_MUS[m]).join(', ')}</p></div></div>
-    ${sg.txt ? `<div class="g-sug"><b>Para ${f === hoyF() ? 'hoy' : 'ese día'}</b>${esc(sg.txt)}</div>` : ''}
-    ${ant.length ? `<p class="h-antes">La vez pasada: ${ant.map(z => (z.kg ? coma(aU(z.kg)) + '×' : '') + z.r).join(' · ')}</p>` : ''}
-    ${lineaMetaEj(id)}
+    <div id="hAntes">${antes()}</div>
+    <div id="hUni">${unidad()}</div>
     <div id="hSeries">${filas.map(fila).join('')}</div>
     <button class="enlace" id="hMasSerie">+ Otra serie</button>
     ${!conPeso ? '<button class="enlace" id="hLastre">Usé peso extra (lastre)</button>' : ''}
@@ -288,13 +292,15 @@ function hojaEj(id, f) {
       filas[i].v = v ? v.value.replace(',', '.') : ''; filas[i].r = r.value; }); };
     const conv = i => { const z = filas[i], n = parseFloat(String(z.v).replace(',', '.')), c = $('hc' + i); if (!c) return;
       c.textContent = n > 0 ? '= ' + coma(z.u === 'lb' ? n / LB : n * LB) + (z.u === 'lb' ? ' kg' : ' lb') : ''; };
-    const repinta = () => { $('hSeries').innerHTML = filas.map(fila).join(''); filas.forEach((_, i) => conv(i)); };
+    const pasa = (z, a) => { if (z.u === a) return; const n = parseFloat(z.v); if (n > 0) z.v = +gNum(a === 'lb' ? n * LB : n / LB); z.u = a; };
+    const repinta = () => { $('hAntes').innerHTML = antes(); $('hUni').innerHTML = unidad(); $('hSeries').innerHTML = filas.map(fila).join(''); filas.forEach((_, i) => conv(i)); };
     filas.forEach((_, i) => conv(i));
     h.addEventListener('input', ev => { const t = ev.target; if (t.dataset.v != null) { filas[+t.dataset.v].v = t.value; conv(+t.dataset.v); } if (t.dataset.r != null) filas[+t.dataset.r].r = t.value; });
     h.onclick = ev => {
       const b = ev.target.closest('button'); if (!b) return;
-      if (b.dataset.u != null) { lee(); const i = +b.dataset.u, z = filas[i], n = parseFloat(z.v);
-        z.u = z.u === 'kg' ? 'lb' : 'kg'; if (n > 0) z.v = +gNum(z.u === 'lb' ? n * LB : n / LB); u = z.u; G.uUlt = u; repinta(); }
+      const usa = a => { u = a; G.uUlt = a; sg = conU(u, () => sugerirAntes(id, f)); repinta(); };
+      if (b.dataset.uni) { lee(); filas.forEach(z => pasa(z, b.dataset.uni)); usa(b.dataset.uni); }
+      else if (b.dataset.u != null) { lee(); const z = filas[+b.dataset.u]; pasa(z, z.u === 'kg' ? 'lb' : 'kg'); usa(z.u); }   // solo esa serie
       else if (b.dataset.b != null) { lee(); filas.splice(+b.dataset.b, 1); if (!filas.length) filas.push({ v: '', u, r: '' }); repinta(); }
       else if (b.id === 'hMasSerie') { lee(); const l = filas[filas.length - 1] || { v: '', u, r: '' }; filas.push({ v: l.v, u: l.u, r: l.r }); repinta(); }
       else if (b.id === 'hLastre') { lee(); conPeso = true; b.hidden = true; repinta(); }
@@ -314,9 +320,9 @@ function hojaEj(id, f) {
         if (G.rutModo === 'orden' && x.rut == null && (G.ciclo || []).length) { const pl = planDe(f); if (pl) x.rut = pl.i; }
         cierraDia(x); gGuardar();
         if (f === hoyF()) premioUnaVez('dia-' + f, 20, 'gSes');
-        const logro = revisaMetaEj(id, sets);
+        const logro = conU(u, () => revisaMetaEj(id, sets));
         if (typeof revisaPremioSemana === 'function') revisaPremioSemana();
-        $('hoja').innerHTML = `<h2>${esc(e.n)}</h2><p class="sub">Guardado en ${fechaLarga(f).toLowerCase()}. Así te fue:</p>${logro}${evaluar(id, f)}
+        $('hoja').innerHTML = `<h2>${esc(e.n)}</h2><p class="sub">Guardado en ${fechaLarga(f).toLowerCase()}. Así te fue:</p>${logro}${conU(u, () => evaluar(id, f))}
           <div class="pie"><button class="btn btn-claro" id="hOtro">Anotar otro</button><button class="btn btn-tinta" id="hListo">Listo</button></div>`;
         $('hListo').onclick = () => { cierraHoja(); refrescaDia(f); };
         $('hOtro').onclick = () => { cierraHoja(); refrescaDia(f); elegirEj(f); };
