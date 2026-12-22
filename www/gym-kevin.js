@@ -187,18 +187,29 @@ function tarjetaRankMarcas() {
 function refrescaRankMarcas() { const el = document.querySelector('#hKevin > .h-rank-marcas'); if (el) { el.outerHTML = tarjetaRankMarcas(); aplicaOcultos(); } }
 function rankingMarcas() {
   if (!conectado() || !G.amigos || !G.amigos.alias) return toast('Primero únete al ranking de amigos (la tarjeta de arriba).');
-  const u = ultimaMarca(genteMarcas()); let ej = u && u.id;
-  const html = () => {
-    const g = genteMarcas(), ids = [...new Set(g.flatMap(a => Object.keys(a.pr)))].sort((x, y) => nombreEj(x).localeCompare(nombreEj(y)));
-    if (!ids.length) return '<p class="sub">Todavía no hay marcas. Registra un entrenamiento o anota la tuya en "Mis marcas".</p>';
-    if (!ids.includes(ej)) ej = ids.find(id => g[0].pr[id]) || ids[0];
-    return `<div class="chips g-filtros m-ejs">${ids.map(id => `<button class="chip${id === ej ? ' on' : ''}" data-mej="${esc(id)}">${esc(nombreEj(id))}</button>`).join('')}</div>
-      <p class="sub">Gana el peso más alto; si empatan, quien hizo más repeticiones. Se actualiza solo con tus entrenamientos.</p>
-      ${podioMarcas(topMarcas(g, ej), ej)}`;
+  const u = ultimaMarca(genteMarcas()), abiertos = new Set(u ? [u.id] : []); let q = '';
+  // lista vertical con buscador: al tocar un ejercicio se abre su ranking ahí mismo. Arriba, la última marca; el resto, por nombre
+  const lista = () => {
+    const g = genteMarcas(), todas = [...new Set(g.flatMap(a => Object.keys(a.pr)))];
+    if (!todas.length) return '<li class="sub">Todavía no hay marcas. Registra un entrenamiento o anota la tuya en "Mis marcas".</li>';
+    const palabras = gSin(q.trim()).split(/\s+/).filter(Boolean), texto = id => gSin(nombreEj(id)) + ' ' + ((EJI[id] && EJI[id].b) || '');
+    const ids = todas.filter(id => palabras.every(w => texto(id).includes(w)))
+      .sort((x, y) => (u ? (y === u.id) - (x === u.id) : 0) || nombreEj(x).localeCompare(nombreEj(y)));
+    if (!ids.length) return `<li class="sub">Nadie tiene marca en "${esc(q.trim())}" todavía.</li>`;
+    return ids.map(id => { const l = topMarcas(g, id), ab = abiertos.has(id);
+      return `<li class="${ab ? 'abierto' : ''}"><button data-mej="${esc(id)}" aria-expanded="${ab}">${EJI[id] ? gFoto(id, 'g-mini') : ''}<span><b>${esc(nombreEj(id))}</b><small>1.º ${esc(l[0].alias)} · ${textoPR(l[0].pr[id])}</small></span>${FLECHA}</button>
+        ${ab ? podioMarcas(l, id) : ''}</li>`; }).join('');
   };
-  const alAbrir = c => { c.onclick = e => { const b = e.target.closest('[data-mej]'); if (!b) return; ej = b.dataset.mej; c.innerHTML = html(); }; };
-  abrePanel('Ranking de marcas', html, alAbrir);
-  pedirAmigos(null, () => { const c = $('pCuerpo'); if (c && pilaPanel.length && pilaPanel[pilaPanel.length - 1].titulo === 'Ranking de marcas') c.innerHTML = html(); });
+  const html = () => `<div class="g-buscar"><input id="mejQ" value="${esc(q)}" placeholder="Buscar ejercicio o músculo…" autocomplete="off" enterkeyhint="search" aria-label="Buscar ejercicio"></div>
+      <p class="sub">Toca un ejercicio para ver su ranking. Gana el peso más alto; si empatan, más repeticiones.</p>
+      <ul class="g-lista m-ejs" id="mejL">${lista()}</ul>`;
+  const pintaLista = () => { if ($('mejL')) $('mejL').innerHTML = lista(); };
+  abrePanel('Ranking de marcas', html, () => {
+    $('mejQ').oninput = e => { q = e.target.value; pintaLista(); };
+    $('mejL').onclick = e => { const b = e.target.closest('[data-mej]'); if (!b) return; const id = b.dataset.mej;
+      if (!abiertos.delete(id)) abiertos.add(id); pintaLista(); };
+  });
+  pedirAmigos(null, pintaLista);
 }
 
 // ---------- peso entre amigos ----------
