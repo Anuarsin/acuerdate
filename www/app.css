@@ -800,6 +800,10 @@ button.tarjeta { display: block; width: 100%; text-align: left; color: inherit; 
 .h-in input { flex: 1; min-width: 0; border: 0; padding: 0 10px; font: 700 20px 'Atkinson'; background: transparent; outline: none; }
 .h-in small { padding: 0 10px 0 0; color: var(--tenue); font-size: 13px; }
 .h-u { align-self: stretch; padding: 0 10px; background: var(--losa); color: #fff; font-weight: 700; font-size: 14px; min-width: 42px; }
+.u-sel { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin: 10px 0 12px; background: var(--papel); border-radius: 16px; }
+.u-sel button { min-height: 44px; border-radius: 12px; font-weight: 700; font-size: 16px; color: var(--tenue); }
+.u-sel button[aria-pressed="true"] { background: var(--losa); color: #fff; }
+.s-cuerpo > .u-sel { background: var(--hoja); margin-top: 0; }
 .h-por { text-align: center; color: var(--tenue); font-weight: 700; }
 .h-cuerpo { color: var(--tenue); font-size: 14px; text-align: center; }
 .h-borra { width: 36px; height: 36px; border-radius: 12px; background: var(--papel); font-size: 20px; color: var(--tenue); }
