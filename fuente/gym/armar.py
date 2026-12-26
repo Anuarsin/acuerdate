@@ -51,6 +51,9 @@ for d in datos:
         'i': imgs, 't': tecnica.get(d['id'], []), 'x': d['instructions'],
     })
 
+# ejercicios propios (fuente/gym/extras.json): 'f' = usa las fotos de otro ejercicio
+lista += json.loads((AQUI / 'extras.json').read_text(encoding='utf-8')) if (AQUI / 'extras.json').exists() else []
+
 (SALIDA / 'ejercicios.js').write_text('/* free-exercise-db (dominio público, Unlicense): nombres y técnica en español por Acuérdate */\nconst EJ = '
                                       + json.dumps(lista, ensure_ascii=False, separators=(',', ':')) + ';\n', encoding='utf-8')
 tam = sum(f.stat().st_size for f in IMG.glob('*.webp'))

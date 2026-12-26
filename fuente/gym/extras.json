@@ -1,0 +1,31 @@
+[
+ {
+  "id": "Apertura_Extendida_Maquina",
+  "n": "Apertura extendida en máquina",
+  "en": "Straight-Arm Machine Chest Fly",
+  "m": [
+   "pec"
+  ],
+  "s": [
+   "hom"
+  ],
+  "e": "maquina",
+  "c": "fuerza",
+  "l": 1,
+  "k": 0,
+  "i": 2,
+  "f": "Butterfly",
+  "t": [
+   "Ajusta el asiento para que las agarraderas queden a la altura del pecho; espalda pegada al respaldo",
+   "Toma las agarraderas con los brazos casi rectos (codos apenas flexionados) y abre hasta sentir el estiramiento del pecho",
+   "Junta las manos al frente en arco, aprieta el pecho un segundo y abre lento sin soltar la tensión"
+  ],
+  "x": [
+   "Sit on the machine with your back flat against the pad and the handles at chest height.",
+   "Grab the handles with your arms extended, elbows only slightly bent, and let them open until you feel a stretch in your chest.",
+   "Bring the handles together in front of you in a wide arc, keeping the arms extended, and squeeze your chest for a second.",
+   "Return slowly to the starting position without letting the weight stack touch.",
+   "Repeat for the recommended amount of repetitions."
+  ]
+ }
+]

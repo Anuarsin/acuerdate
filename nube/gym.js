@@ -217,7 +217,7 @@ function volumenSemana() {
 }
 
 // ---------- imágenes ----------
-const gImg = (id, i = 0) => EJI[id] && EJI[id].i > i ? `gym/img/${id}_${i}.webp` : '';
+const gImg = (id, i = 0) => EJI[id] && EJI[id].i > i ? `gym/img/${EJI[id].f || id}_${i}.webp` : '';
 const gFoto = (id, cls = '') => { const s = gImg(id); return s ? `<img class="${cls}" src="${s}" alt="" loading="lazy">` : `<span class="${cls} sin-foto" aria-hidden="true"></span>`; };
 
 // =====================================================================
