@@ -1,7 +1,7 @@
 {
- "web": 44,
+ "web": 45,
  "apk": 17,
- "nota": "Gym: anotar serie por serie y mejoras de peso, marcas y pasos",
+ "nota": "Gym ronda 1: descanso entre series, − / +, progreso por ejercicio",
  "archivos": [
   "alerta.css",
   "alerta.html",

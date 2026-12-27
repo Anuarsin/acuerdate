@@ -1217,14 +1217,14 @@ svg.ff { stroke-width: 1.6 !important; overflow: visible; }
 .h-nueva { border: 2px solid var(--linea); border-radius: 18px; padding: 12px; margin-bottom: 12px; }
 .h-nueva-t { margin: 0 0 8px; font-weight: 700; font-size: 15px; }
 .h-serie.dos { grid-template-columns: 1fr 14px 1fr; margin: 0; }
-.h-nueva .h-conv { display: block; min-height: 16px; margin: 2px 0 6px; color: var(--tenue); font-size: 12px; }
+.h-nueva .h-conv { display: block; min-height: 14px; margin: -4px 0 6px 64px; color: var(--tenue); font-size: 12px; }
 .h-anotar { width: 100%; min-height: 52px; font-size: 17px; }
 .h-nueva .enlace { display: block; margin: 8px auto 0; }
 /* lo anotado en un día: cada serie como una pastilla */
 .h-sets { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
 .h-sets i { font-style: normal; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; background: rgba(0,0,0,.07); color: inherit; border-radius: 8px; padding: 2px 7px; white-space: nowrap; }
-.h-mas { display: grid; place-items: center; width: 48px; height: 48px; margin: 12px auto 0; border-radius: 50%; background: rgba(255,255,255,.12); color: #fff; }
-.h-mas .ico-l { width: 24px; height: 24px; }
+.h-agregar { display: grid; place-items: center; width: 48px; height: 48px; margin: 12px auto 0; border-radius: 50%; background: rgba(255,255,255,.12); color: #fff; }
+.h-agregar .ico-l { width: 24px; height: 24px; }
 /* mi peso: el último grande con su fecha y al lado los 3 anteriores */
 .c-pesos { display: flex; align-items: flex-end; gap: 8px; margin-top: 10px; }
 .c-pesos > div { display: flex; flex-direction: column; }
@@ -1275,3 +1275,28 @@ html[data-tema="oscuro"] .g-barras i.ok { background: var(--hilo); }
 .g-menu-ico { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; background: var(--papel); margin-bottom: 8px; }
 .g-menu-ico .ico-l { width: 20px; height: 20px; }
 .g-barras.mini i { border-radius: 4px 4px 2px 2px; }
+/* descanso entre series (al anotar) */
+.h-reposo { position: relative; overflow: hidden; display: flex; align-items: center; gap: 8px; margin: 0 0 10px; padding: 8px 10px 8px 14px; border-radius: 16px; background: var(--hilo); color: #fff; }
+.h-reposo[hidden] { display: none; }
+.h-reposo > i { position: absolute; left: 0; top: 0; bottom: 0; background: rgba(0,0,0,.16); transition: width .5s linear; }
+.h-reposo span, .h-reposo b, .h-reposo button { position: relative; }
+.h-reposo span { font-size: 14px; font-weight: 600; }
+.h-reposo b { flex: 1; font: 800 24px/1 'Bricolage'; font-variant-numeric: tabular-nums; }
+.h-reposo button { min-width: 44px; min-height: 40px; padding: 0 10px; border-radius: 12px; background: rgba(255,255,255,.2); color: #fff; font-weight: 700; }
+.h-hoy .h-reposo { margin: 12px 0 0; }
+/* − / + para peso y reps */
+.h-paso { display: grid; grid-template-columns: 56px 1fr 56px; gap: 8px; align-items: center; margin-bottom: 8px; }
+.h-pm { height: 52px; border-radius: 14px; background: var(--papel); color: var(--tinta); font: 700 26px/1 'Atkinson'; }
+.h-pm:active { transform: scale(.94); }
+.h-nueva .h-cuerpo { margin: 0 0 8px; text-align: left; }
+.h-antes b { color: var(--tinta); }
+.g-sec { font: 700 20px 'Bricolage'; margin: 26px 2px 10px; color: var(--tenue); }
+/* progreso por ejercicio */
+.pg-lista { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 8px; }
+.pg-lista button { width: 100%; display: flex; align-items: center; gap: 12px; padding: 8px 12px 8px 8px; border-radius: 16px; background: var(--hoja); color: var(--tinta); text-align: left; box-shadow: var(--sombra); }
+.pg-lista .g-mini { width: 46px; height: 46px; border-radius: 12px; object-fit: cover; flex: none; }
+.pg-txt { flex: 1; min-width: 0; } .pg-txt b { display: block; font-size: 15px; } .pg-txt small { color: var(--tenue); font-size: 13px; }
+.pg-der { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex: none; }
+.pg-linea { width: 72px; height: 26px; } .pg-linea polyline { fill: none; stroke: var(--hilo); stroke-width: 2; stroke-linejoin: round; } .pg-linea circle { fill: var(--hilo); }
+.pg-der em { font-style: normal; font-weight: 800; font-size: 14px; color: var(--tenue); } .pg-der em.sube, .g-cifras b.sube { color: #2FA56B; } .pg-der em.baja, .g-cifras b.baja { color: var(--hilo); }
+.pg-sin { font-size: 12px; color: var(--tenue); }
