@@ -193,8 +193,9 @@ function pintaGym() {
     <article class="tarjeta g-pasos" id="gPasosCard">${tarjetaPasos()}</article>
 
     <div class="g-menu">
-      ${[['biblio', 'Ejercicios', '880 con fotos'], ['progreso', 'Progreso', 'peso y marcas'], ['cardio', 'Cardio', 'registrar y calorías'], ['calc', 'Calculadoras', '1RM, discos, kg ↔ lb'], ['guia', 'Guía', 'lo que dice la ciencia'], ['vivo', 'Modo en vivo', 'con cronómetro, opcional']]
-        .map(([k, t, s]) => `<button data-${k === 'vivo' ? 'h' : 'g'}="${k}"><b>${t}</b><small>${s}</small></button>`).join('')}
+      ${[['biblio', 'pesa', 'Ejercicios', Object.keys(EJI).length + ' con fotos y técnica'], ['progreso', 'sube', 'Progreso', 'tu fuerza en cada ejercicio'], ['cardio', 'cardio', 'Cardio', 'caminar, correr, bici'],
+         ['calc', 'regla', 'Calculadoras', 'peso máximo, discos, kg y lb'], ['guia', 'album', 'Guía', 'consejos con estudios'], ['vivo', 'reloj', 'Modo en vivo', 'con cronómetro de descanso']]
+        .map(([k, i, t, s]) => `<button data-${k === 'vivo' ? 'h' : 'g'}="${k}"><span class="g-menu-ico">${icoSvg(i)}</span><b>${t}</b><small>${s}</small></button>`).join('')}
     </div>
     <button class="enlace g-misdatos" data-g="perfil">Mis datos: ${gPeso(G.perfil.peso)}, ${G.perfil.altura} cm, ${objTexto()}. Cambiar</button>`;
 }
@@ -203,10 +204,11 @@ function pintaGym() {
 function tarjetaDia(f, enPanel) {
   const s = diaLibre(f), otras = sesDe(f).filter(x => !x.libre), plan = planDe(f), quita = (s && s.quita) || [];
   const hechos = s ? s.ej : [], ids = hechos.map(x => x.id);
-  const pendientes = plan && plan.ej ? plan.ej.filter(id => EJI[id] && !ids.includes(id) && !quita.includes(id)) : [];
+  const pasado = f < hoyF();
+  const pendientes = !pasado && plan && plan.ej ? plan.ej.filter(id => EJI[id] && !ids.includes(id) && !quita.includes(id)) : [];
   const gs = gruposDia(f), marcados = (s && s.mus) || [];
   const fila = x => `<li><button class="h-ej" data-hej="${x.id}" data-f="${f}">${gFoto(x.id, 'g-mini')}<span><b>${esc(EJI[x.id] ? EJI[x.id].n : x.id)}</b>
-      <small>${x.s.map(z => (z.kg ? coma(z.u === 'lb' ? z.kg * LB : z.kg) + (z.u || 'kg') + '×' : '') + z.r).join(' · ')}</small></span>${icoSvg('lapiz')}</button></li>`;
+      <span class="h-sets">${x.s.map(z => `<i>${z.kg ? coma(z.u === 'lb' ? z.kg * LB : z.kg) + ' ' + (z.u || 'kg') + ' × ' : ''}${z.r}${z.kg ? '' : ' reps'}</i>`).join('')}</span></span>${icoSvg('lapiz')}</button></li>`;
   return `
     <header class="h-hoy-top"><div>${f === hoyF() ? '' : '<small>Registro del día</small>'}
       <h2>${f === hoyF() ? 'Hoy' : fechaLarga(f)}${gs.length ? ' <span class="h-emo">' + gs.map(g => icoG(g)).join('') + '</span>' : ''}</h2></div>
@@ -220,8 +222,8 @@ function tarjetaDia(f, enPanel) {
       <ul class="h-lista pend">${pendientes.map(id => `<li><button class="h-ej" data-hej="${id}" data-f="${f}">${gFoto(id, 'g-mini')}<span><b>${esc(EJI[id].n)}</b><small>${esc(sugerirAntes(id, f).txt || '')}</small></span><em>Anotar</em></button>
         <button class="h-x" data-hquita="${id}" data-f="${f}" aria-label="No lo hice hoy">×</button></li>`).join('')}</ul>` : ''}
     ${!hechos.length && !pendientes.length && !gs.length ? `<p class="h-vacio">${f === hoyF() ? 'Cuando vayas al gym, anota aquí lo que levantas: a las 9 am, a las 9 pm o cuando quieras.' : 'Este día no anotaste nada.'}</p>` : ''}
-    <div class="h-btns"><button class="btn btn-tinta" data-hnuevo="${f}">+ Anotar ejercicio</button>
-      <button class="btn btn-claro" data-hmus="${f}">Músculos</button><button class="btn btn-claro" data-hcar="${f}" aria-label="Agregar cardio">${icoSvg('cardio')}</button></div>
+    ${pasado ? `<button class="h-mas" data-hnuevo="${f}" aria-label="Agregar un ejercicio a este día">${icoSvg('plus')}</button>` : `<div class="h-btns"><button class="btn btn-tinta" data-hnuevo="${f}">+ Anotar ejercicio</button>
+      <button class="btn btn-claro" data-hmus="${f}">Músculos</button><button class="btn btn-claro" data-hcar="${f}" aria-label="Agregar cardio">${icoSvg('cardio')}</button></div>`}
     ${quita.length ? `<button class="enlace h-dev" data-hdev="${f}">Volver a mostrar ${quita.length === 1 ? '1 ejercicio quitado' : quita.length + ' ejercicios quitados'}</button>` : ''}
     ${s && (hechos.length || marcados.length || (s.cardio || []).length) ? `<button class="enlace rojo h-borrar" data-hborra="${f}">${icoSvg('basura')} Borrar todo lo de este día</button>` : ''}`;
 }
@@ -262,69 +264,85 @@ function refrescaDia(f) {
 
 // ---------- anotar / editar un ejercicio de un día ----------
 function hojaEj(id, f) {
-  const e = EJI[id], s0 = diaLibre(f), ya = s0 && s0.ej.find(x => x.id === id);
+  /* Se anota SERIE POR SERIE, como pasa en el gym: haces una serie, tocas "Anotar serie" y queda guardada al instante.
+     Descansas, haces la siguiente y la anotas. Puedes cerrar la hoja cuando quieras: lo anotado ya está guardado. */
+  const e = EJI[id];
   const ant = (historia(id).find(h => ymd(h.ses.ini) < f) || {}).sets || [];
+  const item = () => { const s = diaLibre(f); return s && s.ej.find(x => x.id === id); };
+  const hechas = () => (item() || {}).s || [];
   let u = uPesas(), sg = conU(u, () => sugerirAntes(id, f));
-  let conPeso = e.e !== 'cuerpo' || !!(ya && ya.s.some(z => z.kg > 0));
-  let filas = ya ? ya.s.map(z => ({ v: z.kg ? +gNum(z.u === 'lb' ? z.kg * LB : z.kg) : '', u: z.u || 'kg', r: z.r })) :
-    [...Array(Math.max(3, Math.min(ant.length, 5)))].map((_, i) => ({ v: '', u, r: '' }));
-  const ph = i => { const p = ant[i] || ant[ant.length - 1]; const kg = sg.kg != null && sg.kg > 0 ? sg.kg : p && p.kg; const uu = (filas[i] || {}).u || u; return { kg: kg ? gNum(uu === 'lb' ? kg * LB : kg) : '', r: sg.r || (p && p.r) || '' }; };
-  const fila = (z, i) => `<div class="h-serie" data-i="${i}"><span class="h-n">${i + 1}</span>
-      ${conPeso ? `<label class="h-in"><input inputmode="decimal" data-v="${i}" value="${z.v}" placeholder="${ph(i).kg}" aria-label="Peso serie ${i + 1}"><button type="button" class="h-u" data-u="${i}">${z.u}</button></label>` : '<span class="h-cuerpo">Tu cuerpo</span>'}
-      <span class="h-por">×</span><label class="h-in r"><input inputmode="numeric" data-r="${i}" value="${z.r}" placeholder="${ph(i).r}" aria-label="Repeticiones serie ${i + 1}"><small>reps</small></label>
-      <button type="button" class="h-borra" data-b="${i}" aria-label="Borrar serie">×</button>
-      <small class="h-conv" id="hc${i}"></small></div>`;
-  // lo de arriba (sugerencia, la vez pasada, meta) sale en la misma unidad que las series
-  const antes = () => conU(u, () => `${sg.txt ? `<div class="g-sug"><b>Para ${f === hoyF() ? 'hoy' : 'ese día'}</b>${esc(sg.txt)}</div>` : ''}
+  let conPeso = e.e !== 'cuerpo' || hechas().some(z => z.kg > 0);
+  let ed = -1, logroMeta = '';
+  const enU = (kg, uu) => kg ? +gNum(uu === 'lb' ? kg * LB : kg) : '';
+  // lo que se propone para la siguiente serie: lo mismo que la última de hoy; si no, la sugerencia o lo de la vez pasada
+  const propuesta = () => {
+    const h = hechas(), l = h[h.length - 1];
+    if (l) return { v: enU(l.kg, l.u || u), u: l.u || u, r: l.r };
+    const p = ant[0], kg = sg.kg != null && sg.kg > 0 ? sg.kg : p && p.kg;
+    return { v: kg ? enU(kg, u) : '', u, r: sg.r || (p && p.r) || '' };
+  };
+  let fila = propuesta();
+  const txtSerie = z => (z.kg ? `<b>${coma(enU(z.kg, z.u || 'kg'))}</b> ${z.u || 'kg'} <i>×</i> ` : '') + `<b>${z.r}</b> reps`;
+  const antes = () => conU(u, () => `${sg.txt && !hechas().length ? `<div class="g-sug"><b>Para ${f === hoyF() ? 'hoy' : 'ese día'}</b>${esc(sg.txt)}</div>` : ''}
     ${ant.length ? `<p class="h-antes">La vez pasada: ${ant.map(z => (z.kg ? coma(gNum(aU(z.kg))) + ' ' + u + ' × ' : '') + z.r).join(' · ')}</p>` : ''}
     ${lineaMetaEj(id)}`);
-  const unidad = () => conPeso ? uniSel(filas.every(z => z.u === filas[0].u) ? filas[0].u : '') : '';
+  const lista = () => { const h = hechas();
+    return h.length ? `<ol class="h-hechas">${h.map((z, i) => `<li class="${i === ed ? 'ed' : ''}"><button class="h-hecha" data-ed="${i}"><span class="h-n">${i + 1}</span><span class="h-st">${txtSerie(z)}</span>${icoSvg('lapiz')}</button>
+      <button class="h-borra" data-b="${i}" aria-label="Borrar serie ${i + 1}">×</button></li>`).join('')}</ol>` : ''; };
+  const entrada = () => { const n = ed >= 0 ? ed + 1 : hechas().length + 1;
+    return `<div class="h-nueva"><p class="h-nueva-t">${ed >= 0 ? 'Corregir la serie ' + n : 'Serie ' + n}</p>
+      <div class="h-serie dos">
+        ${conPeso ? `<label class="h-in"><input inputmode="decimal" id="hV" value="${fila.v}" placeholder="Peso" aria-label="Peso"><button type="button" class="h-u" id="hU">${fila.u}</button></label>` : '<span class="h-cuerpo">Tu cuerpo</span>'}
+        <span class="h-por">×</span><label class="h-in r"><input inputmode="numeric" id="hR" value="${fila.r}" placeholder="Reps" aria-label="Repeticiones"><small>reps</small></label></div>
+      <small class="h-conv" id="hConv"></small>
+      <button class="btn btn-tinta h-anotar" id="hAnotar">${ed >= 0 ? 'Guardar cambio' : 'Anotar serie ' + n}</button>
+      ${ed >= 0 ? '<button class="enlace" id="hNoEd">Cancelar</button>' : !conPeso ? '<button class="enlace" id="hLastre">Usé peso extra (lastre)</button>' : ''}</div>`; };
+  const pie = () => { const h = hechas(), it = item();
+    return `${h.length ? `<div class="s-esf"><span>¿Cómo se sintió?</span>${[['facil', 'Fácil'], ['justo', 'Justo'], ['duro', 'Al límite']].map(([k, t]) => `<button class="chip${it && it.esf === k ? ' on' : ''}" data-esf="${k}">${t}</button>`).join('')}</div>` : ''}
+      <div class="pie"><button class="btn btn-claro" id="hInfo">Cómo se hace</button>${h.length ? '<button class="btn btn-tinta" id="hListo">Terminé este ejercicio</button>' : ''}</div>`; };
   abreHoja(`<div class="h-hoja-top">${gFoto(id, 'g-mini')}<div><h2>${esc(e.n)}</h2><p class="sub">${fechaLarga(f)} · ${e.m.map(m => G_MUS[m]).join(', ')}</p></div></div>
-    <div id="hAntes">${antes()}</div>
-    <div id="hUni">${unidad()}</div>
-    <div id="hSeries">${filas.map(fila).join('')}</div>
-    <button class="enlace" id="hMasSerie">+ Otra serie</button>
-    ${!conPeso ? '<button class="enlace" id="hLastre">Usé peso extra (lastre)</button>' : ''}
-    <div class="s-esf"><span>¿Cómo se sintió?</span>${[['facil', 'Fácil'], ['justo', 'Justo'], ['duro', 'Al límite']].map(([k, t]) => `<button class="chip${ya && ya.esf === k ? ' on' : ''}" data-esf="${k}">${t}</button>`).join('')}</div>
-    <div class="pie">${ya ? '<button class="btn btn-rojo" id="hQuitar">Quitar</button>' : '<button class="btn btn-claro" id="hInfo">Cómo se hace</button>'}<button class="btn btn-tinta" id="hGuardar">Guardar</button></div>`, h => {
-    let esf = ya ? ya.esf || '' : '';
-    const lee = () => { h.querySelectorAll('.h-serie').forEach(row => { const i = +row.dataset.i, v = row.querySelector('[data-v]'), r = row.querySelector('[data-r]');
-      filas[i].v = v ? v.value.replace(',', '.') : ''; filas[i].r = r.value; }); };
-    const conv = i => { const z = filas[i], n = parseFloat(String(z.v).replace(',', '.')), c = $('hc' + i); if (!c) return;
-      c.textContent = n > 0 ? '= ' + coma(z.u === 'lb' ? n / LB : n * LB) + (z.u === 'lb' ? ' kg' : ' lb') : ''; };
-    const pasa = (z, a) => { if (z.u === a) return; const n = parseFloat(z.v); if (n > 0) z.v = +gNum(a === 'lb' ? n * LB : n / LB); z.u = a; };
-    const repinta = () => { $('hAntes').innerHTML = antes(); $('hUni').innerHTML = unidad(); $('hSeries').innerHTML = filas.map(fila).join(''); filas.forEach((_, i) => conv(i)); };
-    filas.forEach((_, i) => conv(i));
-    h.addEventListener('input', ev => { const t = ev.target; if (t.dataset.v != null) { filas[+t.dataset.v].v = t.value; conv(+t.dataset.v); } if (t.dataset.r != null) filas[+t.dataset.r].r = t.value; });
+    <div id="hAntes">${antes()}</div><div id="hLista">${lista()}</div><div id="hEntrada">${entrada()}</div><div id="hPie">${pie()}</div>`, h => {
+    const conv = () => { const n = parseFloat(String(fila.v).replace(',', '.')), c = $('hConv'); if (c) c.textContent = conPeso && n > 0 ? '= ' + coma(fila.u === 'lb' ? n / LB : n * LB) + (fila.u === 'lb' ? ' kg' : ' lb') : ''; };
+    const repinta = () => { $('hAntes').innerHTML = antes(); $('hLista').innerHTML = lista(); $('hEntrada').innerHTML = entrada(); $('hPie').innerHTML = pie(); conv(); };
+    const guardaDia = x => { cierraDia(x); gGuardar(); refrescaDia(f); };
+    conv();
+    h.addEventListener('input', ev => { if (ev.target.id === 'hV') { fila.v = ev.target.value; conv(); } else if (ev.target.id === 'hR') fila.r = ev.target.value; });
+    h.addEventListener('keydown', ev => { if (ev.key === 'Enter' && (ev.target.id === 'hV' || ev.target.id === 'hR')) { ev.preventDefault(); $('hAnotar').click(); } });
     h.onclick = ev => {
       const b = ev.target.closest('button'); if (!b) return;
-      const usa = a => { u = a; G.uUlt = a; sg = conU(u, () => sugerirAntes(id, f)); repinta(); };
-      if (b.dataset.uni) { lee(); filas.forEach(z => pasa(z, b.dataset.uni)); usa(b.dataset.uni); }
-      else if (b.dataset.u != null) { lee(); const z = filas[+b.dataset.u]; pasa(z, z.u === 'kg' ? 'lb' : 'kg'); usa(z.u); }   // solo esa serie
-      else if (b.dataset.b != null) { lee(); filas.splice(+b.dataset.b, 1); if (!filas.length) filas.push({ v: '', u, r: '' }); repinta(); }
-      else if (b.id === 'hMasSerie') { lee(); const l = filas[filas.length - 1] || { v: '', u, r: '' }; filas.push({ v: l.v, u: l.u, r: l.r }); repinta(); }
-      else if (b.id === 'hLastre') { lee(); conPeso = true; b.hidden = true; repinta(); }
-      else if (b.dataset.esf) { esf = esf === b.dataset.esf ? '' : b.dataset.esf; h.querySelectorAll('[data-esf]').forEach(x => x.classList.toggle('on', x.dataset.esf === esf)); }
+      if (b.id === 'hU') { const n = parseFloat(String(fila.v).replace(',', '.')), a = fila.u === 'kg' ? 'lb' : 'kg'; if (n > 0) fila.v = +gNum(a === 'lb' ? n * LB : n / LB); fila.u = u = G.uUlt = a; repinta(); }
+      else if (b.id === 'hLastre') { conPeso = true; repinta(); }
+      else if (b.id === 'hNoEd') { ed = -1; fila = propuesta(); repinta(); }
+      else if (b.dataset.ed != null) { ed = +b.dataset.ed; const z = hechas()[ed]; fila = { v: enU(z.kg, z.u || 'kg'), u: z.u || 'kg', r: z.r }; repinta(); }
+      else if (b.dataset.b != null) { const it = item(); if (!it) return; it.s.splice(+b.dataset.b, 1); ed = -1; guardaDia(diaLibre(f)); fila = propuesta(); repinta(); toast('Serie borrada'); }
+      else if (b.id === 'hAnotar') {
+        const n = parseFloat(String(fila.v).replace(',', '.')), r = parseInt(fila.r);
+        if (!(r > 0)) { $('hR').focus(); return toast('Escribe las repeticiones'); }
+        const z = { kg: conPeso && n > 0 ? (fila.u === 'lb' ? n / LB : n) : 0, r, ok: true, u: fila.u };
+        if (z.kg > 600 || z.r > 200) return toast('Revisa los números: algo quedó muy alto');
+        const prAntes = typeof mejoresPRs === 'function' ? mejoresPRs()[id] : null;
+        const x = diaLibre(f, true); let it = x.ej.find(q => q.id === id);
+        if (!it) { it = { id, s: [], esf: '' }; x.ej.push(it); }
+        if (ed >= 0) it.s[ed] = z; else it.s.push(z);
+        x.quita = (x.quita || []).filter(q => q !== id);
+        if (G.rutModo === 'orden' && x.rut == null && (G.ciclo || []).length) { const pl = planDe(f); if (pl) x.rut = pl.i; }
+        guardaDia(x);
+        if (f === hoyF()) premioUnaVez('dia-' + f, 20, 'gSes');
+        if (typeof revisaPremioSemana === 'function') revisaPremioSemana();
+        const m = conU(u, () => revisaMetaEj(id, it.s)); if (m.includes('¡Meta cumplida!')) { logroMeta = m; toast('¡Cumpliste tu meta en este ejercicio!'); }
+        const esPR = prAntes && typeof ganaPR === 'function' && ganaPR(z, prAntes);
+        const fue = ed >= 0 ? 'Serie ' + (ed + 1) + ' corregida' : 'Serie ' + it.s.length + ' anotada';
+        toast(esPR ? '¡Nueva marca personal! ' + txtSerie(z).replace(/<[^>]+>/g, '') : fue);
+        ed = -1; fila = propuesta(); repinta();
+      }
+      else if (b.dataset.esf) { const it = item(); if (!it) return; it.esf = it.esf === b.dataset.esf ? '' : b.dataset.esf; gGuardar(); h.querySelectorAll('[data-esf]').forEach(q => q.classList.toggle('on', q.dataset.esf === it.esf)); }
       else if (b.id === 'hInfo') { cierraHoja(); detalle(id); }
       else if (b.id === 'hMetaEj') { cierraHoja(); hojaMetaEj(id, () => hojaEj(id, f)); }
-      else if (b.id === 'hQuitar') { const x = diaLibre(f); x.ej = x.ej.filter(z => z.id !== id); cierraDia(x); gGuardar(); cierraHoja(); refrescaDia(f); toast('Quitado de ' + fechaLarga(f).toLowerCase()); }
-      else if (b.id === 'hGuardar') {
-        lee();
-        const sets = filas.map(z => { const n = parseFloat(String(z.v).replace(',', '.')), r = parseInt(z.r);
-          return { kg: n > 0 ? (z.u === 'lb' ? n / LB : n) : 0, r: r > 0 ? r : 0, ok: true, u: z.u }; }).filter(z => z.r > 0);
-        if (!sets.length) return toast('Escribe al menos las repeticiones de una serie');
-        if (sets.some(z => z.kg > 600 || z.r > 200)) return toast('Revisa los números: algo quedó muy alto');
-        const x = diaLibre(f, true), it = x.ej.find(z => z.id === id);
-        if (it) { it.s = sets; it.esf = esf; } else x.ej.push({ id, s: sets, esf });
-        x.quita = (x.quita || []).filter(z => z !== id);
-        if (G.rutModo === 'orden' && x.rut == null && (G.ciclo || []).length) { const pl = planDe(f); if (pl) x.rut = pl.i; }
-        cierraDia(x); gGuardar();
-        if (f === hoyF()) premioUnaVez('dia-' + f, 20, 'gSes');
-        const logro = conU(u, () => revisaMetaEj(id, sets));
-        if (typeof revisaPremioSemana === 'function') revisaPremioSemana();
-        $('hoja').innerHTML = `<h2>${esc(e.n)}</h2><p class="sub">Guardado en ${fechaLarga(f).toLowerCase()}. Así te fue:</p>${logro}${conU(u, () => evaluar(id, f))}
-          <div class="pie"><button class="btn btn-claro" id="hOtro">Anotar otro</button><button class="btn btn-tinta" id="hListo">Listo</button></div>`;
-        $('hListo').onclick = () => { cierraHoja(); refrescaDia(f); };
+      else if (b.id === 'hListo') {
+        const sets = hechas();
+        $('hoja').innerHTML = `<h2>${esc(e.n)}</h2><p class="sub">${sets.length} ${sets.length === 1 ? 'serie guardada' : 'series guardadas'} en ${fechaLarga(f).toLowerCase()}. Así te fue:</p>${logroMeta || conU(u, () => revisaMetaEj(id, sets))}${conU(u, () => evaluar(id, f))}
+          <div class="pie"><button class="btn btn-claro" id="hOtro">Anotar otro ejercicio</button><button class="btn btn-tinta" id="hFin">Listo</button></div>`;
+        $('hFin').onclick = () => { cierraHoja(); refrescaDia(f); };
         $('hOtro').onclick = () => { cierraHoja(); refrescaDia(f); elegirEj(f); };
       }
     };

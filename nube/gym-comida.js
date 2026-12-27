@@ -124,21 +124,24 @@ function hojaMedida(luego) {
 
 /* ---------- historial de peso ---------- */
 function tarjetaPeso() {
-  const l = G.peso.slice().sort((a, b) => a[0] < b[0] ? -1 : 1), u = l[l.length - 1];
-  const hace = dias => { const f = ymd(Date.now() - dias * DIA), x = l.filter(z => z[0] <= f).pop(); return x && u && x !== u ? u[1] - x[1] : null; };
-  const d30 = hace(30);
-  return `<button class="tarjeta c-peso" data-c="peso"><div class="h-fila-tit"><b>${icoSvg('scale')} Mi peso</b><span>Historial <svg class="ff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></div>
-    <div class="c-peso-fila"><b>${u ? gPeso(u[1]) : '—'}</b>${d30 != null ? `<em class="${d30 < 0 ? 'baja' : 'sube'}">${d30 > 0 ? '+' : ''}${coma(aU(d30).toFixed(1))} ${gU()} en 30 días</em>` : ''}
-    <small>${u ? (u[0] === hoyF() ? 'Anotado hoy' : 'Última vez: ' + fechaLarga(u[0]).toLowerCase()) : 'Anota tu peso para ver tu progreso'}</small></div></button>`;
+  const l = G.peso.slice().sort((a, b) => a[0] < b[0] ? -1 : 1), u = l[l.length - 1], antes = l.slice(-4, -1).reverse();
+  const cuando = f => f === hoyF() ? 'hoy' : fechaLarga(f).toLowerCase();
+  return `<button class="tarjeta c-peso" data-c="peso"><div class="h-fila-tit"><b>${icoSvg('scale')} Mi peso</b><span>${u && u[0] === hoyF() ? 'Ver todo' : 'Anotar'} <svg class="ff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></div>
+    ${u ? `<div class="c-pesos"><div class="c-p-ult"><b>${gNum(aU(u[1]))}<small> ${gU()}</small></b><span>${cuando(u[0])}</span></div>
+      ${antes.map(z => `<div class="c-p-ant"><b>${gNum(aU(z[1]))}</b><span>${cuando(z[0])}</span></div>`).join('')}</div>`
+      : '<p class="sub">Anota tu peso para ver tu progreso.</p>'}</button>`;
 }
 function pesoHist() {
   const html = () => {
     const l = G.peso.slice().sort((a, b) => a[0] < b[0] ? -1 : 1), u = l[l.length - 1], pri = l[0];
     const hace = dias => { const f = ymd(Date.now() - dias * DIA), x = l.filter(z => z[0] <= f).pop(); return x && u && x !== u ? u[1] - x[1] : null; };
     const cambio = (t, v) => `<div><small>${t}</small><b class="${v == null ? '' : v < 0 ? 'baja' : 'sube'}">${v == null ? '—' : (v > 0 ? '+' : '') + coma(aU(v).toFixed(1)) + ' ' + gU()}</b></div>`;
-    return `<div class="g-fila-in c-peso-in"><input id="cpV" type="number" inputmode="decimal" step="0.1" placeholder="Peso (${gU()})"><input id="cpF" type="date" value="${hoyF()}" max="${hoyF()}"><button class="btn btn-tinta" id="cpOk">Anotar</button></div>
-      ${u ? `<div class="c-cambios">${cambio('7 días', hace(7))}${cambio('30 días', hace(30))}${cambio('90 días', hace(90))}${cambio('Desde el inicio', pri !== u ? u[1] - pri[1] : null)}</div>` : ''}
-      ${l.length > 1 ? grafica(l.map(([f, kg]) => [new Date(f + 'T12:00').getTime(), kg]), { etiqueta: 'Peso' }) : ''}
+    const hoyYa = u && u[0] === hoyF();
+    return `${hoyYa ? `<div class="c-hoyp"><small>Hoy pesas</small><b>${gPeso(u[1])}</b><button class="enlace" data-pe="${u[0]}">Corregir</button></div>
+        <details class="c-otro"><summary>Anotar el peso de otro día</summary>${entradaPeso(false)}</details>`
+      : `<h3 class="c-tit-p">Anota tu peso de hoy</h3>${entradaPeso(true)}`}
+      ${resumenPeso(l)}
+      ${l.length > 1 ? `<h3 class="c-tit-p">Cómo ha cambiado</h3>${grafica(l.map(([f, kg]) => [new Date(f + 'T12:00').getTime(), kg]), { etiqueta: 'Peso', tocable: true })}` : ''}
       <p class="sub">Pésate en la mañana, después del baño, y mira la tendencia: el peso sube y baja 1–2 kg de un día a otro por agua y comida.</p>
       <div id="pesoAmigos">${pesoAmigosHtml()}</div>
       <section class="grupo"><h3>Historial (${l.length})</h3><ul class="lista c-hist">${l.slice().reverse().map((z, i, a) => { const prev = a[i + 1], d = prev ? z[1] - prev[1] : 0;
@@ -159,6 +162,28 @@ function pesoHist() {
           $('pbNo').onclick = cierraHoja; $('pbSi').onclick = () => { G.peso = G.peso.filter(x => x[0] !== f); const u = G.peso.slice().sort((a, b) => a[0] < b[0] ? -1 : 1).pop(); if (u) G.perfil.peso = u[1]; gGuardar(); cierraHoja(); re(); }; }); }
     };
   });
+}
+function entradaPeso(hoy) {
+  return `<div class="g-fila-in c-peso-in"><input id="cpV" type="number" inputmode="decimal" step="0.1" placeholder="Peso (${gU()})">${hoy ? `<input id="cpF" type="hidden" value="${hoyF()}">` : `<input id="cpF" type="date" value="${ymd(Date.now() - DIA)}" max="${hoyF()}">`}<button class="btn btn-tinta" id="cpOk">Anotar</button></div>`;
+}
+/* el proceso explicado con palabras: de dónde empezaste, dónde vas y hacia dónde va la semana */
+function resumenPeso(l) {
+  if (!l.length) return '';
+  const u = l[l.length - 1], pri = l[0], kg = v => coma(aU(v).toFixed(1)) + ' ' + gU();
+  const prom = (de, a) => { const x = l.filter(z => z[0] > ymd(Date.now() - de * DIA) && z[0] <= ymd(Date.now() - a * DIA)); return x.length ? x.reduce((t, z) => t + z[1], 0) / x.length : null; };
+  const esta = prom(7, -1), pasada = prom(14, 7), tot = u[1] - pri[1];
+  const obj = G.metas && G.metas.peso, falta = obj ? obj - u[1] : null;
+  const fila = (ico, t, x) => `<li>${icoSvg(ico)}<p>${t}${x ? `<small>${x}</small>` : ''}</p></li>`;
+  const filas = [];
+  if (pri !== u) filas.push(fila(Math.abs(tot) < 0.3 ? 'igual' : tot < 0 ? 'baja' : 'sube',
+    Math.abs(tot) < 0.3 ? `Estás igual que al empezar: <b>${kg(u[1])}</b>` : `${tot < 0 ? 'Has bajado' : 'Has subido'} <b>${kg(Math.abs(tot))}</b> desde que empezaste`,
+    `Empezaste con ${kg(pri[1])} el ${fechaLarga(pri[0]).toLowerCase()} y ahora tienes ${kg(u[1])}.`));
+  else filas.push(fila('nuevo', `Tu primer registro: <b>${kg(u[1])}</b>`, 'Anota tu peso 2 o 3 veces por semana para ver cómo cambias.'));
+  if (esta != null && pasada != null) { const d = esta - pasada;
+    filas.push(fila(Math.abs(d) < 0.2 ? 'igual' : d < 0 ? 'baja' : 'sube', Math.abs(d) < 0.2 ? 'Esta semana vas <b>estable</b>' : `Esta semana vas <b>${kg(Math.abs(d))} ${d < 0 ? 'abajo' : 'arriba'}</b>`,
+      `Promedio de esta semana ${kg(esta)}; la semana pasada ${kg(pasada)}. El promedio dice más que un solo día.`)); }
+  if (falta != null && Math.abs(falta) >= 0.1) filas.push(fila('diana', `Te faltan <b>${kg(Math.abs(falta))}</b> para tu meta de ${kg(obj)}`));
+  return `<ul class="c-proceso">${filas.join('')}</ul>`;
 }
 function ponPeso(f, kg) {
   G.peso = G.peso.filter(z => z[0] !== f); G.peso.push([f, kg]); G.peso.sort((a, b) => a[0] < b[0] ? -1 : 1);

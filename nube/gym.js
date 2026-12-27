@@ -291,10 +291,31 @@ function tarjetaPasos() {
   const ps = gPasosCache, hoy = ymd(Date.now()), pasos = pasosDe(hoy), meta = G.metas.pasos || 8000, pct = Math.min(100, pasos / meta * 100);
   if (pasos >= meta && ps.perm) setTimeout(() => premioUnaVez('pasos-' + hoy, 15, 'gPasos', 'Llegaste a tu meta de pasos'), 0);
   if (!ps.sensor) return '<p class="sub">Este celular no tiene contador de pasos.</p>';
-  if (!ps.perm) return `<div class="g-pasos-off"><p><b>Cuenta tus pasos</b><small>Con el celular encima, sin abrir la app.</small></p><button class="btn btn-tinta chico" data-g="pasos">Activar</button></div>`;
-  return `<span class="mini-anillo grande coral" style="--p:${pct}"><svg class="ff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3c2 0 3 2 3 4.5S8 12 6.5 12 4 10 4 7.5 4 3 6 3z"/><path d="M6 13h1a1.5 1.5 0 0 1 1.5 1.5v0a1.5 1.5 0 0 1 -1.5 1.5h-1a1.5 1.5 0 0 1 -1.5 -1.5v0a1.5 1.5 0 0 1 1.5 -1.5z"/><path d="M17 8c2 0 3 2 3 4.5S19 17 17.5 17 15 15 15 12.5 15 8 17 8z"/><path d="M17 18h1a1.5 1.5 0 0 1 1.5 1.5v0a1.5 1.5 0 0 1 -1.5 1.5h-1a1.5 1.5 0 0 1 -1.5 -1.5v0a1.5 1.5 0 0 1 1.5 -1.5z"/></svg></span>
-    <p class="g-pasos-n"><b>${pasos.toLocaleString('es')}</b> / ${meta.toLocaleString('es')}<small>pasos hoy</small></p>
-    <p class="g-pasos-x"><b>${gNum(pasos * zancadaKm())} km</b><small>${kcalPasos(pasos)} kcal</small></p>`;
+  if (!ps.perm) return `<div class="g-pasos-off"><p><b>Cuenta tus pasos</b><small>Usa el contador de pasos del celular, el mismo de Samsung Health o Google Fit. No cuenta las sacudidas, solo cuando caminas.</small></p><button class="btn btn-tinta chico" data-g="pasos">Activar</button></div>`;
+  const sem = [...Array(7)].map((_, i) => { const d = ymd(Date.now() - (6 - i) * DIA); return [d, pasosDe(d)]; }), mx = Math.max(meta, ...sem.map(x => x[1]));
+  return `<button class="g-pasos-in" data-g="pasosHist" aria-label="Ver mis pasos por día">
+    <div class="g-pasos-top"><span class="mini-anillo grande coral" style="--p:${pct}">${icoSvg('pasos')}</span>
+      <p class="g-pasos-n"><b>${pasos.toLocaleString('es')}</b> / ${meta.toLocaleString('es')}<small>pasos hoy · ${gNum(pasos * zancadaKm())} km · ${kcalPasos(pasos)} kcal</small></p>
+      <svg class="ff g-pasos-fl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></div>
+    <div class="g-barras mini">${sem.map(([d, n]) => `<div class="${d === hoy ? 'hoy' : ''}"><i style="height:${Math.max(3, Math.round(n / mx * 100))}%" class="${n >= meta ? 'ok' : ''}"></i><small>${'DLMMJVS'[new Date(d + 'T12:00').getDay()]}</small></div>`).join('')}</div></button>`;
+}
+/* historial de pasos: día por día, con promedio, mejor día y cuántas veces llegaste a la meta */
+function pasosHist() {
+  gPasos();
+  const meta = G.metas.pasos || 8000, dias = gPasosCache.dias || {};
+  const lista = Object.keys(dias).filter(d => d <= ymd(Date.now())).sort().reverse();
+  const ult30 = [...Array(30)].map((_, i) => { const d = ymd(Date.now() - (29 - i) * DIA); return [d, dias[d] || 0]; });
+  const con = ult30.filter(x => x[1] > 0), prom = con.length ? Math.round(con.reduce((t, x) => t + x[1], 0) / con.length) : 0;
+  const mejor = lista.reduce((a, d) => dias[d] > (a ? dias[a] : 0) ? d : a, null), metas = ult30.filter(x => x[1] >= meta).length, mx = Math.max(meta, ...ult30.map(x => x[1]));
+  abrePanel('Mis pasos', `
+    <div class="cifras g-cifras"><div><b>${prom.toLocaleString('es')}</b><small>promedio al día (30 días)</small></div><div><b>${metas}</b><small>días que llegaste a ${meta.toLocaleString('es')}</small></div>
+      <div><b>${mejor ? dias[mejor].toLocaleString('es') : '–'}</b><small>${mejor ? 'tu mejor día: ' + fechaLarga(mejor).toLowerCase() : 'mejor día'}</small></div></div>
+    <div class="tarjeta g-barras treinta">${ult30.map(([d, n]) => `<div title="${fechaLarga(d)}: ${n}"><i style="height:${Math.max(2, Math.round(n / mx * 100))}%" class="${n >= meta ? 'ok' : ''}"></i></div>`).join('')}</div>
+    <p class="sub">Últimos 30 días. En rojo los días que llegaste a tu meta.</p>
+    <section class="grupo"><h3>Día por día</h3><ul class="lista">${lista.slice(0, 60).map(d => { const n = dias[d];
+      return `<li class="fila"><div class="txt"><b>${n.toLocaleString('es')} pasos</b><small>${fechaLarga(d)} · ${gNum(n * zancadaKm())} km · ${kcalPasos(n)} kcal</small></div>${n >= meta ? `<span class="m-pr-tag pasos">Meta</span>` : ''}</li>`; }).join('') || '<li class="sub">Todavía no hay pasos guardados. Lleva el celular contigo y vuelve más tarde.</li>'}</ul></section>
+    <p class="sub">Los cuenta el sensor de pasos del celular, que reconoce el ritmo de caminar y no cuenta las sacudidas. La app los guarda cada 15 minutos aunque esté cerrada, así cada paso queda en su día.</p>
+    <div class="pie"><button class="btn btn-claro" data-g="metas">Cambiar mi meta de pasos</button></div>`);
 }
 function gRefrescarPasos() { if (!G || !G.perfil || !$('gPasosCard')) return; gPasos(); $('gPasosCard').innerHTML = tarjetaPasos(); }
 const rutinaDe = k => k[0] === 'u' ? G.rut[+k.slice(1)] : G_RUT[+k.slice(1)];
@@ -380,6 +401,12 @@ function grafica(puntos, opc = {}) {
   const X = x => P + (x - x0) / Math.max(1, x1 - x0) * (W - 2 * P), Y = y => H - P - (y - y0) / Math.max(0.001, y1 - y0) * (H - 2 * P);
   const d = puntos.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join(' ');
   const ult = puntos[puntos.length - 1];
+  if (opc.tocable) {   // cada punto se puede tocar: muestra el peso y la fecha de ese día (los puntos van en HTML para que no se deformen)
+    const txt = p => `<b>${gPeso(p[1])}</b> · ${fechaLarga(ymd(p[0])).toLowerCase()}`;
+    return `<figure class="g-graf toca"><div class="g-graf-area"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path d="${d}" class="linea"/></svg>
+      ${puntos.map((p, i) => `<button class="g-pt${i === puntos.length - 1 ? ' on' : ''}" style="left:${(X(p[0]) / W * 100).toFixed(2)}%;top:${(Y(p[1]) / H * 100).toFixed(2)}%" data-gpt="${esc(txt(p))}" aria-label="${gPeso(p[1])}, ${fechaLarga(ymd(p[0]))}"></button>`).join('')}</div>
+      <figcaption class="g-graf-dato" aria-live="polite">${txt(ult)}</figcaption><small class="g-graf-ayuda">Toca un punto para ver el peso de ese día</small></figure>`;
+  }
   return `<figure class="g-graf"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path d="${d}" class="linea"/>${puntos.map(p => `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="3"/>`).join('')}</svg>
     <figcaption><span>${gNum(aU(Math.min(...ys)))}</span><span>${opc.etiqueta || '1RM estimado'}: ${gPeso(ult[1])}</span><span>${gNum(aU(Math.max(...ys)))}</span></figcaption></figure>`;
 }
@@ -783,10 +810,12 @@ function guia() {
 // ---------- eventos de la vista ----------
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.gpt != null) { const f = b.closest('.g-graf'); f.querySelectorAll('.g-pt').forEach(x => x.classList.toggle('on', x === b)); f.querySelector('.g-graf-dato').innerHTML = b.dataset.gpt; return; }
   if (b.closest('#sesion')) return;   // la sesión maneja lo suyo
   const g = b.dataset.g;
   if (g === 'perfil') hojaPerfil();
   else if (g === 'pasos') N.pedirPasos();
+  else if (g === 'pasosHist') pasosHist();
   else if (g === 'empezar' || g === 'continuar') { if (G.activa) abreSesion(); else hojaEmpezar(); }
   else if (g === 'vacio') empezar(null);
   else if (g === 'generar') { if (G.activa) abreSesion(); else generar(); }
