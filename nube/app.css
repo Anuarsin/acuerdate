@@ -1300,3 +1300,9 @@ html[data-tema="oscuro"] .g-barras i.ok { background: var(--hilo); }
 .pg-linea { width: 72px; height: 26px; } .pg-linea polyline { fill: none; stroke: var(--hilo); stroke-width: 2; stroke-linejoin: round; } .pg-linea circle { fill: var(--hilo); }
 .pg-der em { font-style: normal; font-weight: 800; font-size: 14px; color: var(--tenue); } .pg-der em.sube, .g-cifras b.sube { color: #2FA56B; } .pg-der em.baja, .g-cifras b.baja { color: var(--hilo); }
 .pg-sin { font-size: 12px; color: var(--tenue); }
+/* repetir el último día y resumen de la semana */
+.h-repite { display: flex; align-items: center; gap: 12px; width: 100%; margin: 4px 0 12px; padding: 14px; border-radius: 18px; background: var(--papel); color: var(--tinta); text-align: left; border: 2px dashed color-mix(in srgb, var(--hilo) 45%, transparent); }
+.h-repite .ico-l { width: 26px; height: 26px; color: var(--hilo); flex: none; }
+.h-repite b { display: block; font-size: 16px; } .h-repite small { color: var(--tenue); font-size: 13px; }
+.h-resumen { margin: 10px 2px 0; font-size: 14px; line-height: 1.45; color: var(--tenue); text-align: left; }
+.h-resumen b { color: var(--tinta); } .h-resumen em { font-style: normal; font-weight: 700; } .h-resumen em.sube { color: #2FA56B; } .h-resumen em.baja { color: var(--hilo); }

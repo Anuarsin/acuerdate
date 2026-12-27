@@ -127,8 +127,8 @@ function tarjetaPeso() {
   const l = G.peso.slice().sort((a, b) => a[0] < b[0] ? -1 : 1), u = l[l.length - 1], antes = l.slice(-4, -1).reverse();
   const cuando = f => f === hoyF() ? 'hoy' : fechaLarga(f).toLowerCase();
   return `<button class="tarjeta c-peso" data-c="peso"><div class="h-fila-tit"><b>${icoSvg('scale')} Mi peso</b><span>${u && u[0] === hoyF() ? 'Ver todo' : 'Anotar'} <svg class="ff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></div>
-    ${u ? `<div class="c-pesos"><div class="c-p-ult"><b>${gNum(aU(u[1]))}<small> ${gU()}</small></b><span>${cuando(u[0])}</span></div>
-      ${antes.map(z => `<div class="c-p-ant"><b>${gNum(aU(z[1]))}</b><span>${cuando(z[0])}</span></div>`).join('')}</div>`
+    ${u ? `<div class="c-pesos"><div class="c-p-ult"><b>${coma(aU(u[1]))}<small> ${gU()}</small></b><span>${cuando(u[0])}</span></div>
+      ${antes.map(z => `<div class="c-p-ant"><b>${coma(aU(z[1]))}</b><span>${cuando(z[0])}</span></div>`).join('')}</div>`
       : '<p class="sub">Anota tu peso para ver tu progreso.</p>'}</button>`;
 }
 function pesoHist() {

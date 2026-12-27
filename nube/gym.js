@@ -77,7 +77,7 @@ const uniSel = u => `<div class="u-sel" role="group" aria-label="Unidad del peso
 const aU = kg => gU() === 'lb' ? kg * LB : kg;                 // kg → unidad que ves
 const deU = v => gU() === 'lb' ? v / LB : v;                   // lo que escribes → kg
 const gNum = n => (Math.round(n * 10) / 10).toString().replace(/\.0$/, '');
-const gPeso = kg => gNum(aU(kg)) + ' ' + gU();
+const gPeso = kg => gNum(aU(kg)).replace('.', ',') + ' ' + gU();
 const redondea = kg => gU() === 'lb' ? Math.round(kg * LB / 2.5) * 2.5 / LB : Math.round(kg / 1.25) * 1.25;
 const e1rm = (kg, r) => r <= 1 ? kg : kg * (1 + r / 30);       // Epley
 
