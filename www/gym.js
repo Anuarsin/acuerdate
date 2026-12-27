@@ -380,6 +380,7 @@ function detalle(id, alElegir) {
   abrePanel(esc(e.n), `
     <div class="g-fotos">${e.i ? `<img id="dFoto" src="${gImg(id, 0)}" alt="${esc(e.n)}">` : '<span class="sin-foto grande"></span>'}${e.i > 1 ? '<span class="g-fase" id="dFase">Inicio</span>' : ''}</div>
     <div class="chips g-etqs"><span class="g-chip rojo">${e.m.map(x => G_MUS[x]).join(', ')}</span>${e.s.length ? `<span class="g-chip">También: ${e.s.map(x => G_MUS[x].toLowerCase()).join(', ')}</span>` : ''}<span class="g-chip">${G_EQ[e.e]}</span><span class="g-chip">${G_NIV[e.l]}</span></div>
+    ${typeof lineaMetaEj === 'function' && e.c !== 'estira' && e.c !== 'cardio' ? lineaMetaEj(id) : ''}
     ${alElegir ? `<button class="btn btn-tinta ancho" id="dElegir">${alElegir.texto || 'Agregar al entrenamiento'}</button>` : ''}
     ${sg.txt && e.c !== 'cardio' ? `<div class="g-sug"><b>Para la próxima</b>${esc(sg.txt)}</div>` : ''}
     ${e.t.length ? `<section class="grupo"><h3>Cómo hacerlo</h3><ol class="g-pasos">${e.t.map(x => `<li>${esc(x)}</li>`).join('')}</ol></section>`
@@ -688,24 +689,32 @@ function hojaPerfil() {
 }
 
 // ---------- progreso: peso corporal y marcas ----------
+/* Progreso: tu fuerza en cada ejercicio. Por ejercicio, la mejor serie de cada vez (1RM estimado) en una mini línea,
+   cuánto subiste desde la primera de esas veces y una flecha. El peso y los pasos tienen sus propias pantallas. */
 function progreso() {
-  const recs = {}; for (const s of G.ses) for (const e of s.ej || []) if (EJI[e.id]) { const m = mejorDe(e.id); if (m.e1) recs[e.id] = m; }
-  const ids = Object.keys(recs).sort((a, b) => recs[b].e1 - recs[a].e1);
-  const pesos = G.peso.map(([d, kg]) => [new Date(d + 'T12:00').getTime(), kg]);
-  const pasos7 = [...Array(7)].map((_, i) => { const d = ymd(Date.now() - (6 - i) * DIA); return [d, pasosDe(d)]; });
-  const maxP = Math.max(G.metas.pasos || 8000, ...pasos7.map(x => x[1]));
+  const ids = [...new Set(G.ses.flatMap(s => (s.ej || []).map(e => e.id)))].filter(id => EJI[id] && EJI[id].c !== 'estira' && EJI[id].c !== 'cardio');
+  const filas = ids.map(id => {
+    const h = historia(id).slice(0, 8).reverse();   // de vieja a nueva
+    const v = h.map(x => Math.max(...x.sets.map(z => z.kg > 0 ? e1rm(z.kg, z.r) : z.r)));
+    const conPeso = h.some(x => x.sets.some(z => z.kg > 0));
+    const mejor = h.length ? h[h.length - 1].sets.reduce((a, z) => (z.kg || 0) * (1 + z.r / 30) > (a.kg || 0) * (1 + a.r / 30) ? z : a) : null;
+    const dif = v.length > 1 && v[0] > 0 ? (v[v.length - 1] - v[0]) / v[0] * 100 : null;
+    return { id, h, v, conPeso, mejor, dif, ult: h.length ? h[h.length - 1].ses.ini : 0 };
+  }).filter(x => x.h.length).sort((a, b) => b.ult - a.ult);
+  const sube = filas.filter(x => x.dif > 1).length, baja = filas.filter(x => x.dif < -3).length, igual = filas.filter(x => x.dif != null).length - sube - baja;
+  const linea = v => { if (v.length < 2) return '<span class="pg-sin">1 vez</span>';
+    const W = 72, H = 26, mn = Math.min(...v), mx = Math.max(...v), X = i => 2 + i / (v.length - 1) * (W - 4), Y = y => H - 3 - (y - mn) / Math.max(0.001, mx - mn) * (H - 6);
+    return `<svg class="pg-linea" viewBox="0 0 ${W} ${H}" aria-hidden="true"><polyline points="${v.map((y, i) => X(i).toFixed(1) + ',' + Y(y).toFixed(1)).join(' ')}"/><circle cx="${X(v.length - 1)}" cy="${Y(v[v.length - 1])}" r="2.6"/></svg>`; };
+  const serie = z => z.kg > 0 ? `${gPeso(z.kg)} × ${z.r}` : `${z.r} reps`;
   abrePanel('Progreso', `
-    <section class="grupo"><h3>Peso corporal</h3>
-      <div class="tarjeta">${pesos.length ? `<p class="g-grande">${gPeso(pesos[pesos.length - 1][1])}</p>${grafica(pesos, { etiqueta: 'Hoy' })}` : '<p class="sub">Anota tu peso para ver cómo cambia.</p>'}
-      ${G.metas.peso ? `<p class="sub">Meta: ${gPeso(G.metas.peso)}. ${pesos.length ? 'Te faltan ' + gPeso(Math.abs(pesos[pesos.length - 1][1] - G.metas.peso)) + '.' : ''}</p>` : ''}
-      <div class="g-fila-in"><input id="gpPeso" type="number" inputmode="decimal" step="0.1" placeholder="Peso de hoy (${gU()})"><button class="btn btn-tinta" id="gpOk">Anotar</button></div>
-      <p class="sub">Pésate en las mismas condiciones (en la mañana, después del baño) y mira la tendencia, no el día a día.</p></div></section>
-    <section class="grupo"><h3>Pasos de la semana</h3><div class="tarjeta g-barras">${pasos7.map(([d, n]) => `<div><i style="height:${Math.round(n / maxP * 100)}%" class="${n >= (G.metas.pasos || 8000) ? 'ok' : ''}"></i><small>${'DLMMJVS'[new Date(d + 'T12:00').getDay()]}</small></div>`).join('')}</div></section>
-    <section class="grupo"><h3>Tus marcas</h3>${ids.length ? `<ul class="g-lista">${ids.map(id => `<li><button data-ej="${id}">${gFoto(id, 'g-mini')}<span><b>${esc(EJI[id].n)}</b><small>Mejor: ${gPeso(recs[id].kg)}${recs[id].r ? ' × ' + recs[id].r : ''}. 1RM estimado ${gPeso(recs[id].e1)}</small></span></button></li>`).join('')}</ul>` : '<p class="sub">Tus mejores pesos aparecerán aquí.</p>'}</section>`, c => {
-    $('gpOk').onclick = () => { const v = parseFloat($('gpPeso').value.replace(',', '.')); if (!(v > 20)) return $('gpPeso').focus();
-      const kg = deU(v); G.peso = G.peso.filter(z => z[0] !== ymd(Date.now())); G.peso.push([ymd(Date.now()), kg]); G.peso.sort((a, b) => a[0] < b[0] ? -1 : 1);
-      if (G.perfil) G.perfil.peso = kg; gGuardar(); cierraPanel(); progreso(); toast('Peso anotado'); };
-    const l = c.querySelector('.g-lista'); if (l) l.onclick = e => { const b = e.target.closest('[data-ej]'); if (b) detalle(b.dataset.ej); };
+    ${filas.length ? `<div class="cifras g-cifras"><div><b class="sube">${sube}</b><small>${sube === 1 ? 'ejercicio subió' : 'ejercicios subieron'}</small></div><div><b>${igual}</b><small>igual</small></div><div><b class="baja">${baja}</b><small>${baja === 1 ? 'bajó' : 'bajaron'}</small></div></div>
+    <p class="sub">Comparo tu mejor serie de la última vez con la de hace unas sesiones (hasta 8 veces atrás).</p>
+    <ul class="pg-lista">${filas.map(x => `<li><button data-ej="${x.id}">${gFoto(x.id, 'g-mini')}<span class="pg-txt"><b>${esc(EJI[x.id].n)}</b><small>Última vez: ${serie(x.mejor)} · ${fechaLarga(ymd(x.ult)).toLowerCase()}</small></span>
+      <span class="pg-der">${linea(x.v)}${x.dif != null ? `<em class="${x.dif > 1 ? 'sube' : x.dif < -3 ? 'baja' : ''}">${x.dif > 0 ? '+' : ''}${Math.round(x.dif)}%</em>` : ''}</span></button></li>`).join('')}</ul>`
+      : '<p class="sub">Anota tus series en el gym y aquí vas a ver, ejercicio por ejercicio, si estás subiendo.</p>'}
+    <div class="pie"><button class="btn btn-claro" data-c="peso">Mi peso</button><button class="btn btn-claro" data-g="pasosHist">Mis pasos</button></div>`, c => {
+    const l = c.querySelector('.pg-lista'); if (l) l.onclick = e => { const b = e.target.closest('[data-ej]'); if (b) detalle(b.dataset.ej); };
+    c.querySelector('[data-c="peso"]').onclick = () => pesoHist();
   });
 }
 

@@ -49,7 +49,9 @@ const pintaGymBase = pintaGym;
 pintaGym = function () {
   pintaGymBase();
   const a = $('hAmigos'); if (!a || !G || !G.perfil) return;
-  a.insertAdjacentHTML('afterend', `<div id="hKevin">${tarjetaMarcas()}${tarjetaRankMarcas()}</div>`);
+  // Mis marcas va arriba, con lo del entrenamiento; el ranking de marcas solo si hay amigos con quién comparar
+  const m = $('hMarcas'); if (m) m.outerHTML = `<div id="hKevin">${tarjetaMarcas()}</div>`;
+  if (todos().length > 1) a.insertAdjacentHTML('afterend', `<div id="hKevinRank">${tarjetaRankMarcas()}</div>`);
   aplicaOcultos();
   publicaSiCambio();
 };
@@ -61,7 +63,7 @@ const PARTES_GYM = [
   ['meta', 'Meta de peso', '#vGym > .h-meta'], ['peso', 'Mi peso', '#vGym > .c-peso'], ['musculos', 'Mis músculos', '#vGym > .h-mus'],
   ['amigos', 'Ranking de amigos', '#hAmigos'], ['album', 'Mi álbum', '#vGym > .k-card'], ['plan', 'Mi rutina', '#vGym > .h-plan-card'],
   ['pasos', 'Pasos', '#gPasosCard'], ['menu', 'Menú (ejercicios, progreso, calculadoras…)', '#vGym > .g-menu'],
-  ['marcas', 'Mis marcas', '#hKevin > .h-marcas'], ['rankMarcas', 'Ranking de marcas', '#hKevin > .h-rank-marcas'],
+  ['marcas', 'Mis marcas', '#hKevin > .h-marcas'], ['rankMarcas', 'Ranking de marcas', '#hKevinRank > .h-rank-marcas'],
 ];
 const ocultos = () => (G && G.gymOculto) || [];
 function aplicaOcultos() {
@@ -176,7 +178,7 @@ function tarjetaRankMarcas() {
       : '<p class="sub">Registra un entrenamiento y aquí sale el top de la última marca.</p>'}</button>`;
 }
 // llegó algo de los amigos: la tarjeta se pone al día
-function refrescaRankMarcas() { const el = document.querySelector('#hKevin > .h-rank-marcas'); if (el) { el.outerHTML = tarjetaRankMarcas(); aplicaOcultos(); } }
+function refrescaRankMarcas() { const el = document.querySelector('#hKevinRank > .h-rank-marcas'); if (el) { el.outerHTML = tarjetaRankMarcas(); aplicaOcultos(); } }
 function rankingMarcas() {
   if (!conectado() || !G.amigos || !G.amigos.alias) return toast('Primero únete al ranking de amigos (la tarjeta de arriba).');
   const u = ultimaMarca(genteMarcas()), abiertos = new Set(u ? [u.id] : []); let q = '';
