@@ -1204,3 +1204,74 @@ svg.ff { stroke-width: 1.6 !important; overflow: visible; }
 .top .top-btns { grid-column: 2; grid-row: 1; gap: 2px; }
 .top .saludo { grid-column: 1 / -1; grid-row: 2; }
 .top .puntos { grid-column: 1 / -1; grid-row: 3; justify-self: start; }
+
+/* ---------- gym: anotar serie por serie (web 44) ---------- */
+.h-hechas { list-style: none; margin: 6px 0 12px; padding: 0; display: grid; gap: 6px; }
+.h-hechas li { display: flex; gap: 6px; align-items: center; }
+.h-hecha { flex: 1; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 12px 0 10px; border-radius: 14px; background: var(--papel); color: var(--tinta); text-align: left; }
+.h-hechas li.ed .h-hecha { outline: 2px solid var(--losa); }
+.h-st { flex: 1; font-size: 17px; font-variant-numeric: tabular-nums; }
+.h-st b { font: 700 19px 'Atkinson'; }
+.h-st i { font-style: normal; color: var(--tenue); padding: 0 2px; }
+.h-hecha .ico-l { width: 16px; color: var(--tenue); }
+.h-nueva { border: 2px solid var(--linea); border-radius: 18px; padding: 12px; margin-bottom: 12px; }
+.h-nueva-t { margin: 0 0 8px; font-weight: 700; font-size: 15px; }
+.h-serie.dos { grid-template-columns: 1fr 14px 1fr; margin: 0; }
+.h-nueva .h-conv { display: block; min-height: 16px; margin: 2px 0 6px; color: var(--tenue); font-size: 12px; }
+.h-anotar { width: 100%; min-height: 52px; font-size: 17px; }
+.h-nueva .enlace { display: block; margin: 8px auto 0; }
+/* lo anotado en un día: cada serie como una pastilla */
+.h-sets { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+.h-sets i { font-style: normal; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; background: rgba(0,0,0,.07); color: inherit; border-radius: 8px; padding: 2px 7px; white-space: nowrap; }
+.h-mas { display: grid; place-items: center; width: 48px; height: 48px; margin: 12px auto 0; border-radius: 50%; background: rgba(255,255,255,.12); color: #fff; }
+.h-mas .ico-l { width: 24px; height: 24px; }
+/* mi peso: el último grande con su fecha y al lado los 3 anteriores */
+.c-pesos { display: flex; align-items: flex-end; gap: 8px; margin-top: 10px; }
+.c-pesos > div { display: flex; flex-direction: column; }
+.c-pesos span { font-size: 13px; color: var(--tenue); margin-top: 3px; }
+.c-p-ult { flex: 1.4; }
+.c-p-ult b { font: 800 34px/1 'Bricolage'; white-space: nowrap; }
+.c-p-ult b small { font-size: 16px; font-weight: 700; }
+.c-p-ant { flex: 1; padding-left: 10px; border-left: 1px solid var(--linea); }
+.c-p-ant b { font: 700 18px/1 'Bricolage'; color: var(--tenue); }
+.c-tit-p { font: 700 18px 'Bricolage'; margin: 6px 0 8px; }
+.c-hoyp { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 4px 0 10px; }
+.c-hoyp small { width: 100%; color: var(--tenue); font-size: 14px; }
+.c-hoyp b { font: 800 38px/1 'Bricolage'; }
+.c-otro { margin-bottom: 14px; } .c-otro summary { color: var(--tenue); font-size: 14px; cursor: pointer; padding: 4px 0 8px; }
+.c-proceso { list-style: none; padding: 0; margin: 14px 0; display: grid; gap: 8px; }
+.c-proceso li { display: flex; gap: 12px; align-items: flex-start; background: var(--hoja); border-radius: var(--r-medio); padding: 12px 14px; box-shadow: var(--sombra); }
+.c-proceso li .ico-l { flex: none; width: 22px; height: 22px; margin-top: 1px; }
+.c-proceso p { margin: 0; } .c-proceso small { display: block; color: var(--tenue); font-size: 13px; margin-top: 2px; }
+/* gráfica con puntos que se tocan */
+.g-graf-area { position: relative; height: 120px; }
+.g-graf-area svg { position: absolute; inset: 0; }
+.g-pt { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; background: transparent; }
+.g-pt::after { content: ''; position: absolute; inset: 10px; border-radius: 50%; background: var(--tinta); transition: transform .15s; }
+.g-pt.on::after { background: var(--hilo); transform: scale(1.5); box-shadow: 0 0 0 3px var(--hoja); }
+.g-graf-dato { display: block !important; text-align: center; font-size: 15px !important; color: var(--tinta) !important; margin-top: 8px !important; }
+.g-graf-ayuda { display: block; text-align: center; color: var(--tenue); font-size: 12px; }
+.m-pr-sub { display: block; width: 100%; color: var(--tenue); font-size: 13px; font-weight: 400; }
+.h-marcas .h-fila-tit { flex-wrap: wrap; }
+.m-pr-grande { display: flex; gap: 14px; align-items: center; background: var(--papel); border-radius: var(--r-medio); padding: 14px 16px; margin: 6px 0 14px; }
+.m-pr-grande .ico-l { width: 30px; height: 30px; color: #B07A4A; }
+.m-pr-grande b { display: block; font: 800 26px/1.1 'Bricolage'; } .m-pr-grande small { color: var(--tenue); }
+.m-pr-tag { font-size: 12px; font-weight: 700; color: #fff; background: #B07A4A; border-radius: 8px; padding: 3px 8px; }
+/* pasos: tarjeta que abre el historial */
+.g-pasos:has(.g-pasos-in) { display: block; padding: 0; }
+.g-pasos-in { display: block; width: 100%; text-align: left; padding: 16px 18px 12px; color: inherit; }
+.g-pasos-top { display: flex; align-items: center; gap: 14px; }
+.g-pasos-in .mini-anillo svg { fill: none; stroke: currentColor; width: 22px; height: 22px; }
+.g-pasos-fl { width: 20px; height: 20px; color: var(--tenue); }
+.g-barras.mini { height: 64px; padding: 10px 0 0; gap: 6px; }
+.g-barras.mini small { font-size: 11px; }
+.g-barras.mini .hoy small { color: var(--tinta); }
+.g-barras.treinta { grid-template-columns: repeat(30, 1fr); gap: 2px; height: 120px; }
+.g-barras.treinta i { border-radius: 3px 3px 1px 1px; }
+html[data-tema="oscuro"] .g-barras i.ok { background: var(--hilo); }
+.m-pr-tag.pasos { background: var(--hilo); }
+/* menú del gym con íconos */
+.g-menu button { display: flex; flex-direction: column; gap: 2px; }
+.g-menu-ico { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; background: var(--papel); margin-bottom: 8px; }
+.g-menu-ico .ico-l { width: 20px; height: 20px; }
+.g-barras.mini i { border-radius: 4px 4px 2px 2px; }
