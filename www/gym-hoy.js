@@ -177,7 +177,7 @@ function pintaGym() {
     <button class="tarjeta h-semana" data-h="calendario">
       <div class="h-fila-tit"><b>Mi semana</b><span>${nDias} de ${metaSem} días <svg class="ff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></div>
       <div class="h-dias">${dias}</div>
-      <small class="h-ver">Toca para ver el calendario completo</small>
+      ${resumenSemana()}
     </button>
 
     ${typeof tarjetaPeso === 'function' ? tarjetaPeso() : ''}
@@ -209,7 +209,9 @@ function tarjetaDia(f, enPanel) {
   const s = diaLibre(f), otras = sesDe(f).filter(x => !x.libre), plan = planDe(f), quita = (s && s.quita) || [];
   const hechos = s ? s.ej : [], ids = hechos.map(x => x.id);
   const pasado = f < hoyF();
-  const pendientes = !pasado && plan && plan.ej ? plan.ej.filter(id => EJI[id] && !ids.includes(id) && !quita.includes(id)) : [];
+  const extra = G.repite && G.repite.f === f ? G.repite.ids : [];
+  const pendientes = pasado ? [] : [...new Set([...(plan && plan.ej ? plan.ej : []), ...extra])].filter(id => EJI[id] && !ids.includes(id) && !quita.includes(id));
+  const rep = !pasado && f === hoyF() && !hechos.length && !pendientes.length ? ultimoDia(plan) : null;
   const gs = gruposDia(f), marcados = (s && s.mus) || [];
   const fila = x => `<li><button class="h-ej" data-hej="${x.id}" data-f="${f}">${gFoto(x.id, 'g-mini')}<span><b>${esc(EJI[x.id] ? EJI[x.id].n : x.id)}</b>
       <span class="h-sets">${x.s.map(z => `<i>${z.kg ? coma(z.u === 'lb' ? z.kg * LB : z.kg) + ' ' + (z.u || 'kg') + ' × ' : ''}${z.r}${z.kg ? '' : ' reps'}</i>`).join('')}</span></span>${icoSvg('lapiz')}</button></li>`;
@@ -223,10 +225,11 @@ function tarjetaDia(f, enPanel) {
     ${hechos.length ? `<ul class="h-lista">${hechos.map(fila).join('')}</ul>` : ''}
     ${otras.map(o => `<button class="h-otra" data-gses="${G.ses.indexOf(o)}">${icoSvg('reloj')} ${esc(o.nom || 'Entrenamiento en vivo')}: ${(o.ej || []).length} ejercicios, ${Math.round((o.fin - o.ini) / 60000)} min</button>`).join('')}
     ${s && (s.cardio || []).length ? `<div class="h-cardio">${s.cardio.map((c, i) => `<span>${icoSvg('cardio')} ${G_CI[c.a][1]} ${c.min} min · ${c.kcal} kcal <button data-hcq="${i}" data-f="${f}" aria-label="Quitar">×</button></span>`).join('')}</div>` : ''}
-    ${pendientes.length ? `<p class="h-sub">${hechos.length ? 'Te falta de tu rutina' : G.rutModo === 'orden' ? 'Te toca ' + letra(plan.i) : 'Tu rutina de ' + DSEMG[diaSem(f)].toLowerCase()}</p>
+    ${pendientes.length ? `<p class="h-sub">${extra.length && !(plan && (plan.ej || []).length) ? (hechos.length ? 'Te falta' : 'Lo mismo que la última vez, con un poco más') : hechos.length ? 'Te falta de tu rutina' : G.rutModo === 'orden' ? 'Te toca ' + letra(plan.i) : 'Tu rutina de ' + DSEMG[diaSem(f)].toLowerCase()}</p>
       <ul class="h-lista pend">${pendientes.map(id => `<li><button class="h-ej" data-hej="${id}" data-f="${f}">${gFoto(id, 'g-mini')}<span><b>${esc(EJI[id].n)}</b><small>${primeraVez(id) ? 'Primera vez' : esc(conU(uPesas(), () => sugCorta(sugerirAntes(id, f))))}</small></span><em>Anotar</em></button>
         <button class="h-x" data-hquita="${id}" data-f="${f}" aria-label="No lo hice hoy">×</button></li>`).join('')}</ul>` : ''}
-    ${!hechos.length && !pendientes.length && !gs.length ? `<p class="h-vacio">${f === hoyF() ? 'Cuando vayas al gym, anota aquí lo que levantas: a las 9 am, a las 9 pm o cuando quieras.' : 'Este día no anotaste nada.'}</p>` : ''}
+    ${rep ? `<button class="h-repite" data-hrepite="${rep.ses.id}">${icoSvg('nuevo')}<span><b>Repetir lo ${(fl => fl === 'ayer' ? 'de ayer' : 'del ' + fl)(fechaLarga(ymd(rep.ses.ini)).toLowerCase())}</b><small>${rep.ids.length} ${rep.ids.length === 1 ? 'ejercicio' : 'ejercicios'}: ${rep.ids.slice(0, 3).map(id => esc(EJI[id].n)).join(', ')}${rep.ids.length > 3 ? '…' : ''}. Con el peso para subir.</small></span></button>` : ''}
+    ${!hechos.length && !pendientes.length && !gs.length && !rep ? `<p class="h-vacio">${f === hoyF() ? 'Cuando vayas al gym, anota aquí lo que levantas: a las 9 am, a las 9 pm o cuando quieras.' : 'Este día no anotaste nada.'}</p>` : ''}
     ${pasado ? `<button class="h-agregar" data-hnuevo="${f}" aria-label="Agregar un ejercicio a este día">${icoSvg('plus')}</button>` : `<div class="h-btns"><button class="btn btn-tinta" data-hnuevo="${f}">+ Anotar ejercicio</button>
       <button class="btn btn-claro" data-hmas="${f}" aria-label="Más: músculos o cardio">Más</button></div>`}
     ${quita.length ? `<button class="enlace h-dev" data-hdev="${f}">Volver a mostrar ${quita.length === 1 ? '1 ejercicio quitado' : quita.length + ' ejercicios quitados'}</button>` : ''}
@@ -296,6 +299,15 @@ document.addEventListener('click', e => {
   const v = +b.dataset.rep; if (!v) reposo = null; else { reposo.fin += v * 1000; reposo.total = Math.max(15, reposo.total + v); }
   tickReposo();
 });
+
+/* el último día parecido (mismos músculos que te tocan hoy, o el último que entrenaste) para repetirlo con un poco más */
+function ultimoDia(plan) {
+  const mus = plan && (plan.mus || []).filter(g => GRI[g]);
+  const cand = G.ses.filter(x => ymd(x.ini) < hoyF() && (x.ej || []).some(e => EJI[e.id] && e.s.length)).sort((a, b) => b.ini - a.ini);
+  const ses = (mus && mus.length && cand.find(x => x.ej.some(e => EJI[e.id].m.some(m => mus.some(g => GRI[g][3].includes(m)))))) || cand[0];
+  if (!ses) return null;
+  return { ses, ids: [...new Set(ses.ej.filter(e => EJI[e.id] && e.s.length).map(e => e.id))] };
+}
 
 // ---------- anotar / editar un ejercicio de un día ----------
 function hojaEj(id, f) {
@@ -486,6 +498,7 @@ function plan() {
     <p class="sub">${enOrden() ? 'Cada vez que vas al gym te toca el siguiente de la lista, sin importar el día. Si un día quieres hacer otro, lo cambias desde "Hoy".' : 'Toca un día para elegir músculos y ejercicios. Si un día haces algo distinto, lo cambias solo en ese día desde "Hoy".'}</p>
     <ul class="h-planlista">${enOrden() ? G.ciclo.map(fila).join('') : DSEMG.map((n, i) => fila(G.plan[i], i)).join('')}</ul>
     ${enOrden() ? `<button class="btn btn-claro ancho" data-hnuevoc="1">+ Agregar ${letra(G.ciclo.length)}</button>` : ''}
+    ${G.planPrev ? `<button class="btn btn-claro ancho" data-hprev="1">Volver a mi rutina anterior</button>` : ''}
     <section class="grupo"><h3>O empieza con una plantilla</h3><div class="chips grandes">${PRESETS.map((p, i) => `<button class="chip" data-hpre="${i}">${p[0]}<small>${p[1]}</small></button>`).join('')}</div></section>`;
   abrePanel('Mi rutina', html, c => {
     const re = () => { c.innerHTML = html(); };
@@ -493,11 +506,13 @@ function plan() {
       if (d.hmodo) { G.rutModo = d.hmodo; gGuardar(); re(); }
       else if (d.hpd) hojaDiaPlan(+d.hpd, re);
       else if (d.hnuevoc) hojaDiaPlan(G.ciclo.length, re);
+      else if (d.hprev && G.planPrev) { const a = { plan: G.plan || {}, ciclo: G.ciclo || [], rutModo: G.rutModo || 'semana', t: Date.now() };
+        G.plan = G.planPrev.plan; G.ciclo = G.planPrev.ciclo; G.rutModo = G.planPrev.rutModo; G.planPrev = a; gGuardar(); re(); toast('Volviste a tu rutina anterior'); }
       else if (d.hsube || d.hbaja) { const i = +(d.hsube || d.hbaja), j = d.hsube ? i - 1 : i + 1; [G.ciclo[i], G.ciclo[j]] = [G.ciclo[j], G.ciclo[i]]; gGuardar(); re(); }
       else if (d.hpre) { const p = PRESETS[+d.hpre];
         abreHoja(`<h2>${p[0]}</h2><p class="sub">Reemplaza tu rutina actual${enOrden() ? ' por una lista en orden' : ''}. Después puedes cambiar lo que quieras.</p><div class="pie"><button class="btn btn-claro" id="pNo">Cancelar</button><button class="btn btn-tinta" id="pSi">Usar esta</button></div>`, () => {
           $('pNo').onclick = cierraHoja;
-          $('pSi').onclick = () => { if (enOrden()) G.ciclo = p[2].filter(Boolean).filter((gs, i, a) => a.findIndex(x => x.join() === gs.join()) === i).map(gs => ({ mus: gs, ej: ejDeGrupos(gs), n: '' }));
+          $('pSi').onclick = () => { G.planPrev = { plan: G.plan || {}, ciclo: G.ciclo || [], rutModo: G.rutModo || 'semana', t: Date.now() }; if (enOrden()) G.ciclo = p[2].filter(Boolean).filter((gs, i, a) => a.findIndex(x => x.join() === gs.join()) === i).map(gs => ({ mus: gs, ej: ejDeGrupos(gs), n: '' }));
             else { G.plan = {}; p[2].forEach((gs, i) => { if (gs) G.plan[i] = { mus: gs, ej: ejDeGrupos(gs), n: '' }; }); }
             gGuardar(); cierraHoja(); re(); toast('Rutina lista'); };
         }); }
@@ -532,11 +547,24 @@ function hojaDiaPlan(i, alGuardar) {
 const GR_FUERZA = ['pecho', 'espalda', 'hombro', 'biceps', 'triceps', 'pierna', 'gluteo'];
 const COMO_EVALUAR = { pecho: 'press de banca o press con mancuernas', espalda: 'jalón al pecho, remo o dominadas', hombro: 'press militar o elevaciones laterales', biceps: 'curl con barra o mancuerna',
   triceps: 'extensión en polea o fondos', pierna: 'sentadilla, prensa o extensión', gluteo: 'hip thrust' };
+/* "Esta semana: 14.200 kg (+8 % que la pasada) · Pecho 10 series, Espalda 4" */
+function resumenSemana() {
+  const ini = inicioSemana(), antes = ini - 7 * DIA, ahora = Date.now() - ini;
+  const kgDe = l => l.reduce((t, s) => t + (s.ej || []).reduce((u, e) => u + e.s.reduce((w, z) => w + (z.kg > 0 && z.ok !== false ? z.kg * (z.r || 0) : 0), 0), 0), 0);
+  const esta = G.ses.filter(s => s.ini >= ini), pasada = G.ses.filter(s => s.ini >= antes && s.ini < antes + ahora);
+  const kg = kgDe(esta), kgP = kgDe(pasada);
+  if (!kg) return '<small class="h-ver">Toca para ver el calendario completo</small>';
+  const ser = {}; esta.forEach(s => (s.ej || []).forEach(e => { const x = EJI[e.id]; if (!x) return; const g = GR_FUERZA.find(k => GRI[k][3].includes(x.m[0])); if (g) ser[g] = (ser[g] || 0) + e.s.filter(z => z.ok !== false).length; }));
+  const top = Object.entries(ser).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([g, n]) => `${GRI[g][1]} ${n}`).join(', ');
+  const pct = kgP > 0 ? Math.round((kg - kgP) / kgP * 100) : null;
+  const tot = Math.round(aU(kg)).toLocaleString('es');
+  return `<p class="h-resumen">Esta semana moviste <b>${tot} ${uPesas()}</b>${pct != null ? ` <em class="${pct >= 0 ? 'sube' : 'baja'}">${pct >= 0 ? '+' : ''}${pct}% que a esta altura de la pasada</em>` : ''}.${top ? `<br>Series: ${top}.` : ''}</p>`;
+}
 function tarjetaMusculos() {
   const P = puntajes(), t = titulo(P.total);
-  return `<button class="tarjeta h-mus" data-h="musculos"><div class="h-fila-tit"><b>Mis músculos</b><span>${P.n ? `${insignia(t[2], 'chica')} ${t[1]} · ${P.total}` : 'Ver'} <svg class="ff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></div>
+  return `<button class="tarjeta h-mus" data-h="musculos"><div class="h-fila-tit"><b>Mis músculos</b><span>${P.n >= 4 ? `${insignia(t[2], 'chica')} ${t[1]} · ${P.total}` : 'Ver'} <svg class="ff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></div>
     <div class="h-barras">${GR_FUERZA.map(g => { const m = P.g[g]; return `<div><span>${icoG(g)} ${GRI[g][1]}</span><i><em style="width:${m ? m.pts : 0}%" class="n${m ? Math.max(0, Math.ceil(m.pts / 20) - 1) : 0}"></em></i><b>${m ? m.pts : '–'}</b></div>`; }).join('')}</div>
-    ${P.n < GR_FUERZA.length ? `<small class="h-ver">Puntaje de 0 a 100 según tu peso. Anota los ejercicios base para evaluar los que faltan.</small>` : ''}</button>`;
+    <small class="h-ver">${P.n < 4 ? `Puntaje de 0 a 100 según tu peso. Mide ${4 - P.n} ${4 - P.n === 1 ? 'grupo' : 'grupos'} más para ver tu nivel general.` : P.n < GR_FUERZA.length ? 'Puntaje de 0 a 100 según tu peso. Anota los ejercicios base para evaluar los que faltan.' : 'Puntaje de 0 a 100 según tu peso.'}</small></button>`;
 }
 function musculos() {
   const P = puntajes(), t = titulo(P.total);
@@ -638,8 +666,18 @@ function planMeta() {
       <button class="btn btn-claro ancho" id="mPon">Usar Torso · Pierna en mi rutina</button></section>` : ''}
     <button class="enlace" id="mEdit">Cambiar meta o ritmo</button>`, c => {
     $('mEdit').onclick = hojaMeta;
-    if ($('mPon')) $('mPon').onclick = () => { const pr = PRESETS[1]; G.plan = {}; pr[2].forEach((gs, i) => { if (gs) G.plan[i] = { mus: gs, ej: ejDeGrupos(gs), n: i % 3 === 0 ? 'Torso' : 'Pierna' }; });
-      G.plan[2] = { mus: ['cardio'], ej: [], n: 'Cardio suave' }; G.plan[5] = { mus: ['cardio'], ej: [], n: 'Cardio' }; gGuardar(); toast('Rutina puesta: míralo en Mi rutina'); };
+    if ($('mPon')) $('mPon').onclick = () => {
+      // antes pisaba tu rutina sin preguntar: ahora pide confirmación y guarda la anterior en G.planPrev
+      const tiene = Object.values(G.plan || {}).some(Boolean) || (G.ciclo || []).length;
+      const poner = () => { const pr = PRESETS[1];
+        G.planPrev = { plan: G.plan || {}, ciclo: G.ciclo || [], rutModo: G.rutModo || 'semana', t: Date.now() };
+        G.rutModo = 'semana'; G.plan = {}; pr[2].forEach((gs, i) => { if (gs) G.plan[i] = { mus: gs, ej: ejDeGrupos(gs), n: i % 3 === 0 ? 'Torso' : 'Pierna' }; });
+        G.plan[2] = { mus: ['cardio'], ej: [], n: 'Cardio suave' }; G.plan[5] = { mus: ['cardio'], ej: [], n: 'Cardio' }; gGuardar(); toast('Rutina puesta: mírala en Mi rutina'); };
+      if (!tiene) return poner();
+      abreHoja(`<h2>¿Cambiar tu rutina?</h2><p class="sub">Tu rutina de ahora se reemplaza por Torso · Pierna. La guardo por si quieres volver a ella desde Mi rutina.</p>
+        <div class="pie"><button class="btn btn-claro" id="mpNo">Cancelar</button><button class="btn btn-tinta" id="mpSi">Sí, cambiarla</button></div>`, () => {
+        $('mpNo').onclick = cierraHoja; $('mpSi').onclick = () => { cierraHoja(); poner(); }; });
+    };
     $('gpOk2').onclick = () => { const v = parseFloat($('gpPeso2').value.replace(',', '.')); if (!(v > 20)) return $('gpPeso2').focus();
       const kg = deU(v); G.peso = G.peso.filter(z => z[0] !== hoyF()); G.peso.push([hoyF(), kg]); G.peso.sort((a, b) => a[0] < b[0] ? -1 : 1); G.perfil.peso = kg; gGuardar();
       cierraPanel(); planMeta(); toast('Peso anotado'); };
@@ -673,6 +711,8 @@ document.addEventListener('click', e => {
   else if (d.hej) hojaEj(d.hej, d.f);
   else if (d.hnuevo) elegirEj(d.hnuevo);
   else if (d.metaej) hojaMetaEj(d.metaej, () => { if (pilaPanel.length) muestraPanel(); });
+  else if (d.hrepite) { const x = G.ses.find(z => z.id === d.hrepite); if (!x) return;
+    G.repite = { f: hoyF(), ids: [...new Set(x.ej.filter(e => EJI[e.id] && e.s.length).map(e => e.id))] }; gGuardar(); refrescaDia(hoyF()); toast('Listo: anota cada ejercicio cuando lo hagas'); }
   else if (d.hmus) hojaMusculos(d.hmus);
   else if (d.hmas) { const f = d.hmas;
     abreHoja(`<h2>Agregar a ${f === hoyF() ? 'hoy' : fechaLarga(f).toLowerCase()}</h2><div class="chips grandes h-mas">
