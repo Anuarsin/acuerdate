@@ -1,5 +1,5 @@
 /* =====================================================================
-   DISEÑO 3 (dic 2026). Se carga al final y manda sobre app.css. Mismos colores y letras; cambia el orden, el aire y la navegación.
+   DISEÑO 3 (dic 2026). Se carga al final y manda sobre app.css. Mismos colores; cambia el orden, el aire y la navegación.
    Reglas: 1) arriba siempre dice dónde estás y cómo volver; 2) lo que se toca mide 44 px o más;
    3) un solo botón negro por pantalla; 4) lo avanzado va escondido, no quitado.
    ===================================================================== */
@@ -24,7 +24,7 @@ h1, h2, h3, p { text-wrap: pretty; }
 .ico-txt { position: relative; width: 56px; min-height: 52px; display: grid; justify-items: center; align-content: center; gap: 2px; font-size: 12px; font-weight: 700; }
 .ico-txt i { display: grid; place-items: center; width: 28px; height: 28px; font-style: normal; }
 .ico-txt svg { width: 26px; height: 26px; }
-.ico-txt em { width: 28px; height: 28px; border-radius: 50%; background: var(--losa); color: #fff; display: grid; place-items: center; font: 700 15px/1 'Bricolage'; }
+.ico-txt em { width: 28px; height: 28px; border-radius: 50%; background: var(--losa); color: #fff; display: grid; place-items: center; font: 700 15px/1 'Figtree'; }
 #bCuenta.sin-cuenta::after { top: 5px; right: 12px; background: var(--hilo); }
 body[data-vista="ajustes"] .top-btns, body[data-vista="ajustes"] .fecha { display: none; }
 .top .puntos { flex-basis: auto; margin-top: 4px; }
@@ -61,8 +61,8 @@ html[data-tema="oscuro"] .seg em { color: #FFB4AC; }
 .tarjeta > p.sub:first-of-type { color: var(--tenue); font-size: 16px; }
 .h-fila-tit b .duo { width: 24px; height: 24px; flex: none; }
 .btn { min-height: 52px; border-radius: 16px; font-size: 16.5px; }
-.aj-h, .fila-tit h3, .grupo h3 { font: 700 20px/1.2 'Bricolage'; font-stretch: 88%; letter-spacing: -.01em; margin: 24px 4px 8px; }
-.aj-h span { font: 400 15px 'Atkinson'; color: var(--tenue); margin-left: 4px; }
+.aj-h, .fila-tit h3, .grupo h3 { font: 700 20px/1.2 'Figtree'; font-stretch: 88%; letter-spacing: -.01em; margin: 24px 4px 8px; }
+.aj-h span { font: 400 15px 'Figtree'; color: var(--tenue); margin-left: 4px; }
 .grupo h3 { margin: 0 4px 8px; }
 .grupo > .aj-h:first-child, #ajCuerpo > .aj-h:first-child { margin-top: 4px; }
 .aj-p { color: var(--tenue); font-size: 15.5px; margin: 0 4px 12px; }
@@ -144,7 +144,7 @@ html[data-tema="oscuro"] .alerta button.al-no.al-no { color: var(--tenue); }
 html[data-tema="oscuro"] .aj-inicio .chip.on { background: #ECEBF2; }
 .aj-letras { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .aj-letras button { min-height: 92px; border-radius: 16px; background: var(--gris); border: 2px solid transparent; font-weight: 700; font-size: 14px; display: grid; place-items: center; align-content: center; gap: 6px; }
-.aj-letras i { font: 700 20px/1.1 'Bricolage'; } .aj-letras .on { border-color: var(--tinta); }
+.aj-letras i { font: 700 20px/1.1 'Figtree'; } .aj-letras .on { border-color: var(--tinta); }
 .temas { margin: 0; }
 .estado { padding: 12px 0; min-height: 64px; }
 .estado .punto { width: 28px; height: 28px; display: grid; place-items: center; color: #fff; } .estado .punto svg { width: 16px; height: 16px; stroke-width: 2.6 !important; }
@@ -160,13 +160,12 @@ html[data-tema="oscuro"] .estado button { background: #ECEBF2; color: #111218; }
 .g-menu-ico { margin: 0 0 8px; background: var(--bronce-suave); color: var(--bronce-txt); }
 .g-menu-ico .duo { width: 24px; height: 24px; }
 .h-hoy { border-radius: 24px; margin-bottom: 14px; }
-.pz-tip { color: #fff; }
 .g-pers { color: var(--tenue); }
 
 /* ---------- logros y mente ---------- */
 .nivel { border-radius: 24px; padding: 20px; margin-bottom: 18px; }
 .nv-top { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
-.nv-n { width: 56px; height: 56px; border-radius: 18px; background: var(--bronce); color: #fff; display: grid; place-items: center; font: 700 28px/1 'Bricolage'; }
+.nv-n { width: 56px; height: 56px; border-radius: 18px; background: var(--bronce); color: #fff; display: grid; place-items: center; font: 700 28px/1 'Figtree'; }
 html[data-tema="oscuro"] .nv-n { color: #111218; }
 .nv-top h2, .nv-top p { margin: 0; }
 .nivel .btn { margin-top: 10px; }
@@ -209,3 +208,77 @@ button.aj-fila.tarjeta { display: flex; }
 .tarjeta.h-semana { padding: 18px; } .h-mus > :last-child { margin-bottom: 0; }
 .g-pasos-off { display: flex; align-items: center; gap: 12px; } .g-pasos-off p { flex: 1; } .g-pasos-off .btn { flex: none; width: auto; min-height: 44px; }
 .ejemplos svg { width: 22px; height: 22px; flex: none; }
+body, button, input, textarea, select { font-family: 'Figtree', system-ui, sans-serif; }
+.top .saludo { letter-spacing: -.03em; }
+
+/* ---------- color solo donde dice algo ---------- */
+.aj-fila > i, .g-menu-ico { background: var(--gris); color: var(--tinta); }
+.btn-claro, .mini, .ejemplos button { background: var(--gris); color: var(--tinta); }
+.aj-sub, .aj-fila em, .puntos-l b { color: var(--tinta); }
+.puntos { background: var(--hoja); }
+.barra, .aj-fila .barra { background: var(--gris); }
+.k-regalo, .pz-card, .pz-cab { background: var(--hoja); color: var(--tinta); }
+.pz-cab { box-shadow: var(--sombra); }
+.pz-card .h-fila-tit b, .pz-card .h-fila-tit span { color: inherit; } .pz-card .h-fila-tit > span { color: var(--tenue); } .pz-card .h-fila-tit svg { stroke: currentColor; }
+.pz-card .h-fila-tit svg.duo { fill: currentColor !important; }
+.k-regalo small, .pz-linea, .pz-meta span { color: var(--tenue); opacity: 1; }
+.pz-barra { background: var(--gris); } .pz-barra i { background: var(--bronce); }
+.pz-tip { background: var(--gris); color: var(--tinta); } .pz-tip .ico-l { stroke: currentColor; }
+.k-regalo-ico { background: var(--gris); color: var(--tinta); } .k-regalo-ico svg { stroke: currentColor; }
+.pz-nivel { background: var(--bronce); color: #fff; box-shadow: none; }
+
+/* ---------- íconos: nunca sobre un fondo de color; el color va en el ícono o en su borde ---------- */
+:root { --ico: var(--bronce); }
+.aj-fila > i, .g-menu-ico, .k-regalo-ico, .pz-ico, .c-ico, .j-ico, html[data-tema="oscuro"] .pz-ico, html[data-tema="oscuro"] .c-ico { background-color: transparent; color: var(--ico); box-shadow: none; }
+.aj-fila > i { width: 32px; height: 32px; } .aj-fila > i svg { width: 28px; height: 28px; }
+.g-menu-ico .duo { width: 30px; height: 30px; }
+.k-regalo-ico svg, .pz-ico .ico-l, .c-ico svg { width: 30px; height: 30px; }
+.h-fila-tit b svg.duo:not(.insignia):not(.ico-l), .pz-card .h-fila-tit svg.duo { color: var(--ico); }
+.j-ico { width: 60px; height: 60px; border-radius: 0; margin: -6px 0 -4px -8px; }
+.tabs button[aria-current="page"]::before { background: var(--hilo); top: 0; height: 3px; width: 34px; border-radius: 0 0 3px 3px; }
+.estado .punto, .estado.mal .punto, .fila.lista-hecha .check i { background: transparent; }
+.estado .punto { color: var(--hecho); border: 2px solid var(--hecho); } .estado.mal .punto { color: var(--hilo); border-color: var(--hilo); }
+.fila.lista-hecha .check i { color: var(--hecho); } .fila.lista-hecha .check svg { stroke: currentColor; color: var(--hecho); }
+.lg.ok i, .festejo .medalla, .logros li.ok .medalla { background: transparent; color: var(--bronce); box-shadow: inset 0 0 0 3px var(--bronce); }
+.festejo .medalla:not(.ok) { color: var(--tenue); box-shadow: inset 0 0 0 3px var(--linea); }
+.pz-mis li.ok .pz-ico { background: transparent; } .pz-mis li.ok .pz-ico .ico-l { stroke: var(--hecho); }
+.h-dias .ok i, .h-cel.ok { background: transparent; box-shadow: inset 0 0 0 2px var(--hilo); }
+.h-cerrar { background: transparent; } .h-cerrar svg { width: 24px; height: 24px; }
+.temas button i { background: transparent !important; box-shadow: none !important; color: var(--ico) !important; } .temas button i svg { width: 30px; height: 30px; }
+
+/* ---------- tarjetas: todas lisas del mismo color; si algo pide atención, lo dice el borde ---------- */
+.h-hoy, .g-hero, .h-titulo, .h-meta-hero, .h-codigo, .h-duelo-top, .c-resumen, .g-continuar, .h-logro, .h-metaej, .g-exp, .c-rescate, .detectado, .k-bandeja,
+html[data-tema="oscuro"] .h-hoy, html[data-tema="oscuro"] .h-logro, html[data-tema="oscuro"] .h-metaej { background: var(--hoja); color: var(--tinta); box-shadow: var(--sombra); }
+.h-hoy-top small, .g-hero-datos small, .g-hero-datos .sub, .h-titulo small, .h-meta-hero small, .h-meta-hero .h-meta-barra, .h-codigo small, .h-hoy .enlace:not(.rojo), .h-sub, .anillo small { color: var(--tenue); }
+.g-exp, .c-rescate, .detectado, .c-resumen, .h-metaej { box-shadow: none; border: 1px solid var(--linea); }
+.g-continuar, .h-logro:not(.falta) { border: 2px solid var(--bronce); }
+.h-meta-hero .h-meta-barra i, .anillo .fondo { background: var(--gris); stroke: var(--gris); }
+.h-duelo-top > span small { color: var(--tinta); }
+.k-bandeja { border: 1px solid var(--linea); }
+.h-ej, html[data-tema="oscuro"] .h-ej { background: transparent; color: var(--tinta); border: 1px solid var(--linea); }
+.h-lista.pend .h-ej, html[data-tema="oscuro"] .h-lista.pend .h-ej { background: transparent; color: var(--tinta); border: 1.5px dashed var(--tenue); }
+.h-ej small, .h-lista.pend .h-ej small, html[data-tema="oscuro"] .h-ej small, html[data-tema="oscuro"] .h-lista.pend .h-ej small { color: var(--tenue); }
+.h-lista.pend .h-ej em { background: transparent; color: var(--hilo); padding: 7px 4px; }
+.h-toca, .h-x, .h-otra, .h-cardio span, .h-cardio button, .h-repite, .h-marcados span, html[data-tema="oscuro"] .h-marcados span { background: transparent; color: var(--tinta); border: 1px solid var(--linea); }
+.h-x { color: var(--tenue); border: 0; } .h-agregar { background: transparent; color: var(--tinta); border: 2px solid var(--tinta); }
+.h-repite small, .h-vacio { color: var(--tenue); opacity: 1; }
+.h-hoy .btn-claro { background: var(--gris); color: var(--tinta); }
+.h-reposo { background: transparent; color: var(--tinta); border: 2px solid var(--hilo); } .h-reposo > i { background: var(--gris); } .h-reposo button { background: transparent; color: var(--tinta); border: 1px solid var(--linea); }
+.h-semplan li.hoy, .h-podio li.yo, .h-rank li.yo button { background: transparent; box-shadow: inset 0 0 0 2px var(--hilo); }
+.pz-ahora, .pz-paso.doble .pz-premio, html[data-tema="oscuro"] .pz-paso.doble .pz-premio { background: var(--hoja); }
+.s-tabla tr.ok td, .s-sug.sube { background: transparent; color: inherit; }
+.vacio, html[data-tema="oscuro"] .vacio { background: var(--hoja); }
+.alerta { border: 1px solid var(--linea); border-left: 5px solid var(--hilo); }
+.h-hoy .h-borrar { color: var(--hilo); }
+.barra, .barra.grande, .nivel .barra.grande { background: var(--gris); }
+.fila-tit .mini { background: var(--hoja); box-shadow: var(--sombra); }
+.pz-num { background: var(--gris); color: var(--tenue); } .pz-paso::before { background: var(--linea); } .pz-paso.sig .pz-num { box-shadow: none; }
+.btn-rojo-lleno[data-ka] { background: var(--losa); color: #fff; } html[data-tema="oscuro"] .btn-rojo-lleno[data-ka] { background: #ECEBF2; color: #111218; }
+.k-portada { background: var(--hoja); color: var(--tinta); box-shadow: var(--sombra); border-radius: 22px; } .k-portada * { color: inherit; border-color: var(--bronce); }
+.k-portada .k-escudo { background: transparent; box-shadow: inset 0 0 0 3px var(--bronce); color: var(--bronce); }
+.k-portada .k-prog { background: var(--gris); } .k-portada small { color: var(--tenue); }
+.k-portada { padding: 30px 24px 26px; } .k-portada h2 { text-shadow: none; } .k-portada::before { inset: 10px; border-radius: 14px; } .k-portada::after { display: none; }
+.k-portada h2 { color: var(--tinta); }
+.k-sello { background: transparent !important; color: var(--bronce) !important; box-shadow: inset 0 0 0 3px var(--bronce) !important; }
+.h-emo, html[data-tema="oscuro"] .h-emo { background: transparent; }
+.k-reclamar { background: var(--losa); color: #fff; } html[data-tema="oscuro"] .k-reclamar { background: #ECEBF2; color: #111218; }

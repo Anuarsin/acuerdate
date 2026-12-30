@@ -217,7 +217,7 @@ function pinta() {
   const ahora = new Date();
   $('fecha').textContent = DSEM[ahora.getDay()] + ' ' + ahora.getDate() + ' de ' + MESES[ahora.getMonth()];
   const p = pendientes(), atr = p.filter(t => t.cuando && t.cuando <= Date.now()).length;
-  $('saludo').textContent = vista === 'hechas' ? 'Lo que cumpliste' : vista === 'ajustes' ? 'Ajustes' : vista === 'logros' ? 'Logros y premios' : vista === 'mente' ? 'Entrena tu memoria' : vista === 'gym' ? 'Gimnasio' : vista === 'resenas' ? 'Reseñas'
+  $('saludo').textContent = vista === 'hechas' ? 'Lo que cumpliste' : vista === 'ajustes' ? 'Ajustes' : vista === 'logros' ? 'Logros' : vista === 'mente' ? 'Mente' : vista === 'gym' ? 'Gym' : vista === 'resenas' ? 'Reseñas'
     : !p.length ? 'Todo al día' : atr ? (atr === 1 ? 'Se te pasó 1 cosa' : 'Se te pasaron ' + atr) : p.length === 1 ? 'Tienes 1 pendiente' : 'Tienes ' + p.length + ' pendientes';
   pintaPuntos();
   { const c = cuentaDe(); $('bCuenta').classList.toggle('sin-cuenta', !c.conectada); $('bCuenta').setAttribute('aria-label', c.conectada ? 'Mi cuenta: ' + (c.correo || '') : 'Crear cuenta o entrar');
@@ -349,7 +349,7 @@ function aplicaTema() {
 }
 aplicaTema(); setInterval(aplicaTema, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) aplicaTema(); });
-const selectorTema = () => `<div class="temas">${[['auto', 't-auto', 'Automático', 'oscuro de noche', 'moon'], ['claro', 't-claro', 'Claro', 'siempre', 'sun'], ['oscuro', 't-osc', 'Oscuro', 'siempre', 'moon']]
+const selectorTema = () => `<div class="temas">${[['auto', 't-auto', 'Automático', 'oscuro de noche', 'reloj'], ['claro', 't-claro', 'Claro', 'siempre', 'sun'], ['oscuro', 't-osc', 'Oscuro', 'siempre', 'moon']]
     .map(([k, c, t, sub, ic]) => `<button class="${c}${temaElegido() === k ? ' on' : ''}" data-tema="${k}" aria-pressed="${temaElegido() === k}"><i>${icoSvg(ic)}</i>${t}<small>${sub}</small></button>`).join('')}</div>`;
 document.addEventListener('click', e => { const b = e.target.closest('.temas [data-tema]'); if (!b) return;
   localStorage.setItem('tema', b.dataset.tema); aplicaTema(); if (vista === 'ajustes') pinta(); });

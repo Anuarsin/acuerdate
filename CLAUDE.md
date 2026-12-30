@@ -32,7 +32,8 @@ App Android de recordatorios (+ gym, mente, logros). Carpetas: `android/` (Java 
 - La app habla por `N.resenas` y elige fotos con `onShowFileChooser`: hace falta la APK que los trae; con una vieja sale "Falta actualizar".
 
 ## Diseño (dic 2026)
-- `www/diseno.css` se carga al final y manda sobre `app.css`: lo visual nuevo va ahí. Se mantienen colores, letras y logo.
+- `www/diseno.css` se carga al final y manda sobre `app.css`: lo visual nuevo va ahí. Se mantienen colores y logo. Letra única: Figtree (`www/letra/`, viaja con la pantalla; `www/fonts/` solo la usa `Isla.java`).
+- Sin degradados. Tarjetas todas lisas del mismo color y los íconos sin fondo: el color va solo en el ícono o en un borde, y solo si dice algo (rojo = principal/urgente, verde = hecho, bronce = avance).
 - La navegación es lo primero: cada sección se parte en pestañas (`segmentos()` en `www/ajustes.js`); las tarjetas del gym dicen su pestaña en `PARTES_GYM` y deben ser hijas directas de `#vGym`.
 - Ajustes es una lista corta de temas (`AJ` en `www/ajustes.js`); cada tema abre su pantalla. Lo avanzado se esconde, no se quita.
 - Toda hoja lleva X y toda contraseña el ojo: lo pone `abreHoja` solo. Halar para recargar: `www/halar.js`.

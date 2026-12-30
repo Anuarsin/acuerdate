@@ -7,18 +7,17 @@
   <!-- Solo para probar en la PC: un celular de mentira (393 × 852 dp) con la isla encima, en un iframe
        que cambia de tamaño igual que la ventana de Android (Isla.java). No se usa en el celular. -->
   <style>
-    @font-face { font-family: 'Atkinson'; src: url(fonts/Atkinson-Regular.ttf); font-weight: 400; }
-    @font-face { font-family: 'Atkinson'; src: url(fonts/Atkinson-Bold.ttf); font-weight: 700; }
+    @font-face { font-family: 'Figtree'; src: url(letra/figtree.woff2) format('woff2'); font-weight: 400 800; font-display: block; }   /* Figtree, licencia OFL */
     * { box-sizing: border-box; }
     body { margin: 0; min-height: 100vh; display: flex; gap: 36px; align-items: flex-start; justify-content: center; padding: 28px;
-      background: #D9DAE0; font: 400 14px/1.4 'Atkinson', system-ui, sans-serif; color: #1F2350; }
+      background: #D9DAE0; font: 400 14px/1.4 'Figtree', system-ui, sans-serif; color: #1F2350; }
     .tel { position: relative; width: 393px; height: 852px; border-radius: 46px; overflow: hidden; flex: none;
       background: #F4F5F9; box-shadow: 0 0 0 10px #101114, 0 30px 60px -20px rgba(0,0,0,.45); }
     .tel.oscuro { background: #0F1117; color: #E8E9F0; }
 
     /* barra de estado de mentira (24 dp + 12 de aire, como un Android normal) */
     .barra { position: absolute; left: 0; right: 0; top: 0; height: 36px; display: flex; align-items: center; justify-content: space-between;
-      padding: 4px 22px 0 24px; font: 700 14px 'Atkinson'; z-index: 3; pointer-events: none; }
+      padding: 4px 22px 0 24px; font: 700 14px 'Figtree'; z-index: 3; pointer-events: none; }
     .barra .cam { position: absolute; left: 50%; top: 11px; width: 13px; height: 13px; margin-left: -6.5px; border-radius: 50%; background: #000; }
     .barra .der { display: flex; gap: 6px; align-items: center; }
     .barra i { display: block; width: 16px; height: 10px; border-radius: 2px; background: currentColor; opacity: .85; }
@@ -31,8 +30,8 @@
     .tel.oscuro .app .tb { background: #1B1E28; }
     .app .tb .atras { width: 48px; height: 48px; border-radius: 24px; display: flex; align-items: center; justify-content: center; font-size: 22px; cursor: pointer; }
     .app .tb .atras:active { background: rgba(0,0,0,.08); }
-    .app .tb b { font: 700 19px 'Atkinson'; }
-    .app h1 { margin: 0 0 14px; font: 700 26px/1.1 'Atkinson'; }
+    .app .tb b { font: 700 19px 'Figtree'; }
+    .app h1 { margin: 0 0 14px; font: 700 26px/1.1 'Figtree'; }
     .app .chips { display: flex; gap: 8px; margin-bottom: 16px; }
     .app .chips span { padding: 7px 14px; border-radius: 99px; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.06); font-weight: 700; font-size: 13px; }
     .tel.oscuro .app .chips span, .tel.oscuro .card { background: #1B1E28; box-shadow: none; }
@@ -52,7 +51,7 @@
     .panel h2 { margin: 0 0 6px; font-size: 20px; }
     .panel p { margin: 0 0 16px; color: #555A78; }
     .panel .g { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
-    .panel button { font: 700 14px 'Atkinson'; padding: 10px 14px; border-radius: 12px; border: 0; background: #fff; color: #1F2350; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+    .panel button { font: 700 14px 'Figtree'; padding: 10px 14px; border-radius: 12px; border: 0; background: #fff; color: #1F2350; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
     .panel button:hover { background: #F0F1F7; }
     .panel label { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; cursor: pointer; }
     #registro { margin-top: 10px; font: 12px/1.5 ui-monospace, monospace; color: #555A78; white-space: pre-wrap; max-height: 230px; overflow: auto; }
