@@ -15,7 +15,7 @@ export function preparaResenas() {
       await t`CREATE TABLE IF NOT EXISTS resenas (
         id bigserial PRIMARY KEY, autor bigint NOT NULL REFERENCES perfiles(id) ON DELETE CASCADE, tipo text NOT NULL, texto text NOT NULL,
         foto text, foto_desc text, juicio jsonb, intentos int NOT NULL DEFAULT 0, listo timestamptz, oculta boolean NOT NULL DEFAULT false,
-        arriba int NOT NULL DEFAULT 0, abajo int NOT NULL DEFAULT 0, vistas int NOT NULL DEFAULT 0, creado timestamptz NOT NULL DEFAULT now())`;
+        arriba int NOT NULL DEFAULT 0, abajo int NOT NULL DEFAULT 0, vistas int NOT NULL DEFAULT 0, bots int NOT NULL DEFAULT 0, creado timestamptz NOT NULL DEFAULT now())`;
       await t`CREATE INDEX IF NOT EXISTS resenas_autor ON resenas (autor)`;
       // la foto va aparte para no cargarla al listar; "mini" es la copia pequeña que mira la IA
       await t`CREATE TABLE IF NOT EXISTS fotos (
