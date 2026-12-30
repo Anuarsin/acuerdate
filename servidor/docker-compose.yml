@@ -31,8 +31,24 @@ services:
       interna: {}
       edge:
         ipv4_address: 172.30.0.70
+  # bots que leen y votan las reseñas; usan la IA local (Ollama) que ya corre en el servidor
+  bots:
+    build: .
+    command: ["node", "--no-warnings", "bots.mjs"]
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://acuerdate:${DB_CLAVE}@db:5432/acuerdate
+      OLLAMA_URL: http://ollama:11434
+    depends_on:
+      db: { condition: service_healthy }
+    mem_limit: 128m
+    cpu_shares: 256
+    networks: [interna, ia]
 networks:
   interna: {}
   edge:
     name: pdfstudio_edge
+    external: true
+  ia:
+    name: wast_default
     external: true

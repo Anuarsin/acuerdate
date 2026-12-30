@@ -31,7 +31,8 @@ public class MainActivity extends Activity implements SensorEventListener {
     private WebView web;
     private String pendienteAbrir;
     private boolean listo;
-    private static final int DICTAR = 7;
+    private static final int DICTAR = 7, FOTO = 8;
+    private android.webkit.ValueCallback<android.net.Uri[]> alElegir;   // foto que está eligiendo la pantalla
 
     void barrasTema(String hex, boolean osc) {
         Window w = getWindow();
@@ -53,7 +54,16 @@ public class MainActivity extends Activity implements SensorEventListener {
         s.setAllowFileAccess(true);
         s.setTextZoom(100);
         web.addJavascriptInterface(new Puente(), "Nativo");
-        web.setWebChromeClient(new WebChromeClient());
+        web.setWebChromeClient(new WebChromeClient() {
+            /** elegir una foto (reseñas): abre el selector del celular, sin pedir permisos */
+            @Override public boolean onShowFileChooser(WebView v, android.webkit.ValueCallback<android.net.Uri[]> cb, FileChooserParams p) {
+                if (alElegir != null) alElegir.onReceiveValue(null);
+                alElegir = cb;
+                try { startActivityForResult(Intent.createChooser(new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), "Elige una imagen"), FOTO); }
+                catch (Exception e) { alElegir = null; return false; }
+                return true;
+            }
+        });
         web.setWebViewClient(new WebViewClient() {
             @Override public void onPageFinished(WebView v, String u) { boolean primera = !listo; listo = true; entregarAbrir(); if (primera) sincronizarAhora(); }
             @Override public android.webkit.WebResourceResponse shouldInterceptRequest(WebView v, android.webkit.WebResourceRequest r) { return Nube.servir(MainActivity.this, r); }
@@ -109,6 +119,10 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     @Override protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
+        if (req == FOTO) {
+            if (alElegir != null) alElegir.onReceiveValue(res == RESULT_OK && data != null && data.getData() != null ? new android.net.Uri[]{ data.getData() } : null);
+            alElegir = null; return;
+        }
         if (req != DICTAR) return;
         String txt = "";
         if (res == RESULT_OK && data != null) {
@@ -158,6 +172,18 @@ public class MainActivity extends Activity implements SensorEventListener {
         @JavascriptInterface public void cuentaBorrar(final String clave) {
             enFondo("alCuenta", new Trabajo() { public JSONObject hacer() throws Exception { Cuenta.borrar(MainActivity.this, clave); return new JSONObject().put("ok", true).put("borrada", true); } });
         }
+        /** reseñas: manda el pedido a la API y responde con alResenas(pedido, json) */
+        @JavascriptInterface public void resenas(final int pedido, final String json) {
+            new Thread(new Runnable() { public void run() {
+                JSONObject r;
+                try { r = Cuenta.pedir(MainActivity.this, "POST", "resenas", new JSONObject(json)); }
+                catch (java.io.IOException e) { r = error("No hay conexión. Revisa tu internet."); }
+                catch (Exception e) { r = error(String.valueOf(e.getMessage())); }
+                final String s = r.toString();
+                runOnUiThread(new Runnable() { public void run() { web.evaluateJavascript("window.alResenas && alResenas(" + pedido + "," + s + ")", null); } });
+            } }).start();
+        }
+        private JSONObject error(String t) { JSONObject r = new JSONObject(); try { r.put("error", t); } catch (Exception ignored) { } return r; }
         @JavascriptInterface public void cuentaSalir() { Cuenta.salir(MainActivity.this); }
         @JavascriptInterface public void cuentaSync() { sincronizarAhora(); }
         /** busca actualizaciones en segundo plano y avisa a la pantalla con alActualizar(json) */
