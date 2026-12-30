@@ -1,5 +1,6 @@
 // Los bots que leen y votan las reseñas. Proceso aparte de la API para que nunca la frene.
 // La IA (Ollama, la del servidor) mira cada reseña UNA vez: sabe qué es la app, describe la foto y juzga el texto (api/_lector.js). Con eso cada bot decide solo (api/_bots.js).
+import http from 'node:http';
 import { sql } from './api/_base.js';
 import { preparaResenas, recuenta } from './api/_resenas.js';
 import { SISTEMA, FORMATO, juzga, pregunta } from './api/_lector.js';
@@ -8,11 +9,14 @@ import { TOTAL, bot, llegaron, vota } from './api/_bots.js';
 const IA = process.env.OLLAMA_URL || 'http://ollama:11434', CADA = Number(process.env.BOTS_CADA) || 3000;   // cada 3 s, igual que se refresca la pantalla: los votos entran de a uno o dos
 const TEXTO = process.env.MODELO_TEXTO || 'qwen2.5:7b-instruct-q4_0', VISION = process.env.MODELO_VISION || 'qwen2.5vl:3b';
 
-async function ia(ruta, datos, espera) {
-  const r = await fetch(IA + ruta, { method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(espera), body: JSON.stringify({ stream: false, ...datos }) });
-  if (!r.ok) throw new Error('IA ' + r.status);
-  return r.json();
-}
+// con http y no con fetch: fetch corta a los 5 min sin respuesta, y una foto puede tardar más si la IA está ocupada
+const ia = (ruta, datos, espera) => new Promise((ok, mal) => {
+  const q = http.request(IA + ruta, { method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(espera) }, r => {
+    let t = ''; r.setEncoding('utf8'); r.on('data', x => { t += x; }); r.on('error', mal);
+    r.on('end', () => { if (r.statusCode !== 200) return mal(new Error('IA ' + r.statusCode)); try { ok(JSON.parse(t)); } catch (e) { mal(e); } });
+  });
+  q.on('error', mal); q.end(JSON.stringify({ stream: false, ...datos }));
+});
 
 async function crearBots() {
   const [{ n }] = await sql`SELECT count(*)::int AS n FROM perfiles WHERE bot`;
