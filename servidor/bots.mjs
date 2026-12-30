@@ -5,7 +5,7 @@ import { preparaResenas, recuenta } from './api/_resenas.js';
 import { SISTEMA, FORMATO, juzga, pregunta } from './api/_lector.js';
 import { TOTAL, bot, llegaron, vota } from './api/_bots.js';
 
-const IA = process.env.OLLAMA_URL || 'http://ollama:11434', CADA = Number(process.env.BOTS_CADA) || 30000;
+const IA = process.env.OLLAMA_URL || 'http://ollama:11434', CADA = Number(process.env.BOTS_CADA) || 3000;   // cada 3 s, igual que se refresca la pantalla: los votos entran de a uno o dos
 const TEXTO = process.env.MODELO_TEXTO || 'qwen2.5:7b-instruct-q4_0', VISION = process.env.MODELO_VISION || 'qwen2.5vl:3b';
 
 async function ia(ruta, datos, espera) {
@@ -73,4 +73,4 @@ async function siempre(que, cada) { for (;;) { try { await que(); } catch (e) { 
 
 for (let listo = false; !listo;) try { await preparaResenas(); await crearBots(); listo = true; } catch (e) { console.error('bots:', e.message); await espera(5000); }
 siempre(votar, CADA);
-siempre(leerUna, Math.min(10000, CADA));   // aparte: una foto tarda unos minutos y los votos no esperan
+siempre(leerUna, CADA);   // aparte: una foto tarda unos minutos y los votos no esperan

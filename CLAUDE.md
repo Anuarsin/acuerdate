@@ -20,6 +20,7 @@ App Android de recordatorios (+ gym, mente, logros). Carpetas: `android/` (Java 
 - La gente publica (texto + foto), vota ↑/↓ y responde. Los 1000 bots SOLO votan: nunca escriben, y siempre llevan la marca "Bot".
 - `servidor/bots.mjs` (contenedor `bots`): la IA local (Ollama, red `wast_default` del servidor) lee cada reseña una sola vez: describe la foto (~3 min en CPU) y saca tema, tipo y apoyo. Con eso cada bot decide según sus gustos (`api/_bots.js`), sin IA. Pedirle votos persona por persona sale lento e ilógico (probado). Lo que los bots saben de la app está en `api/_lector.js` (SABEN): ponerlo al día cuando la app cambie. Fuera de tema, casi todos ignoran.
 - Llegan de a poco: 15 % a los 10 min, 42 % a la hora, 83 % a las 6 h, 99 % al día, todos a los 3 días.
+- En vivo: la pantalla pide solo los números (`vivo`) cada 3 s mientras se ven reseñas, y los bots entran cada 3 s.
 - Con 3 reportes de personas distintas, una reseña o respuesta deja de verse.
 - La app habla por `N.resenas` y elige fotos con `onShowFileChooser`: hace falta la APK que los trae; con una vieja sale "Falta actualizar".
 

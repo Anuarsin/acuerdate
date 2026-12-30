@@ -1394,3 +1394,13 @@ html[data-tema="oscuro"] body[data-vista="resenas"] { --aura: #1D2835; }
 .rz-par span { display: inline-flex; align-items: center; gap: 6px; } .rz-par span b { font: 700 28px/1.1 'Bricolage'; font-variant-numeric: tabular-nums; }
 .rz-par small { display: block; color: var(--tenue); margin-top: 8px; }
 .rz-par .rz-barra { margin-top: 10px; }
+.rz-vistas b { font-weight: 400; font-variant-numeric: tabular-nums; }
+.salta { display: inline-block; animation: rz-salta .35s ease-out; }
+@keyframes rz-salta { 40% { transform: translateY(-5px) scale(1.18); } }
+.rz-tira { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 4px; }
+.rz-tira button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0 16px; text-align: left; }
+.rz-tira button > span:nth-child(2) { flex: 1; min-width: 0; }
+.rz-tira i { display: grid; } .rz-tira i svg { width: 20px; height: 20px; }
+.rz-tira .entra { animation: rz-entra .4s ease-out; }
+@keyframes rz-entra { from { opacity: 0; transform: translateY(-14px); } }
+@media (prefers-reduced-motion: reduce) { .salta, .rz-tira .entra { animation: none; } }
