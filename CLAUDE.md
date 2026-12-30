@@ -2,12 +2,12 @@
 
 App Android de recordatorios (+ gym, mente, logros). Carpetas: `android/` (Java nativo), `www/` (pantalla en WebView), `nube/` (lo que bajan los celulares), `servidor/` (API de cuentas), `fuente/` (armadores y datos). Ver LEEME.txt.
 
-## PENDIENTE para el Claude de Anuarsin: Actions no arranca en este repo (nota de Kevin, 30-dic-2026)
-- Qué pasa: desde el 30-dic (18:38 UTC) toda compilación se queda en "Queued" y nunca recibe máquina. La última que salió bien fue el 27-dic. Por eso las reseñas (PR #30 y #31, ya en `main`) no han llegado a la app: `nube/` sigue en web 46 / apk 17.
-- No es el código: el mismo commit (`feae521`) en `kevvj/acuerdate` arrancó en segundos y armó la APK en 26 s. Todo apunta a algo de la cuenta o de los ajustes del repo; GitHub no muestra el motivo.
-- Qué revisar con la cuenta de Anuarsin (Kevin no tiene permiso): avisos o correos de GitHub, Settings > Billing de la cuenta, Settings > Actions del repo, y si se cambió algo ahí entre el 27 y el 30-dic.
-- Al arreglarlo: si la compilación #68 no arranca sola, cancelarla y correr `gh workflow run apk.yml --ref main` (arma APK y pantalla juntas). No publicar a mano ni tocar `nube/`.
-- Listo cuando `nube/version.json` tenga apk 18 y web 47 o más. Entonces borrar esta sección y contar aquí o en el PR #31 qué era.
+## PENDIENTE: publicar las reseñas (nota de Kevin, 30-dic-2026, corregida)
+- Actions está en cola por una falla de GitHub, no por la cuenta de Anuarsin ni por el código. GitHub confirmó a las 20:53 UTC que también afecta a las máquinas normales (`ubuntu-latest`) y que se recupera de a poco: https://www.githubstatus.com
+- La primera versión de esta nota culpaba a la cuenta porque el mismo commit sí compiló en `kevvj/acuerdate`; eso solo muestra que el retraso no les pega a todos los repos por igual. No hay que tocar Billing ni ajustes.
+- Qué hacer: esperar la compilación en cola (52839825992). No cancelarla ni lanzar otras: arma APK y pantalla juntas. No publicar a mano ni tocar `nube/`.
+- Solo si GitHub da la falla por resuelta y sigue en cola: cancelarla, correr `gh workflow run apk.yml --ref main` y, si tampoco arranca, ahí sí mirar la cuenta.
+- Listo cuando `nube/version.json` tenga apk 18 y web 47 o más. Entonces borrar esta sección.
 
 ## Cómo se publica (todo automático desde `main`)
 - Cada push a `main` que toque la app es una **versión nueva**. Actions (`.github/workflows/apk.yml`) la publica sola en `nube/`; no hace falta correr `fuente/publicar.py`.
