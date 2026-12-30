@@ -473,6 +473,7 @@ function pintaSesionU() {
           <button class="enlace" data-mas="${i}">+ Agregar serie</button>
           ${todos ? `<div class="s-esf"><span>¿Cómo se sintió?</span>${[['facil', 'Fácil'], ['justo', 'Justo'], ['duro', 'Al límite']].map(([k, t]) => `<button class="chip${x.esf === k ? ' on' : ''}" data-esf="${i}.${k}">${t}</button>`).join('')}</div>` : ''}
         </article>`; }).join('')}
+      ${htmlSwReposo()}
       <button class="btn btn-tinta ancho" id="sAgregar">+ Agregar ejercicio</button>
       ${a.cardio && a.cardio.length ? `<div class="tarjeta">${a.cardio.map(c => `<p>${G_CI[c.a][1]}: ${c.min} min${c.km ? ', ' + c.km + ' km' : ''}, ${c.kcal} kcal</p>`).join('')}</div>` : ''}
       <button class="enlace" id="sCardio">+ Agregar cardio a este entrenamiento</button>
@@ -513,7 +514,7 @@ function sesEventoU(e) {
     if (!s.ok) {   // si dejó vacío, usa lo sugerido (el texto gris)
       if (s.kg == null) { const ph = parseFloat(fila.querySelector('[data-kg]').placeholder); s.kg = isNaN(ph) ? 0 : deU(ph); }
       if (s.r == null) { const ph = parseInt(fila.querySelector('[data-r]').placeholder, 10); if (isNaN(ph)) { toast('Escribe cuántas repeticiones hiciste'); fila.querySelector('[data-r]').focus(); return; } s.r = ph; }
-      s.ok = true; const seg = descansoDe(EJI[x.id]); descanso = { fin: Date.now() + seg * 1000, total: seg };
+      s.ok = true; const seg = descansoDe(EJI[x.id]); if (!G.sinReposo) descanso = { fin: Date.now() + seg * 1000, total: seg };
       // propaga el peso a las series siguientes vacías
       x.s.slice(j + 1).forEach(z => { if (z.kg == null && !z.ok) z.kg = s.kg; });
     } else s.ok = false;

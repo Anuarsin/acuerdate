@@ -58,7 +58,7 @@ function rzCarta(r, entera) {
       <span class="rz-vistas">${rzI('ojo')}<b>${rzNum(r.vistas)}</b></span>
     </footer>
     <div class="rz-barra" aria-hidden="true" ${vot ? '' : 'hidden'}><i style="width:${vot ? (r.arriba / vot * 100).toFixed(1) : 50}%"></i></div>
-    ${entera ? `<button class="rz-quienes" data-rz="votantes:${r.id}:1">${r.leida ? 'Ver quién votó' : 'Los bots todavía la están leyendo'}<svg class="ff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>` : ''}
+    ${entera ? `<button class="rz-quienes" data-rz="votantes:${r.id}:1">${r.leida ? 'Ver quién votó' : 'Todavía no hay votos'}<svg class="ff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>` : ''}
   </article>`;
 }
 let rzHtml = '';
@@ -154,7 +154,7 @@ function rzNueva() {
     <div id="rzPrev"></div>
     <label class="btn btn-claro rz-elige">${rzI('foto')}<span id="rzEt">Agregar imagen</span><input type="file" accept="image/*" id="rzF"></label>
     <div class="pie"><button class="btn btn-tinta" id="rzPub">Publicar</button></div>
-    <p class="sub">La ven todos los que usan la app. También la leen 1000 bots que votan según sus gustos; no escriben.</p>`, c => {
+    <p class="sub">La ven todos los que usan la app.</p>`, c => {
     c.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { tipo = b.dataset.t; c.querySelectorAll('[data-t]').forEach(x => x.classList.toggle('on', x === b)); });
     const quita = () => { foto = mini = null; $('rzPrev').innerHTML = ''; $('rzEt').textContent = 'Agregar imagen'; $('rzF').value = ''; };
     $('rzF').onchange = () => {

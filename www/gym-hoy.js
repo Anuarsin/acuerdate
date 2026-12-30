@@ -281,12 +281,20 @@ const primeraVez = id => !historia(id).length;
 /* ---------- descanso entre series: arranca solo al anotar una serie ---------- */
 let reposo = null, reposoReloj = 0;
 function empiezaReposo(id) {
+  if (G.sinReposo) return;
   const seg = descansoDe(EJI[id]); reposo = { fin: Date.now() + seg * 1000, total: seg };
   clearInterval(reposoReloj); reposoReloj = setInterval(tickReposo, 500); tickReposo();
 }
 const quedaReposo = () => reposo ? Math.max(0, Math.ceil((reposo.fin - Date.now()) / 1000)) : 0;
 const htmlReposo = () => `<div class="h-reposo" data-reposo ${reposo ? '' : 'hidden'}><i style="width:${reposo ? 100 - quedaReposo() / reposo.total * 100 : 0}%"></i>
   <span>Descanso</span><b>${mmss(quedaReposo())}</b><button data-rep="-15" aria-label="15 segundos menos">−15</button><button data-rep="15" aria-label="15 segundos más">+15</button><button data-rep="0">Saltar</button></div>`;
+/* switch para quien no quiere el tiempo entre series: sale donde se anotan y vale para todos los ejercicios */
+const htmlSwReposo = () => `<div class="interruptor chico h-sw-reposo"><div><b>Tiempo de descanso</b><small>Cuenta solo al anotar cada serie</small></div><button type="button" class="sw" role="switch" aria-label="Tiempo de descanso entre series" aria-checked="${!G.sinReposo}" data-swreposo></button></div>`;
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-swreposo]'); if (!b) return;
+  G.sinReposo = !G.sinReposo; gGuardar(); b.setAttribute('aria-checked', !G.sinReposo);
+  if (G.sinReposo) { reposo = null; tickReposo(); descanso = null; if ($('sDescanso')) $('sDescanso').hidden = true; }
+});
 function tickReposo() {
   const els = document.querySelectorAll('[data-reposo]');
   if (!reposo) { els.forEach(e => { e.hidden = true; }); clearInterval(reposoReloj); return; }
@@ -349,7 +357,7 @@ function hojaEj(id, f) {
     return `${h.length ? `<div class="s-esf"><span>¿Cómo se sintió?</span>${[['facil', 'Fácil'], ['justo', 'Justo'], ['duro', 'Al límite']].map(([k, t]) => `<button class="chip${it && it.esf === k ? ' on' : ''}" data-esf="${k}">${t}</button>`).join('')}</div>` : ''}
       <div class="pie"><button class="btn btn-claro" id="hInfo">Cómo se hace</button>${h.length ? '<button class="btn btn-tinta" id="hListo">Terminé este ejercicio</button>' : ''}</div>`; };
   abreHoja(`<div class="h-hoja-top">${gFoto(id, 'g-mini')}<div><h2>${esc(e.n)}</h2><p class="sub">${fechaLarga(f)} · ${e.m.map(m => G_MUS[m]).join(', ')}</p></div></div>
-    <div id="hAntes">${antes()}</div><div id="hLista">${lista()}</div>${htmlReposo()}<div id="hEntrada">${entrada()}</div><div id="hPie">${pie()}</div>`, h => {
+    <div id="hAntes">${antes()}</div><div id="hLista">${lista()}</div>${htmlReposo()}<div id="hEntrada">${entrada()}</div>${htmlSwReposo()}<div id="hPie">${pie()}</div>`, h => {
     const conv = () => { const n = parseFloat(String(fila.v).replace(',', '.')), c = $('hConv'); if (c) c.textContent = conPeso && n > 0 ? '= ' + coma(fila.u === 'lb' ? n / LB : n * LB) + (fila.u === 'lb' ? ' kg' : ' lb') : ''; };
     const repinta = () => { $('hAntes').innerHTML = antes(); $('hLista').innerHTML = lista(); $('hEntrada').innerHTML = entrada(); $('hPie').innerHTML = pie(); conv(); };
     const guardaDia = x => { cierraDia(x); gGuardar(); refrescaDia(f); };
