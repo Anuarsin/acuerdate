@@ -26,11 +26,11 @@ export function bot(n) {
   return { nombre, bio, color: Math.floor(a('color') * 8), rasgos: { temas, animo, mania: mania ? mania[0] : '', novedad: +novedad.toFixed(2), ganas: +(.2 + a('ganas') * .55).toFixed(2) } };
 }
 
-// cuántos bots han visto la reseña a los "ms" de publicada: 8 % a los 10 min, 21 % a la hora, 50 % a las 6 h, 80 % al día, todos a los 8 días
+// cuántos bots han visto la reseña a los "ms" de leída: 15 % a los 10 min, 42 % a la hora, 83 % a las 6 h, 99 % al día, todos a los 3 días
 export function llegaron(ms) {
   const h = ms / 36e5;
   if (h <= 0) return 0;
-  return h >= 192 ? TOTAL : Math.min(TOTAL, Math.floor(TOTAL * (1 - Math.exp(-((h / 11) ** .6)))));
+  return h >= 72 ? TOTAL : Math.min(TOTAL, Math.floor(TOTAL * (1 - Math.exp(-((h / 2.48) ** .6625)))));
 }
 
 // juicio de la IA (una vez por reseña) + forma de ser del bot → 1 arriba, -1 abajo, 0 la ignora.
