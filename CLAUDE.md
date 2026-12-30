@@ -32,5 +32,6 @@ App Android de recordatorios (+ gym, mente, logros). Carpetas: `android/` (Java 
 - La app habla por `N.resenas` y elige fotos con `onShowFileChooser`: hace falta la APK que los trae; con una vieja sale "Falta actualizar".
 
 ## Cómo trabajamos
-- Lo que se está haciendo va a la rama `dev` (no publica nada ni toca el servidor); cuando está probado pasa a `main`.
+- Temporal, mientras GitHub Actions falla: la app aparte "Acuérdate prueba" baja sola la pantalla de `dev` desde el servidor (`servidor/prueba.sh`, ruta `/prueba/`), en ~1 min. La app de verdad no pasa por ahí.
+- Lo que se está haciendo va a la rama `dev` (no publica la app de verdad ni toca la API); cuando está probado pasa a `main`.
 - Cambios en ramas y PR a `main`; Actions compila la APK en cada PR para ver que no se rompe.

@@ -24,6 +24,8 @@ services:
       DATABASE_URL: postgres://acuerdate:${DB_CLAVE}@db:5432/acuerdate
       ACU_SECRETO: ${ACU_SECRETO}
       PORT: "8100"
+    volumes:
+      - ${DATOS:-./datos}/../prueba:/app/prueba:ro   # temporal: ver prueba.sh
     depends_on:
       db: { condition: service_healthy }
     mem_limit: 128m

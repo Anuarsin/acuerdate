@@ -1,7 +1,8 @@
 // Servidor propio (sin Vercel): sirve /api/<nombre> con los mismos archivos de api/ y la página de public/.
 // Les da a los handlers lo que tenían en Vercel: req.query, req.body, res.status().json().
 import http from 'node:http';
-import { readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
+import { createReadStream } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
@@ -43,6 +44,16 @@ http.createServer(async (req, res) => {
       if (req.method === 'POST' || req.method === 'PUT') req.body = await leeCuerpo(req);
       const { default: handler } = await ruta();
       return await handler(req, res);
+    }
+    // temporal: actualizaciones de la app de prueba (las deja prueba.sh)
+    const p = url.pathname.match(/^\/prueba\/([\w-]+(?:\/[\w-]+)*\.\w+)$/);
+    if (p && (req.method === 'GET' || req.method === 'HEAD')) {
+      const f = path.join(aqui, 'prueba', 'actual', p[1]), d = await stat(f).catch(() => null);
+      if (!d || !d.isFile()) return res.status(404).json({ error: 'No existe' });
+      res.setHeader('Content-Type', f.endsWith('.apk') ? 'application/vnd.android.package-archive' : 'application/octet-stream');
+      res.setHeader('Content-Length', d.size); res.setHeader('Cache-Control', 'no-store');
+      if (req.method === 'HEAD') return res.end();
+      return createReadStream(f).on('error', () => res.destroy()).pipe(res);
     }
     if (url.pathname === '/' || url.pathname === '/index.html') {
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
