@@ -32,5 +32,5 @@ App Android de recordatorios (+ gym, mente, logros). Carpetas: `android/` (Java 
 - La app habla por `N.resenas` y elige fotos con `onShowFileChooser`: hace falta la APK que los trae; con una vieja sale "Falta actualizar".
 
 ## Cómo trabajamos
-- Lo que se está haciendo va a la rama `desarrollo` (no publica nada ni toca el servidor); cuando está probado pasa a `main`.
+- Lo que se está haciendo va a la rama `dev` (no publica nada ni toca el servidor); cuando está probado pasa a `main`.
 - Cambios en ramas y PR a `main`; Actions compila la APK en cada PR para ver que no se rompe.
