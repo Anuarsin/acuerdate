@@ -57,30 +57,22 @@ pintaGym = function () {
 };
 
 // ---------- gym: qué ver (Ajustes) ----------
+// clave, nombre, dónde está y en qué pestaña del gym sale
 const PARTES_GYM = [
-  ['hoy', 'Mi día (registro de hoy)', '#vGym > .h-hoy'], ['regalo', 'Regalo de cartas', '#vGym > .k-regalo'], ['pase', 'Pase de cartas', '#vGym > .pz-card'],
-  ['semana', 'Mi semana', '#vGym > .h-semana'], ['comida', 'Alimentación', '#vGym > .c-comida'], ['objetivo', 'Mi objetivo', '#vGym > .c-obj'],
-  ['meta', 'Meta de peso', '#vGym > .h-meta'], ['peso', 'Mi peso', '#vGym > .c-peso'], ['musculos', 'Mis músculos', '#vGym > .h-mus'],
-  ['amigos', 'Ranking de amigos', '#hAmigos'], ['album', 'Mi álbum', '#vGym > .k-card'], ['plan', 'Mi rutina', '#vGym > .h-plan-card'],
-  ['pasos', 'Pasos', '#gPasosCard'], ['menu', 'Menú (ejercicios, progreso, calculadoras…)', '#vGym > .g-menu'],
-  ['marcas', 'Mis marcas', '#hKevin > .h-marcas'], ['rankMarcas', 'Ranking de marcas', '#hKevinRank > .h-rank-marcas'],
+  ['hoy', 'Lo que hago hoy', '#vGym > .h-hoy', 'entreno'], ['semana', 'Mi semana', '#vGym > .h-semana', 'entreno'], ['plan', 'Mi rutina', '#vGym > .h-plan-card', 'entreno'],
+  ['menu', 'Ejercicios, cardio y calculadoras', '#vGym > .g-menu', 'entreno'],
+  ['peso', 'Mi peso', '#vGym > .c-peso', 'progreso'], ['meta', 'Meta de peso', '#vGym > .h-meta', 'progreso'], ['fuerza', 'Mi fuerza', '#vGym > .g-progreso', 'progreso'],
+  ['musculos', 'Mis músculos', '#vGym > .h-mus', 'progreso'], ['marcas', 'Mis marcas', '#hKevin > .h-marcas', 'progreso'], ['pasos', 'Pasos', '#gPasosCard', 'progreso'],
+  ['comida', 'Alimentación', '#vGym > .c-comida', 'comida'], ['objetivo', 'Mi objetivo', '#vGym > .c-obj', 'comida'],
+  ['amigos', 'Ranking de amigos', '#hAmigos', 'amigos'], ['rankMarcas', 'Ranking de marcas', '#hKevinRank > .h-rank-marcas', 'amigos'],
+  ['regalo', 'Regalo de cartas', '#vGym > .k-regalo', 'amigos'], ['pase', 'Pase de cartas', '#vGym > .pz-card', 'amigos'], ['album', 'Mi álbum', '#vGym > .k-card', 'amigos'],
 ];
 const ocultos = () => (G && G.gymOculto) || [];
 function aplicaOcultos() {
   const o = ocultos();
-  PARTES_GYM.forEach(([k, , sel]) => document.querySelectorAll(sel).forEach(el => { el.style.display = o.includes(k) ? 'none' : ''; }));
+  PARTES_GYM.forEach(([k, , sel, sg]) => document.querySelectorAll(sel).forEach(el => { el.style.display = o.includes(k) || sg !== SEG.gym ? 'none' : ''; }));
+  const fin = document.querySelector('#vGym > .g-fin'); if (fin) fin.style.display = SEG.gym === 'entreno' ? '' : 'none';
 }
-const pintaAjustesBase = pintaAjustes;
-pintaAjustes = function () {
-  pintaAjustesBase();
-  if (!G) gLeer();
-  if (!G.perfil || seccionesOff().includes('gym')) return;
-  const o = ocultos();
-  $('vAjustes').insertAdjacentHTML('beforeend', `<div class="tarjeta aj-gym"><div class="h-fila-tit"><b>Gym: qué ver</b></div>
-    <p class="texto-tenue">Apaga lo que no te interesa y deja de salir en el gym. Lo puedes volver a prender cuando quieras.</p>
-    ${PARTES_GYM.map(([k, t]) => `<div class="interruptor"><div><b>${t}</b></div><button class="sw" role="switch" aria-checked="${!o.includes(k)}" data-gv="${k}"></button></div>`).join('')}</div>`);
-};
-
 // ---------- mis días de entreno (sin días de la semana) ----------
 const diasK = () => (G.diasK = G.diasK || []);
 const ultimaVez = id => Math.max(0, ...G.ses.filter(s => (s.diasK || []).includes(id)).map(s => s.ini));
@@ -88,11 +80,11 @@ const haceCuantoDia = t => { if (!t) return 'todavía no'; const d = Math.round(
   return d === 0 ? 'hoy' : d === 1 ? 'ayer' : `hace ${d} días`; };
 function tarjetaDiasK() {
   const l = diasK();
-  if (!l.length) return `<article class="tarjeta h-diask"><div class="h-fila-tit"><b>${icoSvg('calendario')} Mis días de entreno</b></div>
+  if (!l.length) return `<article class="tarjeta h-diask"><div class="h-fila-tit"><b>${icoDuo('calendario')} Mis días de entreno</b></div>
     <p class="sub">Arma tus días (pierna, pecho, espalda…) sin atarlos a la semana. Cuando vayas, marcas cuál hiciste y listo.</p>
     <div class="pie"><button class="btn btn-tinta" data-dk="+">Crear mis días</button></div></article>`;
   const toca = l.slice().sort((a, b) => ultimaVez(a.id) - ultimaVez(b.id))[0];
-  return `<article class="tarjeta h-diask"><div class="h-fila-tit"><b>${icoSvg('calendario')} Mis días de entreno</b></div>
+  return `<article class="tarjeta h-diask"><div class="h-fila-tit"><b>${icoDuo('calendario')} Mis días de entreno</b></div>
     <ul class="dk-lista">${l.map(d => { const u = ultimaVez(d.id), hoy = u && ymd(u) === hoyF();
       return `<li class="${d === toca && !hoy ? 'toca' : ''}"><button class="dk-nom" data-dk="${esc(d.id)}"><b>${esc(d.nom)}</b><small>${d === toca && !hoy ? 'Te toca · ' : ''}${haceCuantoDia(u)}</small></button>
         <button class="btn ${hoy ? 'btn-claro' : 'btn-tinta'} dk-hice" data-dkh="${esc(d.id)}">${hoy ? 'Hecho hoy' : 'Hoy hice esto'}</button></li>`; }).join('')}</ul>
@@ -143,7 +135,7 @@ function tarjetaMarcas() {
   let ids = Object.keys(p).sort((x, y) => (p[y].t || 0) - (p[x].t || 0));
   if (!todasMarcas) ids = ids.slice(0, MARCAS_VISTA);
   ids.sort((x, y) => nombreEj(x).localeCompare(nombreEj(y)));
-  return `<article class="tarjeta h-marcas"><div class="h-fila-tit"><b>${icoSvg('trofeo')} Mis marcas</b><small class="m-pr-sub">Tu mejor serie en cada ejercicio, sale sola de lo que anotas</small></div>
+  return `<article class="tarjeta h-marcas"><div class="h-fila-tit"><b>${icoDuo('trofeo')} Mis marcas</b><small class="m-pr-sub">Tu mejor serie en cada ejercicio, sale sola de lo que anotas</small></div>
     ${ids.length ? `<ul class="m-lista">${ids.map(id => `<li><button data-mk="${esc(id)}"><span>${esc(nombreEj(id))}</span><em>${textoPR(p[id])}</em></button></li>`).join('')}</ul>`
       : '<p class="sub">Tus mejores marcas salen aquí solas cuando anotas tus series en el gym. No tienes que anotarlas aparte.</p>'}
     ${total > MARCAS_VISTA ? `<div class="pie"><button class="btn btn-claro" data-mk="todas">${todasMarcas ? 'Ver menos' : `Ver todas (${total})`}</button></div>` : ''}</article>`;
@@ -173,7 +165,7 @@ function ultimaMarca(g) {
 }
 function tarjetaRankMarcas() {
   const g = genteMarcas(), u = ultimaMarca(g);
-  return `<button class="tarjeta h-rank-marcas" data-mk="ranking"><div class="h-fila-tit"><b>${icoSvg('usuarios')} Ranking de marcas</b><span>Ver ${FLECHA}</span></div>
+  return `<button class="tarjeta h-rank-marcas" data-mk="ranking"><div class="h-fila-tit"><b>${icoDuo('usuarios')} Ranking de marcas</b><span>Ver ${FLECHA}</span></div>
     ${u ? `<p class="m-ult"><b>${esc(nombreEj(u.id))}</b>${u.t ? `<small>${u.a.soyYo ? 'Tu marca' : 'Marca de ' + esc(u.a.alias)} · ${haceCuantoDia(u.t)}</small>` : ''}</p>${podioMarcas(topMarcas(g, u.id).slice(0, 3), u.id)}`
       : '<p class="sub">Registra un entrenamiento y aquí sale el top de la última marca.</p>'}</button>`;
 }

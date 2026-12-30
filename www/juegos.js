@@ -68,51 +68,44 @@ function pintaPuntos() {
 }
 
 // ---------- vista de logros y recompensas ----------
+const ICO_LOGRO = {"primer": "circle-check", "diez": "circle-check", "cincuenta": "award", "cien": "crown", "puntual": "clock", "siempre": "alarm-clock", "primera": "bell", "racha3": "fire", "racha7": "fire", "racha30": "fire", "temprano": "lightbulb", "imp": "star", "mente": "gamepad", "mente7": "brain", "span7": "layer-group", "lista": "list-check", "nback": "puzzle", "parejas": "cards", "canje": "gift", "gym1": "dumbbell", "gym10": "dumbbell", "gym50": "trophy", "pr1": "medal", "pr10": "medal", "pasos1": "shoe-prints", "pasos7": "person-running"};
+const cercaDe = l => { const [v, m] = avance(l); return Math.min(1, v / m); };
+const medallaDe = (l, i) => `<button class="lg${logrado(l) ? ' ok' : ''}" data-logro="${i}" style="--p:${Math.round(cercaDe(l) * 100)}"><i>${icoDuo(ICO_LOGRO[l[0]])}</i><b>${l[1]}</b></button>`;
 function pintaLogros() {
-  const p = P(), n = nivelDe(p.pts || 0), rec = p.rec || [], s = saldo();
+  const p = P(), n = nivelDe(p.pts || 0), rec = p.rec || [], s = saldo(), hechos = LOGROS.filter(logrado).length;
   const hoy = ymd(Date.now()), ayer = ymd(Date.now() - DIA), viva = p.ultDia === hoy || p.ultDia === ayer;
+  const premios = () => `
+      <div class="fila-tit"><h3>Mis premios</h3><button class="mini" id="bNuevaRec">+ Agregar</button></div>
+      <p class="aj-p">Ponte premios de verdad y cámbialos por los puntos que ganas cumpliendo.</p>
+      ${rec.length ? `<ul class="lista">${rec.map((r, i) => `<li class="fila premio-fila"><div class="txt"><b>${esc(r.t)}</b><small>${r.c} puntos${r.n ? `, canjeado ${r.n} ${r.n === 1 ? 'vez' : 'veces'}` : ''}</small></div>
+        <button class="btn ${s >= r.c ? 'btn-tinta' : 'btn-claro'} canjear" data-canjear="${i}" ${s >= r.c ? '' : 'disabled'}>${s >= r.c ? 'Canjear' : 'Faltan ' + (r.c - s)}</button>
+        <button class="quitar" data-quitarrec="${i}" aria-label="Quitar ${esc(r.t)}">${icoLinea('x')}</button></li>`).join('')}</ul>`
+      : `<div class="tarjeta aj-lista">${[['Ver un capítulo', 60], ['Un antojo', 100], ['Una salida', 300], ['Algo que quieres comprar', 800]].map(r => `<button class="aj-fila" data-sugerida="${r[0]}|${r[1]}"><i>${icoDuo('regalo')}</i><span><b>${r[0]}</b><small>${r[1]} puntos</small></span><em>Agregar</em></button>`).join('')}</div>`}`;
+  const cerca = LOGROS.map((l, i) => [l, i]).filter(([l]) => !logrado(l)).sort((a, b) => cercaDe(b[0]) - cercaDe(a[0]));
+  const logros = () => `
+      ${cerca.length ? `<h3 class="aj-h">Los más cerca</h3><div class="tarjeta aj-lista">${cerca.slice(0, 3).map(([l, i]) => { const [v, m] = avance(l);
+        return `<button class="aj-fila" data-logro="${i}"><i>${icoDuo(ICO_LOGRO[l[0]])}</i><span><b>${l[1]}</b><small>${l[2]}</small><span class="barra"><i style="width:${Math.round(cercaDe(l) * 100)}%"></i></span></span><em>${Math.min(v, m)}/${m}</em></button>`; }).join('')}</div>` : ''}
+      <h3 class="aj-h">Todos <span>${hechos} de ${LOGROS.length}</span></h3>
+      <div class="lgs">${LOGROS.map(medallaDe).join('')}</div>`;
+  const reglas = () => `<h3 class="aj-h">Así ganas puntos</h3><div class="tarjeta puntos-l">${[['10', 'Marcar algo como hecho'], ['+10', 'Hacerlo a tiempo, sin posponer'], ['+5', 'Si era importante'], ['+1 a +10', 'Por los días seguidos que llevas cumpliendo'], ['20', 'Terminar un entrenamiento'], ['+10', 'Superar una marca en el gym'], ['15', 'Llegar a tu meta de pasos'], ['Hasta 15', 'Cada juego de memoria, 3 veces al día']].map(([a, b]) => `<p><span>${b}</span><b>${a}</b></p>`).join('')}</div>`;
   $('vLogros').innerHTML = `
     <article class="nivel">
-      <p class="sub">Nivel ${n.nv}</p>
-      <h2>${n.nombre}</h2>
+      <div class="nv-top"><span class="nv-n">${n.nv}</span><div><p class="sub">Nivel ${n.nv}</p><h2>${n.nombre}</h2></div></div>
       <div class="barra grande"><i style="width:${n.pct}%"></i></div>
-      <p class="sub">${(p.pts || 0) - n.desde} de ${n.hasta - n.desde} puntos para el nivel ${n.nv + 1}</p>
+      <p class="sub">Te faltan ${Math.max(0, n.hasta - (p.pts || 0))} puntos para el nivel ${n.nv + 1}</p>
       <div class="cifras">
-        <div><b>${s}</b><small>puntos para gastar</small></div>
+        <div><b>${s}</b><small>puntos</small></div>
         <div><b>${viva ? p.racha || 0 : 0}</b><small>días seguidos</small></div>
         <div><b>${p.hechas || 0}</b><small>cosas hechas</small></div>
       </div>
     </article>
-
-    <section class="grupo">
-      <h3>Tus recompensas</h3>
-      <p class="texto-tenue">Ponte premios reales y cámbialos por puntos: un capítulo de tu serie, un antojo, una salida. Te los ganas cumpliendo.</p>
-      ${rec.length ? `<ul class="lista">${rec.map((r, i) => `<li class="fila premio-fila"><div class="txt"><b>${esc(r.t)}</b><small>${r.c} puntos${r.n ? `, canjeada ${r.n} ${r.n === 1 ? 'vez' : 'veces'}` : ''}</small></div>
-        <button class="btn ${s >= r.c ? 'btn-tinta' : 'btn-claro'} canjear" data-canjear="${i}" ${s >= r.c ? '' : 'disabled'}>${s >= r.c ? 'Canjear' : 'Faltan ' + (r.c - s)}</button>
-        <button class="quitar" data-quitarrec="${i}" aria-label="Quitar recompensa"><svg class="ff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></li>`).join('')}</ul>`
-      : `<div class="chips">${[['Ver un capítulo', 60], ['Un antojo', 100], ['Una salida', 300], ['Algo que quieres comprar', 800]].map(r => `<button class="chip" data-sugerida="${r[0]}|${r[1]}">${r[0]}<small>${r[1]} puntos</small></button>`).join('')}</div>`}
-      <button class="enlace" id="bNuevaRec">+ Agregar una recompensa</button>
-    </section>
-
-    <section class="grupo">
-      <h3>Logros <span>${LOGROS.filter(logrado).length} de ${LOGROS.length}</span></h3>
-      <ul class="logros">${LOGROS.map(l => { const [v, m] = avance(l), ok = v >= m;
-        return `<li class="${ok ? 'ok' : ''}"><div class="medalla">${ICO_MEDALLA}</div><div><b>${l[1]}</b><small>${l[2]}</small>
-          ${ok ? '' : `<span class="barra"><i style="width:${Math.round(v / m * 100)}%"></i></span>`}</div></li>`; }).join('')}</ul>
-    </section>
-
-    <section class="grupo">
-      <h3>Cómo ganas puntos</h3>
-      <div class="tarjeta reglas">
-        <p><b>10</b> por cada cosa que marques como hecha</p>
-        <p><b>+10</b> si la haces a tiempo y sin posponer</p>
-        <p><b>+5</b> si era importante</p>
-        <p><b>+1</b> por cada día seguido cumpliendo algo (hasta +10)</p>
-        <p><b>hasta 15</b> por cada juego de memoria (3 partidas al día por juego)</p>
-        <p><b>20</b> por cada entrenamiento terminado, <b>+10</b> por cada marca nueva</p>
-        <p><b>15</b> cuando llegas a tu meta de pasos del día</p>
-      </div>
-    </section>`;
+    ${segmentos('logros', [['premios', 'Premios'], ['logros', 'Logros'], ['reglas', 'Cómo ganar']], SEG.logros)}
+    <section class="grupo">${{ premios, logros, reglas }[SEG.logros]()}</section>`;
+}
+function hojaLogro(i) {
+  const l = LOGROS[i], [v, m] = avance(l), ok = logrado(l);
+  abreHoja(`<div class="festejo"><div class="medalla${ok ? ' ok' : ''}">${icoDuo(ICO_LOGRO[l[0]])}</div><h2>${l[1]}</h2><p>${l[2]}</p>
+    ${ok ? '<p class="sub">Ya lo lograste</p>' : `<div class="barra grande"><i style="width:${Math.round(cercaDe(l) * 100)}%"></i></div><p class="sub">Vas en ${Math.min(v, m)} de ${m}</p>`}</div>`);
 }
 
 function hojaRecompensa(t = '', c = 100) {
@@ -133,6 +126,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const ds = b.dataset;
   if (b.id === 'bNuevaRec') hojaRecompensa();
+  else if (ds.logro !== undefined) hojaLogro(+ds.logro);
   else if (ds.sugerida) { const [t, c] = ds.sugerida.split('|'); hojaRecompensa(t, +c); }
   else if (ds.quitarrec !== undefined) { const r = (P().rec || []).slice(); r.splice(+ds.quitarrec, 1); usar(N.guardarPr(JSON.stringify({ rec: r }))); }
   else if (ds.canjear !== undefined) {
@@ -147,23 +141,25 @@ document.addEventListener('click', e => {
 
 // ---------- vista de la mente ----------
 const JUEGOS = {
-  sec: { t: 'Secuencia', que: 'Memoria de trabajo visual', como: 'Se iluminan casillas en orden. Tócalas en el mismo orden. Cada vez que aciertas, la secuencia crece una más.', mejor: v => v ? 'Récord: ' + v + ' seguidas' : '' },
-  lis: { t: 'Lista', que: 'Memoria de palabras y recuerdo', como: 'Verás palabras una por una. Después de una pequeña distracción, marca las que viste. Truco: imagina cada palabra en un lugar de tu casa, siguiendo un camino.', mejor: v => v ? 'Récord: ' + v + ' palabras' : '' },
-  atr: { t: 'Atrás', que: 'Atención y memoria inmediata', como: 'Un cuadro aparece en distintas casillas. Toca "Igual" cuando aparezca en el mismo lugar que hace N pasos. Si aciertas mucho, sube N.', mejor: () => P().nb > 1 ? 'Vas en el nivel ' + P().nb : '' },
-  par: { t: 'Parejas', que: 'Memoria visual y de ubicación', como: 'Voltea dos cartas a la vez y encuentra las parejas en la menor cantidad de jugadas.', mejor: v => v ? 'Récord: ' + (34 - v) + ' jugadas' : '' },
+  sec: { t: 'Secuencia', que: 'Repite las luces en orden', como: 'Se iluminan casillas en orden. Tócalas en el mismo orden. Cada vez que aciertas, la secuencia crece una más.', mejor: v => v ? 'Récord: ' + v + ' seguidas' : '' },
+  lis: { t: 'Lista', que: 'Recuerda las palabras', como: 'Verás palabras una por una. Después de una pequeña distracción, marca las que viste. Truco: imagina cada palabra en un lugar de tu casa, siguiendo un camino.', mejor: v => v ? 'Récord: ' + v + ' palabras' : '' },
+  atr: { t: 'Atrás', que: '¿Salió en el mismo lugar?', como: 'Un cuadro aparece en distintas casillas. Toca "Igual" cuando aparezca en el mismo lugar que hace N pasos. Si aciertas mucho, sube N.', mejor: () => P().nb > 1 ? 'Vas en el nivel ' + P().nb : '' },
+  par: { t: 'Parejas', que: 'Encuentra las cartas iguales', como: 'Voltea dos cartas a la vez y encuentra las parejas en la menor cantidad de jugadas.', mejor: v => v ? 'Récord: ' + (34 - v) + ' jugadas' : '' },
 };
 function pintaMente() {
-  const hoy = ymd(Date.now()), jugadosHoy = Object.keys(JUEGOS).filter(k => jg(k).dia === hoy).length;
+  const hoy = ymd(Date.now()), jugadosHoy = Object.keys(JUEGOS).filter(k => jg(k).dia === hoy).length, sigue = Object.keys(JUEGOS).find(k => jg(k).dia !== hoy);
   $('vMente').innerHTML = `
     <article class="nivel mente-hoy">
       <p class="sub">Entrenamiento de hoy</p>
       <h2>${jugadosHoy >= 3 ? 'Listo por hoy' : jugadosHoy + ' de 3 juegos'}</h2>
       <div class="barra grande"><i style="width:${Math.min(100, jugadosHoy / 3 * 100)}%"></i></div>
-      <p class="sub">${jugadosHoy >= 3 ? 'Vuelve mañana: repartir la práctica en varios días rinde más.' : 'Unos 5 minutos. Mejor un poco cada día que mucho de una vez.'}</p>
+      <p class="sub">${jugadosHoy >= 3 ? 'Vuelve mañana: un poco cada día rinde más.' : 'Unos 5 minutos al día.'}</p>
+      ${sigue && jugadosHoy < 3 ? `<button class="btn btn-tinta ancho" data-jugar="${sigue}">Jugar ${JUEGOS[sigue].t}</button>` : ''}
     </article>
+    <h3 class="aj-h">Elige un juego</h3>
     <ul class="juegos">${Object.keys(JUEGOS).map(k => { const J = JUEGOS[k], g = jg(k), rec = J.mejor(g.mejor);
       return `<li><button data-jugar="${k}"><span class="j-ico j-${k}" aria-hidden="true"></span><span class="j-txt"><b>${J.t}</b><small>${J.que}</small>${rec ? `<em>${rec}</em>` : ''}</span>
-        ${g.dia === hoy ? '<span class="j-hecho">Hoy ✓</span>' : ''}</button></li>`; }).join('')}</ul>
+        ${g.dia === hoy ? `<span class="j-hecho">${ICO.check} Hoy</span>` : ''}</button></li>`; }).join('')}</ul>
     <details class="ciencia">
       <summary>Lo que dice la ciencia sobre la memoria</summary>
       <p><b>Los juegos ayudan, pero no hacen magia.</b> Revisiones grandes encontraron que entrenar con juegos mejora sobre todo en el juego mismo, y poco en la memoria del día a día (Simons y otros, 2016; Melby-Lervåg y otros, 2016). Úsalos como hábito y calentamiento.</p>

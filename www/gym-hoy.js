@@ -171,6 +171,7 @@ function pintaGym() {
     return `<span class="${gs.length ? 'ok' : ''}${d === f ? ' hoy' : ''}"><i>${gs.length ? gs.slice(0, 2).map(g => icoG(g)).join('') : new Date(d + 'T12:00').getDate()}</i>${['L', 'M', 'M', 'J', 'V', 'S', 'D'][i]}</span>`; }).join('');
   const nDias = [...Array(7)].filter((_, i) => fueAlGym(ymd(inicio + i * DIA + 3600e3))).length, metaSem = G.metas.semana || 3;
   el.innerHTML = `
+    ${segmentos('gym', SEG_GYM, SEG.gym)}
     ${G.activa ? `<button class="g-continuar" data-g="continuar"><b>Tienes un entrenamiento en vivo abierto</b><span>${esc(G.activa.nom || 'Libre')}. Toca para seguir o terminarlo</span></button>` : ''}
     <article class="h-hoy" id="hHoy">${tarjetaDia(f)}</article>
 
@@ -180,28 +181,29 @@ function pintaGym() {
       ${resumenSemana()}
     </button>
 
+    ${tarjetaPlan()}
     ${typeof tarjetaPeso === 'function' ? tarjetaPeso() : ''}
+    ${G.metas.peso || typeof tarjetaPeso !== 'function' ? tarjetaMeta() : ''}
+    <button class="tarjeta aj-fila g-progreso" data-g="progreso"><i>${icoDuo('progreso')}</i><span><b>Mi fuerza</b><small>Cómo vas en cada ejercicio</small></span>${icoFlecha()}</button>
     ${tarjetaMusculos()}
     <div id="hMarcas"></div>
     <article class="tarjeta g-pasos" id="gPasosCard">${tarjetaPasos()}</article>
 
     <div class="g-menu">
-      ${[['biblio', 'pesa', 'Ejercicios', Object.keys(EJI).length + ' con fotos y técnica'], ['progreso', 'sube', 'Progreso', 'tu fuerza en cada ejercicio'], ['cardio', 'cardio', 'Cardio', 'caminar, correr, bici'],
-         ['calc', 'regla', 'Calculadoras', 'peso máximo, discos, kg y lb']]
-        .map(([k, i, t, s]) => `<button data-${k === 'vivo' ? 'h' : 'g'}="${k}"><span class="g-menu-ico">${icoSvg(i)}</span><b>${t}</b><small>${s}</small></button>`).join('')}
+      ${[['biblio', 'ejercicios', 'Ejercicios', 'fotos y cómo se hacen'], ['cardio', 'cardio', 'Cardio', 'caminar, correr, bici'],
+         ['calc', 'regla', 'Calculadoras', 'peso máximo, discos']]
+        .map(([k, i, t, s]) => `<button data-${k === 'vivo' ? 'h' : 'g'}="${k}"><span class="g-menu-ico">${icoDuo(i)}</span><b>${t}</b><small>${s}</small></button>`).join('')}
     </div>
 
-    <h3 class="g-sec">Más</h3>
     ${typeof tarjetaRegalo === 'function' ? tarjetaRegalo() : ''}${typeof tarjetaPase === 'function' ? tarjetaPase() : ''}
     <div id="hAmigos">${typeof tarjetaAmigos === 'function' ? tarjetaAmigos() : ''}</div>
     ${typeof tarjetaAlbum === 'function' ? tarjetaAlbum() : ''}
     ${typeof tarjetaComida === 'function' ? tarjetaComida() : ''}
     ${typeof tarjetaObjetivo === 'function' ? tarjetaObjetivo() : ''}
-    ${G.metas.peso || typeof tarjetaPeso !== 'function' ? tarjetaMeta() : ''}
-    ${tarjetaPlan()}
 
-    <button class="enlace g-misdatos" data-g="guia">Lo que dice la ciencia sobre entrenar</button>
-    <button class="enlace g-misdatos" data-g="perfil">Mis datos: ${gPeso(G.perfil.peso)}, ${G.perfil.altura} cm, ${objTexto()}. Cambiar</button>`;
+    <div class="tarjeta aj-lista g-fin"><button class="aj-fila" data-g="perfil"><i>${icoDuo('user-circle')}</i><span><b>Mis datos</b><small>${gPeso(G.perfil.peso)}, ${G.perfil.altura} cm, ${objTexto()}</small></span>${icoFlecha()}</button>
+      <button class="aj-fila" data-g="guia"><i>${icoDuo('lightbulb')}</i><span><b>Consejos para entrenar</b><small>Lo que dice la ciencia</small></span>${icoFlecha()}</button></div>
+    <button class="enlace centro g-pers" data-aj-abrir="ver">Personalizar lo que veo</button>`;
 }
 
 /* la tarjeta de un día: lo anotado, lo que tocaba según tu rutina y botones para anotar */
@@ -486,13 +488,13 @@ function proximoCiclo(antesDe) {
 function tarjetaPlan() {
   const P = G.plan || {}, C = G.ciclo || [];
   const hay = enOrden() ? C.length : Object.keys(P).some(k => P[k] && ((P[k].mus || []).length || (P[k].ej || []).length));
-  if (!hay) return `<article class="tarjeta h-plan-card"><div class="h-fila-tit"><b>${icoSvg('calendario')} Mi rutina</b></div><p class="sub">Arma tu rutina: por días de la semana o por orden (A, B, C…) para que se acomode a los días que de verdad vas.</p>
+  if (!hay) return `<article class="tarjeta h-plan-card"><div class="h-fila-tit"><b>${icoDuo('calendario')} Mi rutina</b></div><p class="sub">Arma tu rutina: por días de la semana o por orden (A, B, C…) para que se acomode a los días que de verdad vas.</p>
     <div class="pie"><button class="btn btn-tinta" data-h="plan">Armar mi rutina</button></div></article>`;
   if (enOrden()) { const sig = proximoCiclo(), hoyS = diaLibre(hoyF()), hoyI = hoyS && hoyS.rut != null ? hoyS.rut : sig;
-    return `<button class="tarjeta h-plan-card" data-h="plan"><div class="h-fila-tit"><b>${icoSvg('repetir')} Mi rutina por orden</b><span>Editar <svg class="ff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></div>
+    return `<button class="tarjeta h-plan-card" data-h="plan"><div class="h-fila-tit"><b>${icoDuo('repetir')} Mi rutina por orden</b><span>Editar <svg class="ff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></div>
       <ul class="h-semplan">${C.map((p, i) => `<li class="${i === hoyI ? 'hoy' : ''}"><b>${String.fromCharCode(65 + i)}</b><span>${p.n ? esc(p.n) + ': ' : ''}${(p.mus || []).map(g => icoG(g) + ' ' + GRI[g][1]).join(' ')}${i === hoyI ? ' <em>· te toca</em>' : ''}</span></li>`).join('')}</ul></button>`; }
   const d0 = diaSem(hoyF());
-  return `<button class="tarjeta h-plan-card" data-h="plan"><div class="h-fila-tit"><b>${icoSvg('calendario')} Mi rutina</b><span>Editar <svg class="ff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></div>
+  return `<button class="tarjeta h-plan-card" data-h="plan"><div class="h-fila-tit"><b>${icoDuo('calendario')} Mi rutina</b><span>Editar <svg class="ff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></div>
     <ul class="h-semplan">${DSEMG.map((n, i) => { const p = P[i]; return `<li class="${i === d0 ? 'hoy' : ''}"><b>${n.slice(0, 3)}</b><span>${p && (p.mus || []).length ? (p.n ? esc(p.n) + ': ' : '') + p.mus.map(g => icoG(g) + ' ' + GRI[g][1]).join(' ') : '<em>Descanso</em>'}</span></li>`; }).join('')}</ul></button>`;
 }
 function plan() {

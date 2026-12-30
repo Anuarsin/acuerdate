@@ -291,7 +291,7 @@ function tarjetaPasos() {
   const ps = gPasosCache, hoy = ymd(Date.now()), pasos = pasosDe(hoy), meta = G.metas.pasos || 8000, pct = Math.min(100, pasos / meta * 100);
   if (pasos >= meta && ps.perm) setTimeout(() => premioUnaVez('pasos-' + hoy, 15, 'gPasos', 'Llegaste a tu meta de pasos'), 0);
   if (!ps.sensor) return '<p class="sub">Este celular no tiene contador de pasos.</p>';
-  if (!ps.perm) return `<div class="g-pasos-off"><p><b>Cuenta tus pasos</b><small>Usa el contador de pasos del celular, el mismo de Samsung Health o Google Fit. No cuenta las sacudidas, solo cuando caminas.</small></p><button class="btn btn-tinta chico" data-g="pasos">Activar</button></div>`;
+  if (!ps.perm) return `<div class="g-pasos-off"><p><b>Cuenta tus pasos</b><small>Usa el contador del celular, solo cuando caminas.</small></p><button class="btn btn-tinta chico" data-g="pasos">Activar</button></div>`;
   const sem = [...Array(7)].map((_, i) => { const d = ymd(Date.now() - (6 - i) * DIA); return [d, pasosDe(d)]; }), mx = Math.max(meta, ...sem.map(x => x[1]));
   return `<button class="g-pasos-in" data-g="pasosHist" aria-label="Ver mis pasos por día">
     <div class="g-pasos-top"><span class="mini-anillo grande coral" style="--p:${pct}">${icoSvg('pasos')}</span>
@@ -345,7 +345,7 @@ function muestraPanel() {
   $('pAtras').onclick = cierraPanel;
   if (p.alAbrir) p.alAbrir($('pCuerpo'));
 }
-function cierraPanel() { pilaPanel.pop(); muestraPanel(); if (!pilaPanel.length && vista === 'gym' && $('sesion').hidden) pinta(); }
+function cierraPanel() { pilaPanel.pop(); muestraPanel(); if (!pilaPanel.length && (vista === 'gym' || vista === 'ajustes') && $('sesion').hidden) pinta(); }
 
 // ---------- biblioteca y elegir ejercicio ----------
 function biblioteca(alElegir, titulo = 'Ejercicios') {

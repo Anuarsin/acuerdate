@@ -70,7 +70,7 @@ function pintaResenas() {
   else {
     if (!RZ.l && !RZ.cargando && !RZ.fallo) rzCarga();
     const vacia = RZ.orden === 'mias' ? '<h2>No has publicado nada</h2><p>Cuéntanos qué cambiarías.</p>' : '<h2>Todavía no hay reseñas</h2><p>Sé la primera persona en opinar.</p>';
-    h = `<div class="rz-top"><button class="btn btn-tinta" data-rz="nueva">Escribir reseña</button>${RZ.yo ? `<button class="rz-yo" data-rz="perfil:${RZ.yo.id}" aria-label="Mi perfil">${rzAvatar(RZ.yo)}</button>` : ''}</div>
+    h = `<div class="tarjeta rz-top">${RZ.yo ? `<button class="rz-yo" data-rz="perfil:${RZ.yo.id}" aria-label="Mi perfil">${rzAvatar(RZ.yo)}</button>` : ''}<button class="rz-escribe" data-rz="nueva"><span>¿Qué te gusta o qué cambiarías?</span>${icoLinea('pen-to-square')}</button></div>
       <div class="chips rz-orden">${RZ_ORDEN.map(([k, t]) => `<button class="chip${RZ.orden === k ? ' on' : ''}" data-rz="orden:${k}">${t}</button>`).join('')}</div>
       ${RZ.l ? RZ.l.map(r => rzCarta(r)).join('') || `<div class="vacio">${vacia}</div>` : RZ.fallo ? '<div class="vacio"><h2>No se pudo cargar</h2><p>Revisa tu internet.</p><div class="pie"><button class="btn btn-tinta" data-rz="recargar">Intentar otra vez</button></div></div>' : '<p class="rz-carga">Cargando…</p>'}
       ${RZ.l && RZ.mas ? '<div class="pie"><button class="btn btn-claro" data-rz="mas">Ver más</button></div>' : ''}`;
@@ -83,11 +83,11 @@ async function rzCarga(mas, callado) {
   const r = await rzPide('lista', { orden, desde: mas ? RZ.l.length : 0 }, callado || !mas);
   RZ.cargando = false;
   if (orden !== RZ.orden) return rzCarga();   // cambió de pestaña mientras cargaba
-  if (!r) { if (!RZ.l) { RZ.fallo = true; rzPinta(); } return; }
+  if (!r) { if (!RZ.l) { RZ.fallo = true; rzPinta(); } return false; }
   RZ.fallo = false; RZ.yo = r.yo; RZ.sugerido = r.sugerido || ''; RZ.mas = r.mas;
   const vistos = new Set(mas ? RZ.l.map(x => x.id) : []);
   RZ.l = (mas ? RZ.l : []).concat(r.resenas.filter(x => !vistos.has(x.id)));
-  rzPinta();
+  rzPinta(); return true;
 }
 // ---------- en vivo: cada 3 s suben los números de lo que se está viendo ----------
 let rzVivoYa = false, rzAlVivo = null;

@@ -194,23 +194,21 @@ function aplicaSecciones() {
   $('tabs').style.gridTemplateColumns = `repeat(${l.filter(b => !b.hidden).length}, 1fr)`;
   $('bPuntos').hidden = o.includes('logros');
 }
-const tarjetaSecciones = () => `<div class="tarjeta" id="ajSecciones"><b>Barra de abajo</b><small class="texto-tenue" style="display:block">Apaga las secciones que no usas y desaparecen de la barra. No se borra nada: al prenderlas vuelve todo. Pendientes y Reseñas siempre están.</small>
-  ${SECCIONES.map(([k, t, s]) => `<div class="interruptor"><div><b>${t}</b><small>${s}</small></div><button class="sw" role="switch" aria-label="Mostrar ${t}" aria-checked="${!seccionesOff().includes(k)}" data-seccion="${k}"></button></div>`).join('')}</div>`;
 document.addEventListener('click', e => { const b = e.target.closest('[data-seccion]'); if (!b) return;
   const k = b.dataset.seccion, o = seccionesOff();
   localStorage.setItem('secciones-off', JSON.stringify(o.includes(k) ? o.filter(x => x !== k) : o.concat(k)));
-  aplicaSecciones(); if (vista === 'ajustes') pinta(); });
+  aplicaSecciones(); pinta(); });
+let antesAjustes = 'hoy';   // a dónde vuelve la flecha de Ajustes
 function ir(v) {
   if (seccionesOff().includes(v)) v = 'hoy';
+  if (v === 'ajustes' && vista !== 'ajustes') antesAjustes = vista;
   vista = v;
   for (const k in VISTAS) $(VISTAS[k]).hidden = v !== k;
-  $('bHechas').classList.toggle('on', v === 'hechas'); $('bAjustes').classList.toggle('on', v === 'ajustes');
-  $('bPuntos').classList.toggle('on', v === 'logros');
+  $('bVolver').hidden = v !== 'ajustes';
   document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-current', b.dataset.tab === (v === 'hechas' ? 'hoy' : v) ? 'page' : 'false'));
-  $('fCaptura').hidden = v !== 'hoy' && v !== 'hechas';
+  $('fCaptura').hidden = v !== 'hoy';
   document.body.classList.toggle('con-captura', !$('fCaptura').hidden);
   document.body.dataset.vista = v;
-  $('bMas').hidden = !(v === 'hoy' || v === 'gym'); $('bHechas').hidden = v !== 'hoy' && v !== 'hechas';
   pintaBarras();
   pinta(); window.scrollTo(0, 0);
 }
@@ -219,10 +217,11 @@ function pinta() {
   const ahora = new Date();
   $('fecha').textContent = DSEM[ahora.getDay()] + ' ' + ahora.getDate() + ' de ' + MESES[ahora.getMonth()];
   const p = pendientes(), atr = p.filter(t => t.cuando && t.cuando <= Date.now()).length;
-  $('saludo').textContent = vista === 'hechas' ? 'Lo que ya hiciste' : vista === 'ajustes' ? 'Ajustes' : vista === 'logros' ? 'Logros y premios' : vista === 'mente' ? 'Entrena tu memoria' : vista === 'gym' ? 'Gimnasio' : vista === 'resenas' ? 'Reseñas'
+  $('saludo').textContent = vista === 'hechas' ? 'Lo que cumpliste' : vista === 'ajustes' ? 'Ajustes' : vista === 'logros' ? 'Logros y premios' : vista === 'mente' ? 'Entrena tu memoria' : vista === 'gym' ? 'Gimnasio' : vista === 'resenas' ? 'Reseñas'
     : !p.length ? 'Todo al día' : atr ? (atr === 1 ? 'Se te pasó 1 cosa' : 'Se te pasaron ' + atr) : p.length === 1 ? 'Tienes 1 pendiente' : 'Tienes ' + p.length + ' pendientes';
   pintaPuntos();
-  { const c = cuentaDe(); $('bCuenta').classList.toggle('sin-cuenta', !c.conectada); $('bCuenta').setAttribute('aria-label', c.conectada ? 'Mi cuenta: ' + (c.correo || '') : 'Crear cuenta o entrar'); }
+  { const c = cuentaDe(); $('bCuenta').classList.toggle('sin-cuenta', !c.conectada); $('bCuenta').setAttribute('aria-label', c.conectada ? 'Mi cuenta: ' + (c.correo || '') : 'Crear cuenta o entrar');
+    $('bCuenta').lastElementChild.textContent = c.conectada ? 'Cuenta' : 'Entrar'; $('bCuenta').firstElementChild.innerHTML = c.conectada && c.correo ? `<em>${esc(c.correo[0].toUpperCase())}</em>` : icoLinea('user-circle'); }
   if (vista === 'hoy') pintaHoy(); else if (vista === 'hechas') pintaHechas(); else if (vista === 'logros') pintaLogros();
   else if (vista === 'mente') pintaMente(); else if (vista === 'gym') pintaGym(); else if (vista === 'resenas') pintaResenas(); else pintaAjustes();
   revisarLogros();
@@ -256,11 +255,12 @@ function alertaPermisos() {
 let yaAto = false;
 function pintaHoy() {
   const p = ordenar(pendientes()), ahora = Date.now();
-  let h = alertaPermisos();
+  let h = segmentos('pend', [['hoy', 'Por hacer', p.length], ['hechas', 'Hechas']], 'hoy') + alertaPermisos();
   const conHora = p.filter(t => t.cuando);
   const primero = conHora[0] || p[0];
   if (!p.length) {
-    h += `<div class="vacio"><h2>Tu cabeza no es una lista</h2><p>Escribe abajo lo que tengas pendiente, aunque sea pequeño. Yo me encargo de recordártelo.</p></div>`;
+    h += `<div class="vacio"><h2>¿Qué no quieres olvidar?</h2><p>Escríbelo abajo con la hora y yo te aviso. Prueba con uno:</p>
+      <div class="ejemplos">${['Tomar agua en 1 hora', 'Pagar la luz mañana a las 9', 'Llamar a mamá el domingo'].map(t => `<button data-ejemplo="${t}">${icoSvg('reloj')}<span>${t}</span></button>`).join('')}</div></div>`;
   } else {
     const enCurso = !!primero.empezo, tarde = !enCurso && primero.cuando && primero.cuando <= ahora;
     const cuando = enCurso ? 'Empezaste a las ' + hora(primero.empezo) + '. Te pregunto a las ' + hora(primero.cuando) + ' cómo vas'
@@ -272,14 +272,14 @@ function pintaHoy() {
         <path class="${yaAto ? '' : 'trazo'}" d="M-10 14 C 60 10, 120 18, 180 14 C 214 12, 226 30, 214 34 C 200 39, 196 20, 216 16 C 246 10, 300 20, 410 12"/>
       </svg>
       <p class="que">${enCurso ? 'Lo estás haciendo' : tarde ? 'Se te está pasando' : 'Lo siguiente'}</p>
-      <h2>${esc(primero.t)}</h2>
+      <button class="sig-tit" data-editar="${primero.id}" aria-label="Editar: ${esc(primero.t)}"><h2>${esc(primero.t)}</h2>${icoSvg('lapiz')}</button>
       <p class="cuando">${cuando}</p>
       ${primero.si ? `<p class="plan"><b>Tu plan</b>${esc(primero.si)}</p>` : ''}
       ${primero.n ? `<p class="nota">${esc(primero.n)}</p>` : ''}
       <div class="acciones">
         <button class="btn btn-tinta" data-hecho="${primero.id}">${ICO.check} ${enCurso ? 'Terminé' : 'Hecho'}</button>
-        ${enCurso || (primero.cuando && primero.cuando <= ahora + 30 * MIN) ? `<button class="btn btn-claro" data-haciendo="${primero.id}">${enCurso ? 'Sigo en eso' : 'Ya lo estoy haciendo'}</button>` : ''}
-        <button class="btn btn-claro" data-luego="${primero.id}">${primero.cuando ? 'Luego' : 'Ponerle hora'}</button>
+        ${enCurso || (primero.cuando && primero.cuando <= ahora + 30 * MIN) ? `<button class="btn btn-claro" data-haciendo="${primero.id}">${enCurso ? 'Sigo en eso' : 'Ya empecé'}</button>` : ''}
+        <button class="btn btn-claro" data-luego="${primero.id}">${primero.cuando ? 'Posponer' : 'Ponerle hora'}</button>
       </div>
     </article>`;
     const resto = p.filter(t => t !== primero);
@@ -308,13 +308,14 @@ function fila(t) {
   if (t.n) partes.push('<span>con nota</span>');
   return `<li class="fila${t.imp ? ' imp' : ''}" data-id="${t.id}">
     <button class="check" data-hecho="${t.id}" aria-label="Marcar como hecho"><i>${ICO.check}</i></button>
-    <button class="txt" data-editar="${t.id}"><b>${esc(t.t)}</b>${partes.length ? `<small>${partes.join('')}</small>` : ''}</button></li>`;
+    <button class="txt" data-editar="${t.id}"><b>${esc(t.t)}</b>${partes.length ? `<small>${partes.join('')}</small>` : ''}</button>
+    <button class="f-luego" data-luego="${t.id}" aria-label="${t.cuando ? 'Posponer' : 'Ponerle hora'}">${icoLinea('alarm-clock')}</button></li>`;
 }
 
 function pintaHechas() {
   const l = D.tareas.filter(t => t.hecha && !t.nohare).sort((a, b) => b.hecha - a.hecha);
-  let h = '';
-  if (!l.length) h = `<div class="vacio"><h2>Aquí verás lo que cumpliste</h2><p>Cada vez que marques algo como hecho, aparece en esta lista.</p></div>`;
+  let h = segmentos('pend', [['hoy', 'Por hacer', pendientes().length], ['hechas', 'Hechas']], 'hechas');
+  if (!l.length) h += `<div class="vacio"><h2>Aquí verás lo que cumpliste</h2><p>Cada vez que marques algo como hecho, aparece en esta lista.</p></div>`;
   else {
     const dias = {};
     for (const t of l.slice(0, 200)) (dias[ymd(t.hecha)] = dias[ymd(t.hecha)] || []).push(t);
@@ -324,7 +325,7 @@ function pintaHechas() {
         dias[k].map(t => `<li class="fila lista-hecha"><button class="check" data-reabrir="${t.id}" aria-label="Volver a pendiente"><i>${ICO.check}</i></button>
           <div class="txt"><b>${esc(t.t)}</b><small>${hora(t.hecha)}</small></div></li>`).join('') + '</ul></section>';
     }
-    h += `<button class="enlace" id="bLimpiar">Borrar lo hecho hace más de 30 días</button>`;
+    h += `<p class="aj-p centro">Toca el círculo verde para devolver algo a pendientes.</p><button class="enlace centro" id="bLimpiar">Borrar lo hecho hace más de 30 días</button>`;
   }
   $('vHechas').innerHTML = h;
 }
@@ -348,64 +349,31 @@ function aplicaTema() {
 }
 aplicaTema(); setInterval(aplicaTema, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) aplicaTema(); });
-const tarjetaTema = () => `<div class="tarjeta"><b>Apariencia</b><small class="texto-tenue" style="display:block">El modo oscuro cansa menos la vista de noche.</small>
-  <div class="temas">${[['auto', 't-auto', 'Automático', 'oscuro de 7 pm a 6:30 am', 'moon'], ['claro', 't-claro', 'Claro', 'siempre', 'sun'], ['oscuro', 't-osc', 'Oscuro', 'siempre', 'moon']]
-    .map(([k, c, t, sub, ic]) => `<button class="${c}${temaElegido() === k ? ' on' : ''}" data-tema="${k}" aria-pressed="${temaElegido() === k}"><i>${typeof icoSvg === 'function' ? icoSvg(ic) : ''}</i>${t}<small>${sub}</small></button>`).join('')}</div></div>`;
+const selectorTema = () => `<div class="temas">${[['auto', 't-auto', 'Automático', 'oscuro de noche', 'moon'], ['claro', 't-claro', 'Claro', 'siempre', 'sun'], ['oscuro', 't-osc', 'Oscuro', 'siempre', 'moon']]
+    .map(([k, c, t, sub, ic]) => `<button class="${c}${temaElegido() === k ? ' on' : ''}" data-tema="${k}" aria-pressed="${temaElegido() === k}"><i>${icoSvg(ic)}</i>${t}<small>${sub}</small></button>`).join('')}</div>`;
 document.addEventListener('click', e => { const b = e.target.closest('.temas [data-tema]'); if (!b) return;
   localStorage.setItem('tema', b.dataset.tema); aplicaTema(); if (vista === 'ajustes') pinta(); });
 
-function pintaAjustes() {
-  let p = {}; try { p = JSON.parse(N.permisos()); } catch (e) { }
-  const aj = D.aj, est = (ok, t, s, perm, b) => `<div class="estado${ok ? '' : ' mal'}"><span class="punto"></span><div>${t}<small>${s}</small></div>${ok ? '' : `<button data-perm="${perm}">${b}</button>`}</div>`;
-  $('vAjustes').innerHTML = `
-    ${tarjetaCuenta()}
-    ${tarjetaTema()}
-    ${tarjetaSecciones()}
-    <p class="texto-tenue">Revisa que todo esté en verde para que ningún aviso se pierda.</p>
-    <div class="tarjeta">
-      ${est(p.notis !== false, 'Avisos', p.notis !== false ? 'Activados' : 'Apagados: no te puedo avisar', 'notis', 'Activar')}
-      ${est(p.exactas !== false, 'Alarmas a la hora exacta', p.exactas !== false ? 'Permitidas' : 'Sin permiso: pueden llegar tarde', 'exactas', 'Permitir')}
-      ${est(p.bateria !== false, 'Batería sin restricciones', p.bateria !== false ? 'El celular no cerrará la app' : 'El celular puede cerrar la app y perder avisos', 'bateria', 'Arreglar')}
-      ${autoinicio() ? `<div class="estado${localStorage.getItem('auto-ok') ? '' : ' mal'}"><span class="punto"></span><div>Inicio automático<small>${localStorage.getItem('auto-ok') ? 'Lo activaste' : 'En este celular hay que activarlo para que avise con la app cerrada'}</small></div><button data-perm="auto">${localStorage.getItem('auto-ok') ? 'Ver' : 'Activar'}</button></div>` : ''}
-      <button class="enlace" id="bProbar">Probar cómo se ve un aviso</button>
-      <button class="enlace" id="bProbarCerrada">Probar con la app cerrada (avisa en 1 minuto)</button>
-    </div>
-    <div class="tarjeta">
-      <div class="interruptor"><div><b>Recordatorio en pantalla completa</b><small>Cuando llega la hora, aparece encima de todo y no se quita hasta que elijas: hecho o posponer</small></div>
-        <button class="sw" role="switch" aria-checked="${aj.pantalla !== false}" data-aj="pantalla"></button></div>
-      ${aj.pantalla !== false ? `
-      ${est(p.encima !== false, 'Encima de otras apps', p.encima !== false ? 'Salta aunque estés usando el celular' : 'Sin permiso: solo verás la notificación', 'encima', 'Permitir')}
-      ${est(p.completa !== false, 'Con el celular bloqueado', p.completa !== false ? 'Enciende la pantalla y aparece' : 'Sin permiso: no enciende la pantalla', 'completa', 'Permitir')}
-      <button class="enlace" id="bProbarPantalla">Probar la pantalla de recordatorio</button>` : ''}
-    </div>
-    <div class="tarjeta">
-      <div class="interruptor"><div><b>Pendientes siempre a la vista</b><small>Una notificación fija y silenciosa con lo que te falta</small></div>
-        <button class="sw indigo" role="switch" aria-checked="${aj.fija}" data-aj="fija"></button></div>
-      <div class="interruptor"><div><b>Plan del día y repaso de la noche</b><small>En la mañana: lo que tienes hoy. En la noche: lo que viene y lo que no anotaste</small></div>
-        <button class="sw indigo" role="switch" aria-checked="${aj.resumen}" data-aj="resumen"></button></div>
-      <div class="fila-hora"><div>Plan del día<small>Cuándo te digo lo que tienes</small></div><input type="time" value="${aj.manana}" data-hora="manana"></div>
-      <div class="fila-hora"><div>Repaso de la noche<small>Para dejar todo anotado antes de dormir</small></div><input type="time" value="${aj.noche}" data-hora="noche"></div>
-    </div>
-    <div class="tarjeta">
-      <div class="fila-hora"><div>Silencio desde<small>No te insisto mientras duermes</small></div><input type="time" value="${aj.silIni}" data-hora="silIni"></div>
-      <div class="fila-hora"><div>Hasta<small>Lo pendiente vuelve a sonar a esta hora</small></div><input type="time" value="${aj.silFin}" data-hora="silFin"></div>
-    </div>
-    <div class="tarjeta">
-      <button class="enlace" id="bExportar">Guardar una copia de mis pendientes</button>
-      <button class="enlace" id="bImportar">Recuperar desde una copia</button>
-    </div>
-    <p class="texto-tenue">Si algo importante no se puede olvidar, márcalo como importante: suena más fuerte y te insiste cada 5 minutos.</p>
-    <p class="texto-tenue">${(() => { try { const v = JSON.parse(N.versiones()); return `Versión ${v.apk}.${v.web}. Se actualiza sola cuando tienes internet.`; } catch (e) { return ''; } })()}</p>`;
-}
-
 // ---------- hojas ----------
-let hojaAbierta = null;
-function abreHoja(html, alAbrir) {
-  $('hoja').innerHTML = html; $('hoja').hidden = false; $('velo').hidden = false; hojaAbierta = true;
+let hojaAbierta = null, hojaFija = false;
+/* fija: hay que elegir algo (no se cierra tocando afuera ni con la X) */
+function abreHoja(html, alAbrir, fija = false) {
+  hojaFija = fija;
+  $('hoja').innerHTML = (fija ? '' : `<button type="button" class="h-cerrar" data-cerrar aria-label="Cerrar">${icoLinea('x')}</button>`) + html; $('hoja').hidden = false; $('velo').hidden = false; hojaAbierta = true;
+  $('hoja').querySelectorAll('input[type=password]').forEach(conOjo);
   $('hoja').scrollTop = 0; if (alAbrir) alAbrir($('hoja'));
 }
 function cierraHoja() { $('hoja').hidden = true; $('velo').hidden = true; $('hoja').innerHTML = ''; hojaAbierta = null; }
-$('velo').onclick = cierraHoja;
+$('velo').onclick = () => { if (!hojaFija) cierraHoja(); };
+document.addEventListener('click', e => { if (e.target.closest('[data-cerrar]')) cierraHoja(); });
+/* contraseña con el ojo para verla */
+function conOjo(i) {
+  const c = document.createElement('span'), b = document.createElement('button'); c.className = 'con-ojo'; b.type = 'button';
+  const pon = ver => { i.type = ver ? 'text' : 'password'; b.innerHTML = icoLinea(ver ? 'eye-off' : 'eye'); b.setAttribute('aria-label', ver ? 'Ocultar la contraseña' : 'Ver la contraseña'); };
+  i.replaceWith(c); c.append(i, b); i.autocapitalize = 'off'; i.spellcheck = false; pon(false);
+  b.onpointerdown = e => e.preventDefault();   // no esconde el teclado
+  b.onclick = e => { e.preventDefault(); pon(i.type === 'password'); };
+}
 
 function opcionesCuando() {
   const h = new Date().getHours(), o = [['p60', 'En 1 hora', hora(Date.now() + 60 * MIN)]];
@@ -432,24 +400,26 @@ function hojaTarea(t, textoNuevo) {
   let elegido = nuevo ? (det && det.cuando ? 'det' : null) : (x.cuando ? 'elegir' : 'sin');
   const ops = opcionesCuando();
   abreHoja(`
-    ${nuevo ? '<h2>¿Cuándo te aviso?</h2><p class="sub">Elige una hora y te recuerdo. Si no lo haces, te insisto.</p>' : '<h2>Editar</h2><p class="sub">Cambia lo que necesites.</p>'}
+    ${nuevo ? '<h2>Nuevo pendiente</h2>' : '<h2>Editar pendiente</h2>'}
     <label class="campo"><span>Qué tienes que hacer</span><input id="eT" maxlength="140" value="${esc(x.t)}"></label>
-    ${det && det.cuando ? `<div class="detectado">${ICO.reloj}<span>Entendí: ${diaTxt(det.cuando)} a las ${hora(det.cuando)}</span></div>` : ''}
+    <p class="campo-t">¿Cuándo te aviso?</p>
     <div class="chips grandes" id="eOps">
+      ${det && det.cuando ? `<button class="chip on ancho" data-op="det">${diaTxt(det.cuando).replace(/^./, c => c.toUpperCase())} a las ${hora(det.cuando)}<small>lo que escribiste</small></button>` : ''}
       ${ops.map(o => `<button class="chip" data-op="${o[0]}">${o[1]}${o[2] ? `<small>${o[2]}</small>` : ''}</button>`).join('')}
     </div>
     <div class="dos" id="eFecha" hidden style="margin-top:12px">
       <label class="campo"><span>Día</span><input type="date" id="eDia"></label>
       <label class="campo"><span>Hora</span><input type="time" id="eHora"></label>
     </div>
-    <div class="interruptor" style="margin-top:8px"><div><b>Importante</b><small>Suena más fuerte, te insiste cada 5 min y suena aunque sea de noche</small></div>
-      <button class="sw" role="switch" id="eImp" aria-checked="${!!x.imp}"></button></div>
-    <label class="campo"><span>Se repite</span><select id="eRep">${Object.keys(REP).map(k => `<option value="${k}"${x.rep === k ? ' selected' : ''}>${REP[k]}</option>`).join('')}</select></label>
-    <div class="campo"><span>Si no lo marcas como hecho, te vuelvo a avisar</span>
+    <label class="campo" style="margin-top:18px"><span>Se repite</span><select id="eRep">${Object.keys(REP).map(k => `<option value="${k}"${x.rep === k ? ' selected' : ''}>${REP[k]}</option>`).join('')}</select></label>
+    <div class="interruptor"><div><b>Importante</b><small>Suena más fuerte, también de noche</small></div>
+      <button class="sw" role="switch" id="eImp" aria-label="Importante" aria-checked="${!!x.imp}"></button></div>
+    <details class="mas-op"${!nuevo && (x.n || x.si || (x.ins || 'normal') !== 'normal') ? ' open' : ''}><summary><span><b>Más opciones</b><small>Nota, lugar y cada cuánto insistir</small></span>${icoLinea('chevron-right')}</summary>
+    <div class="campo"><span>Si no lo haces, te insisto</span>
       <div class="chips" id="eIns">${Object.keys(INS).map(k => `<button class="chip${x.ins === k ? ' on' : ''}" data-ins="${k}">${INS[k][0]}<small>${INS[k][1]}</small></button>`).join('')}</div></div>
-    <label class="campo"><span>¿Dónde o después de qué lo harás? (opcional)</span><input id="eSi" maxlength="120" value="${esc(x.si || '')}" placeholder="Ej.: apenas llegue a la casa, después de almorzar">
+    <label class="campo"><span>¿Dónde o después de qué lo harás?</span><input id="eSi" maxlength="120" value="${esc(x.si || '')}" placeholder="Ej.: apenas llegue a la casa, después de almorzar">
       <small class="ayuda">Decidir el momento exacto hace mucho más probable que lo hagas.</small></label>
-    <label class="campo"><span>Nota (opcional)</span><textarea id="eN" maxlength="600" placeholder="Detalles, número, dirección…">${esc(x.n || '')}</textarea></label>
+    <label class="campo"><span>Nota</span><textarea id="eN" maxlength="600" placeholder="Detalles, número, dirección…">${esc(x.n || '')}</textarea></label></details>
     <div class="pie">
       ${nuevo ? '' : '<button class="btn btn-rojo" id="eBorrar">Borrar</button>'}
       <button class="btn btn-tinta" id="eOk">${nuevo ? 'Guardar' : 'Guardar cambios'}</button>
@@ -499,7 +469,7 @@ function hojaLuego(t) {
   const ops = [['p15', 'En 15 min'], ['p60', 'En 1 hora'], ['p180', 'En 3 horas']];
   if (h < 19) ops.push(['noche', 'Esta noche', '8 p.m.']);
   ops.push(['manana', 'Mañana', '9 a.m.'], ['otra', 'Otro día y hora'], ['nohare', 'Ya no lo haré', t.rep ? 'solo esta vez' : 'sale de pendientes']);
-  abreHoja(`<h2>${esc(t.t)}</h2><p class="sub">¿Para cuándo lo dejas? Te vuelvo a avisar.</p>
+  abreHoja(`<h2>${esc(t.t)}</h2><p class="sub">¿Para cuándo lo dejas?</p>
     <div class="chips grandes">${ops.map(o => `<button class="chip" data-p="${o[0]}">${o[1]}${o[2] ? `<small>${o[2]}</small>` : ''}</button>`).join('')}</div>`, hj => {
     hj.querySelectorAll('[data-p]').forEach(b => b.onclick = () => {
       if (b.dataset.p === 'otra') { cierraHoja(); return hojaTarea(t); }
@@ -538,7 +508,8 @@ function toast(txt, deshacer) {
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const ds = b.dataset, buscar = id => D.tareas.find(t => t.id === id);
-  if (ds.hecho) hecho(ds.hecho, b);
+  if (ds.ejemplo) hojaTarea(null, ds.ejemplo);
+  else if (ds.hecho) hecho(ds.hecho, b);
   else if (ds.luego) hojaLuego(buscar(ds.luego));
   else if (ds.haciendo) { usar(N.accion(ds.haciendo, 'haciendo')); toast('¡Dale! Te pregunto a las ' + hora(Date.now() + 60 * MIN) + ' cómo vas'); }
   else if (ds.editar) hojaTarea(buscar(ds.editar));
@@ -558,19 +529,23 @@ document.addEventListener('click', e => {
 document.addEventListener('change', e => {
   const i = e.target; if (i.dataset && i.dataset.hora && i.value) usar(N.guardarAjustes(JSON.stringify({ [i.dataset.hora]: i.value })));
 });
-$('bHechas').onclick = () => ir(vista === 'hechas' ? 'hoy' : 'hechas');
-$('bAjustes').onclick = () => ir(vista === 'ajustes' ? 'hoy' : 'ajustes');
+$('bVolver').onclick = () => ir(antesAjustes);
+$('bAjustes').onclick = () => ir('ajustes');
 // perfil a un toque: sin cuenta abre directo crear/entrar; con cuenta abre la hoja "Mi cuenta"
 $('bCuenta').onclick = () => { const c = cuentaDe(); if (c.conectada) abreHoja(`<h2>Mi cuenta</h2>${tarjetaCuenta()}`); else hojaCuenta(c.correo ? 'entrar' : 'crear'); };
-$('bPuntos').onclick = () => ir(vista === 'logros' ? 'hoy' : 'logros');
-$('bMas').onclick = () => { if (vista === 'gym') { if (!G || !G.perfil) hojaPerfil(); else hojaMas(); } else { if (vista !== 'hoy') ir('hoy'); $('iCaptura').focus(); } };
-document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => ir(b.dataset.tab));
+$('bPuntos').onclick = () => ir('logros');
+const alturas = {};
+document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => {
+  const v = b.dataset.tab;
+  if (v === vista) return scrollTo({ top: 0, behavior: 'smooth' });
+  alturas[vista] = scrollY; ir(v); if (alturas[v]) scrollTo(0, alturas[v]);
+});
 ['click', 'input', 'change'].forEach(t => $('sesion').addEventListener(t, sesEvento));
 $('vHechas').addEventListener('click', e => {
   if (e.target.id !== 'bLimpiar') return;
   const lim = Date.now() - 30 * DIA; D.tareas.filter(t => t.hecha && t.hecha < lim).forEach(t => usar(N.borrarTarea(t.id))); toast('Listo');
 });
-$('vAjustes').addEventListener('click', e => {
+document.addEventListener('click', e => {
   if (e.target.id === 'bProbar') { N.prueba(); toast('Mira tus notificaciones'); }
   if (e.target.id === 'bProbarPantalla') N.pruebaPantalla();
   if (e.target.id === 'bProbarCerrada') { N.pruebaCerrada(); toast('Cierra la app (quítala de recientes) y espera 1 minuto'); }
@@ -601,10 +576,11 @@ window.alVolver = que => {
   else if (que !== 'hoy') { const t = D.tareas.find(x => x.id === que); if (t && !t.hecha) hojaLuego(t); }
 };
 window.atras = () => {
-  if (hojaAbierta) { cierraHoja(); return true; }
+  if (hojaAbierta) { if (!hojaFija) cierraHoja(); return true; }
   if (!$('juego').hidden) { cierraJuego(); return true; }
   if (pilaPanel.length) { cierraPanel(); return true; }
   if (!$('sesion').hidden) { minimizaSesion(); return true; }
+  if (vista === 'ajustes') { ir(antesAjustes); return true; }
   if (vista !== 'hoy') { ir('hoy'); return true; }
   return false;
 };
@@ -636,48 +612,51 @@ function tarjetaCuenta() {
     <div class="pie"><button class="btn btn-claro" data-cta="salir">Cerrar sesión</button><button class="btn btn-tinta" data-cta="sync">Guardar ahora</button></div>
     <div class="c-filas">
       <button data-cta="celulares"><b>Tus celulares</b><small>${c.confianza === false ? 'Este celular no se recuerda: pide entrar cada 24 h' : 'Este celular se recuerda'}</small></button>
-      <button data-cta="rescate"><b>Código de rescate</b><small>Para poner una clave nueva si la olvidas</small></button>
+      <button data-cta="rescate"><b>Código de rescate</b><small>Para poner una contraseña nueva si la olvidas</small></button>
     </div>
     <button class="enlace peligro" data-cta="borrar">Borrar mi cuenta y lo que hay en la nube</button></div>`;
 }
-const SW_RECORDAR = `<label class="c-recordar"><input type="checkbox" id="cRecordar" checked><span><b>Recordar este celular</b><small>No te vuelve a pedir la clave aquí. Desmárcalo si el celular no es tuyo.</small></span></label>`;
+const SW_RECORDAR = `<label class="c-recordar"><input type="checkbox" id="cRecordar" checked><span><b>Recordar este celular</b><small>No te vuelve a pedir la contraseña. Desmárcalo si no es tuyo.</small></span></label>`;
 function hojaCuenta(modo) {
   const crear = modo === 'crear', rec = modo === 'recuperar', previo = cuentaDe().correo || '';
   const tit = crear ? 'Crear tu cuenta' : rec ? 'Recuperar tu cuenta' : 'Entrar a tu cuenta';
-  const sub = crear ? 'Con tu correo y una clave. Lo que tienes en este celular se guarda en tu cuenta.' : rec ? 'Escribe el código de rescate que guardaste al crear la cuenta y elige una clave nueva.' : 'Con el correo y la clave que usaste al crearla.';
+  const sub = crear ? 'Es gratis. Si cambias de celular, entras y vuelve todo.' : rec ? 'Escribe el código de rescate que guardaste al crear la cuenta y elige una contraseña nueva.' : 'Con el correo y la contraseña que usaste al crearla.';
   abreHoja(`<h2>${tit}</h2><p class="sub">${sub}</p>
     <label class="campo"><span>Correo</span><input id="cCorreo" type="email" autocomplete="email" inputmode="email" autocapitalize="off" value="${esc(previo)}"></label>
     ${rec ? `<label class="campo"><span>Código de rescate</span><input id="cCodigo" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX" maxlength="19" class="c-codigo"></label>` : ''}
-    <label class="campo"><span>${rec ? 'Clave nueva' : 'Clave'}</span><input id="cClave" type="password" autocomplete="${crear || rec ? 'new-password' : 'current-password'}" minlength="6"></label>
-    ${crear || rec ? '<p class="texto-tenue">Al menos 6 caracteres.</p>' : ''}
+    <label class="campo"><span>${rec ? 'Contraseña nueva' : 'Contraseña'}</span><input id="cClave" type="password" autocomplete="${crear || rec ? 'new-password' : 'current-password'}" minlength="6"></label>
+    ${crear || rec ? `<p class="c-regla" id="cRegla">${ICO.check}<span>Al menos 6 caracteres</span></p>` : ''}
     ${SW_RECORDAR}
     <p class="c-error" id="cError" role="alert"></p>
-    <div class="pie"><button class="btn btn-claro" id="cOtro">${crear ? 'Ya tengo cuenta' : rec ? 'Volver' : 'Crear una nueva'}</button><button class="btn btn-tinta" id="cOk">${crear ? 'Crear cuenta' : rec ? 'Cambiar clave' : 'Entrar'}</button></div>
-    ${modo === 'entrar' ? '<button class="enlace c-olvide" id="cOlvide">Olvidé mi clave</button>' : ''}`, h => {
+    <button class="btn btn-tinta ancho" id="cOk">${crear ? 'Crear cuenta' : rec ? 'Cambiar contraseña' : 'Entrar'}</button>
+    ${modo === 'entrar' ? '<button class="enlace centro" id="cOlvide">Olvidé mi contraseña</button>' : ''}
+    <p class="c-otro">${crear ? '¿Ya tienes cuenta?' : rec ? '¿La recordaste?' : '¿Es tu primera vez?'} <button id="cOtro">${crear || rec ? 'Entrar' : 'Crear cuenta'}</button></p>`, h => {
     $('cOtro').onclick = () => hojaCuenta(crear ? 'entrar' : rec ? 'entrar' : 'crear');
     if ($('cOlvide')) $('cOlvide').onclick = () => { const v = $('cCorreo').value; hojaCuenta('recuperar'); $('cCorreo').value = v; };
     if (rec) $('cCodigo').oninput = e => { const p = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16); e.target.value = p.replace(/(.{4})(?=.)/g, '$1-'); };
     const ir = () => {
       const correo = $('cCorreo').value.trim(), clave = $('cClave').value, codigo = rec ? $('cCodigo').value : '';
-      if (!/^\S+@\S+\.\S+$/.test(correo)) return $('cError').textContent = 'Escribe un correo válido.';
+      if (!/^\S+@\S+\.\S+$/.test(correo)) { $('cCorreo').focus(); return $('cError').textContent = 'Revisa el correo: debe ser como nombre@correo.com.'; }
       if (rec && codigo.replace(/-/g, '').length !== 16) return $('cError').textContent = 'El código de rescate tiene 16 letras y números.';
-      if (clave.length < 6) return $('cError').textContent = 'La clave necesita al menos 6 caracteres.';
+      if (clave.length < 6) { $('cClave').focus(); return $('cError').textContent = 'La contraseña necesita al menos 6 caracteres.'; }
       $('cError').textContent = ''; $('cOk').disabled = true; $('cOk').textContent = 'Un momento…';
       N.cuentaEntrar(modo, correo, clave, codigo, $('cRecordar').checked);
     };
     $('cOk').onclick = ir; $('cClave').onkeydown = e => { if (e.key === 'Enter') ir(); };
+    $('cCorreo').onkeydown = e => { if (e.key === 'Enter') $(rec ? 'cCodigo' : 'cClave').focus(); };
+    h.oninput = () => { $('cError').textContent = ''; if ($('cRegla')) $('cRegla').classList.toggle('ok', $('cClave').value.length >= 6); };
     setTimeout(() => (previo && !rec ? $('cClave') : $('cCorreo')).focus(), 50);
   });
 }
 /* muestra el código de rescate una sola vez; "después" sigue con lo que tocaba */
 function hojaRescate(codigo, despues) {
   abreHoja(`<h2>Tu código de rescate</h2>
-    <p class="sub">Si olvidas la clave, con este código pones una nueva. Guárdalo fuera del celular: una foto en otro lado, un papel o tu gestor de claves. No te lo vuelvo a mostrar.</p>
+    <p class="sub">Si olvidas la contraseña, con este código pones una nueva. Guárdalo fuera del celular: una foto en otro lado, un papel o tu gestor de contraseñas. No te lo vuelvo a mostrar.</p>
     <p class="c-rescate" id="cCod">${esc(codigo)}</p>
     <div class="pie"><button class="btn btn-claro" id="cCopiar">Copiar</button><button class="btn btn-tinta" id="cGuarde">Ya lo guardé</button></div>`, () => {
     $('cCopiar').onclick = () => { try { navigator.clipboard.writeText(codigo); toast('Copiado'); } catch (e) { toast('Mantén presionado el código para copiarlo'); } };
     $('cGuarde').onclick = () => { cierraHoja(); if (despues) despues(); };
-  });
+  }, true);
 }
 window.alCuenta = r => {
   if (r.error) { if ($('cError')) { $('cError').textContent = r.error; $('cOk').disabled = false; $('cOk').textContent = 'Intentar otra vez'; } else toast(r.error); return; }
@@ -686,7 +665,7 @@ window.alCuenta = r => {
     <div class="chips grandes"><button class="chip" data-eleg="nube">Las de mi cuenta<small>lo que guardaste antes</small></button>
     <button class="chip" data-eleg="celular">Las de este celular<small>se suben y reemplazan las de la cuenta</small></button></div>`, h => {
       h.onclick = e => { const b = e.target.closest('[data-eleg]'); if (!b) return; h.querySelectorAll('button').forEach(x => x.disabled = true); N.cuentaElegir(b.dataset.eleg); };
-    });
+    }, true);
   cierraHoja();
   if (r.borrada) { toast('Cuenta borrada. Lo que hay en este celular sigue aquí.'); return pinta(); }
   const seguir = () => {
@@ -704,10 +683,10 @@ window.alCelulares = r => {
   const fila = d => { const este = d.id === r.este;
     return `<li><div class="c-cel"><b>${esc(d.nombre || 'Celular')}${este ? ' <em>Este celular</em>' : ''}</b>
       <small>${este ? 'Abierto ahora' : 'Último uso ' + haceCuanto(new Date(d.ultimo).getTime())}</small></div>
-      <div class="interruptor chico"><div><b>Recordar</b><small>${d.confianza ? 'no pide la clave' : 'pide entrar cada 24 h'}</small></div>
+      <div class="interruptor chico"><div><b>Recordar</b><small>${d.confianza ? 'no pide la contraseña' : 'pide entrar cada 24 h'}</small></div>
         <button class="sw" role="switch" aria-checked="${d.confianza}" aria-label="Recordar ${esc(d.nombre || 'celular')}" data-conf="${esc(d.id)}"></button></div>
       ${este ? '' : `<button class="enlace peligro" data-quitar="${esc(d.id)}">Quitar este celular</button>`}</li>`; };
-  const html = `<h2>Tus celulares</h2><p class="sub">Donde tu cuenta está abierta. Si perdiste uno o ya no es tuyo, quítalo: tendrá que volver a entrar con la clave.</p>
+  const html = `<h2>Tus celulares</h2><p class="sub">Donde tu cuenta está abierta. Si perdiste uno o ya no es tuyo, quítalo: tendrá que volver a entrar con la contraseña.</p>
     <ul class="c-lista">${r.lista.map(fila).join('')}</ul>
     <div class="pie"><button class="btn btn-tinta" id="cListo">Listo</button></div>`;
   const montar = h => {
@@ -730,7 +709,7 @@ document.addEventListener('click', e => {
   if (a === 'crear' || a === 'entrar') hojaCuenta(a);
   else if (a === 'celulares') { abreHoja('<h2>Tus celulares</h2><p class="sub">Cargando…</p>'); N.cuentaCelulares(); }
   else if (a === 'rescate') abreHoja(`<h2>Código de rescate nuevo</h2><p class="sub">Si perdiste el que tenías, crea uno nuevo. El anterior deja de servir.</p>
-    <label class="campo"><span>Tu clave, para confirmar</span><input id="cClave" type="password" autocomplete="current-password"></label><p class="c-error" id="cError" role="alert"></p>
+    <label class="campo"><span>Tu contraseña, para confirmar</span><input id="cClave" type="password" autocomplete="current-password"></label><p class="c-error" id="cError" role="alert"></p>
     <div class="pie"><button class="btn btn-claro" id="sNo">Cancelar</button><button class="btn btn-tinta" id="cOk">Crear código</button></div>`, () => {
       $('sNo').onclick = cierraHoja; $('cOk').onclick = () => { $('cOk').disabled = true; $('cOk').textContent = 'Un momento…'; N.cuentaRescate($('cClave').value); }; });
   else if (a === 'sync') { N.cuentaSync(); toast('Guardando…'); }
@@ -738,7 +717,7 @@ document.addEventListener('click', e => {
     <div class="pie"><button class="btn btn-claro" id="sNo">Cancelar</button><button class="btn btn-tinta" id="sSi">Cerrar sesión</button></div>`, () => {
       $('sNo').onclick = cierraHoja; $('sSi').onclick = () => { N.cuentaSalir(); cierraHoja(); pinta(); toast('Sesión cerrada'); }; });
   else if (a === 'borrar') abreHoja(`<h2>Borrar tu cuenta</h2><p class="sub">Se borra todo lo guardado en la nube y no se puede deshacer. Lo de este celular se queda.</p>
-    <label class="campo"><span>Tu clave, para confirmar</span><input id="cClave" type="password" autocomplete="current-password"></label><p class="c-error" id="cError" role="alert"></p>
+    <label class="campo"><span>Tu contraseña, para confirmar</span><input id="cClave" type="password" autocomplete="current-password"></label><p class="c-error" id="cError" role="alert"></p>
     <div class="pie"><button class="btn btn-claro" id="sNo">Cancelar</button><button class="btn btn-rojo-lleno" id="cOk">Borrar cuenta</button></div>`, () => {
       $('sNo').onclick = cierraHoja; $('cOk').onclick = () => { $('cOk').disabled = true; N.cuentaBorrar($('cClave').value); }; });
 });
@@ -830,6 +809,6 @@ if (sessionStorage.getItem('nota-act')) { const n = sessionStorage.getItem('nota
 addEventListener('pagehide', () => { try { sessionStorage.setItem('lugar', JSON.stringify({ v: vista, y: scrollY })); } catch (e) { } });
 { let l = null; try { l = JSON.parse(sessionStorage.getItem('lugar') || 'null'); } catch (e) { }
   sessionStorage.removeItem('lugar');
-  aplicaSecciones(); ir(l && VISTAS[l.v] ? l.v : 'hoy');
+  aplicaSecciones(); ir(l && VISTAS[l.v] ? l.v : localStorage.getItem('inicio') || 'hoy');
   if (l && l.y) requestAnimationFrame(() => requestAnimationFrame(() => scrollTo(0, l.y))); }
 if (!localStorage.getItem('pidio')) { localStorage.setItem('pidio', '1'); try { if (JSON.parse(N.permisos()).notis === false) N.pedirNotis(); } catch (e) { } }
