@@ -2,10 +2,10 @@
 // Todo lo demás es POST { a: acción, ... } con la ficha de la cuenta:
 //   lista {orden, desde} · ver {id} · votantes {id, valor, desde} · perfil {id?} · nombre {nombre, bio, color}
 //   vivo {ids, id?} → solo números, para refrescar cada 3 s (y los últimos votos de la reseña abierta)
-//   publicar {tipo, texto, foto?, mini?} · votar {id, valor} · responder {id, padre?, texto} · borrar {que, id} · reportar {que, id}
+//   publicar {tipo, texto, foto?, mini?} · votar {id, valor, que?: 'respuesta'} · responder {id, padre?, texto} · borrar {que, id} · reportar {que, id}
 import crypto from 'node:crypto';
 import { sql, quien, cuerpo, responde } from './_base.js';
-import { preparaResenas, recuenta } from './_resenas.js';
+import { preparaResenas, recuenta, recuentaResp } from './_resenas.js';
 
 const TIPOS = ['idea', 'queja', 'elogio'], PAG = 20, PAGV = 60, REPORTES = 3;
 const num = x => /^\d{1,15}$/.test(String(x ?? '')) ? String(x) : null;
@@ -30,6 +30,17 @@ const cartas = (yo, donde, orden, salto = 0, n = PAG) => sql`SELECT r.*, p.nombr
 
 const hayResena = async id => { const [r] = id ? await sql`SELECT id, autor FROM resenas WHERE id = ${id} AND NOT oculta` : []; if (!r) throw new Mal('Esa reseña ya no está.', 404); return r; };
 
+async function votarResp(yo, b) {
+  const id = num(b.id), valor = [1, -1, 0].includes(b.valor) ? b.valor : 0;
+  const [x] = id ? await sql`SELECT x.id, x.autor FROM respuestas x JOIN resenas r ON r.id = x.resena WHERE x.id = ${id} AND NOT x.oculta AND NOT r.oculta` : [];
+  if (!x) throw new Mal('Esa respuesta ya no está.', 404);
+  if (String(x.autor) === String(yo.id)) throw new Mal('No puedes votar tu propia respuesta.');
+  await sql`INSERT INTO votos_resp (respuesta, perfil, valor) VALUES (${id}, ${yo.id}, ${valor}) ON CONFLICT (respuesta, perfil) DO UPDATE SET valor = EXCLUDED.valor, creado = now()`;
+  await recuentaResp(id);
+  const [c] = await sql`SELECT arriba, abajo FROM respuestas WHERE id = ${id}`;
+  return { ...c, voto: valor };
+}
+
 const ACCIONES = {
   async lista(yo, b) {
     const orden = b.orden === 'top' ? sql`(r.arriba - r.abajo) DESC` : b.orden === 'debate' ? sql`(least(r.arriba, r.abajo) + 5 * (SELECT count(*) FROM respuestas x WHERE x.resena = r.id AND NOT x.oculta)) DESC` : sql`r.id DESC`;
@@ -43,9 +54,10 @@ const ACCIONES = {
       if (n.length) await recuenta(r.id);
     }
     const [c] = await cartas(yo?.id ?? null, sql`r.id = ${r.id}`, sql`r.id`, 0, 1);
-    const resp = await sql`SELECT x.id, x.padre, x.texto, x.creado, x.autor, p.nombre, p.color FROM respuestas x JOIN perfiles p ON p.id = x.autor
+    const resp = await sql`SELECT x.id, x.padre, x.texto, x.creado, x.autor, x.arriba, x.abajo, v.valor AS voto, p.nombre, p.color FROM respuestas x JOIN perfiles p ON p.id = x.autor
+      LEFT JOIN votos_resp v ON v.respuesta = x.id AND v.perfil = ${yo?.id ?? null}
       WHERE x.resena = ${r.id} AND NOT x.oculta ORDER BY x.id LIMIT 300`;
-    return { resena: carta(c), respuestas: resp.map(x => ({ id: String(x.id), padre: x.padre && String(x.padre), texto: x.texto, creado: x.creado, autor: persona(x.autor, x.nombre, x.color, false) })) };
+    return { resena: carta(c), respuestas: resp.map(x => ({ id: String(x.id), padre: x.padre && String(x.padre), texto: x.texto, creado: x.creado, arriba: x.arriba, abajo: x.abajo, voto: x.voto || 0, autor: persona(x.autor, x.nombre, x.color, false) })) };
   },
   async vivo(yo, b) {
     const ids = (Array.isArray(b.ids) ? b.ids : []).map(num).filter(Boolean).slice(0, 40), id = num(b.id);
@@ -53,7 +65,8 @@ const ACCIONES = {
         (SELECT count(*)::int FROM respuestas x WHERE x.resena = r.id AND NOT x.oculta) AS respuestas FROM resenas r WHERE r.id = ANY(${ids}::bigint[]) AND NOT r.oculta` : [];
     const u = id && l.some(r => String(r.id) === id) ? await sql`SELECT p.id, p.nombre, p.color, p.bot, v.valor FROM votos v JOIN perfiles p ON p.id = v.perfil
       WHERE v.resena = ${id} AND v.valor <> 0 ORDER BY v.creado DESC, p.id DESC LIMIT 5` : [];
-    return { resenas: l.map(r => ({ ...r, id: String(r.id) })), ultimos: u.map(p => ({ ...persona(p.id, p.nombre, p.color, p.bot), valor: p.valor })) };
+    const resp = id && l.some(r => String(r.id) === id) ? await sql`SELECT id, arriba, abajo FROM respuestas WHERE resena = ${id} AND NOT oculta ORDER BY id LIMIT 300` : [];
+    return { resenas: l.map(r => ({ ...r, id: String(r.id) })), respuestas: resp.map(x => ({ ...x, id: String(x.id) })), ultimos: u.map(p => ({ ...persona(p.id, p.nombre, p.color, p.bot), valor: p.valor })) };
   },
   async votantes(yo, b) {
     const r = await hayResena(num(b.id)), valor = [1, -1, 0].includes(b.valor) ? b.valor : 1;
@@ -100,6 +113,7 @@ const ACCIONES = {
     return { id: String(id) };
   },
   async votar(yo, b) {
+    if (b.que === 'respuesta') return votarResp(yo, b);
     const r = await hayResena(num(b.id)), valor = [1, -1, 0].includes(b.valor) ? b.valor : 0;
     if (String(r.autor) === String(yo.id)) throw new Mal('No puedes votar tu propia reseña.');
     await sql`INSERT INTO votos (resena, perfil, valor) VALUES (${r.id}, ${yo.id}, ${valor}) ON CONFLICT (resena, perfil) DO UPDATE SET valor = EXCLUDED.valor, creado = now()`;

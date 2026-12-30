@@ -28,6 +28,12 @@ export function preparaResenas() {
       await t`CREATE TABLE IF NOT EXISTS respuestas (
         id bigserial PRIMARY KEY, resena bigint NOT NULL REFERENCES resenas(id) ON DELETE CASCADE, autor bigint NOT NULL REFERENCES perfiles(id) ON DELETE CASCADE,
         padre bigint REFERENCES respuestas(id) ON DELETE CASCADE, texto text NOT NULL, oculta boolean NOT NULL DEFAULT false, creado timestamptz NOT NULL DEFAULT now())`;
+      await t`ALTER TABLE respuestas ADD COLUMN IF NOT EXISTS arriba int NOT NULL DEFAULT 0, ADD COLUMN IF NOT EXISTS abajo int NOT NULL DEFAULT 0, ADD COLUMN IF NOT EXISTS bots int NOT NULL DEFAULT 0,
+        ADD COLUMN IF NOT EXISTS juicio jsonb, ADD COLUMN IF NOT EXISTS intentos int NOT NULL DEFAULT 0, ADD COLUMN IF NOT EXISTS listo timestamptz`;
+      await t`CREATE TABLE IF NOT EXISTS votos_resp (
+        respuesta bigint NOT NULL REFERENCES respuestas(id) ON DELETE CASCADE, perfil bigint NOT NULL REFERENCES perfiles(id) ON DELETE CASCADE,
+        valor smallint NOT NULL, creado timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (respuesta, perfil))`;
+      await t`CREATE INDEX IF NOT EXISTS votos_resp_perfil ON votos_resp (perfil)`;
       await t`CREATE INDEX IF NOT EXISTS respuestas_resena ON respuestas (resena)`;
       await t`CREATE INDEX IF NOT EXISTS respuestas_autor ON respuestas (autor)`;
       await t`CREATE TABLE IF NOT EXISTS reportes (
@@ -39,3 +45,5 @@ export function preparaResenas() {
 
 export const recuenta = id => sql`UPDATE resenas r SET arriba = v.a, abajo = v.b, vistas = v.n
   FROM (SELECT count(*) FILTER (WHERE valor = 1)::int AS a, count(*) FILTER (WHERE valor = -1)::int AS b, count(*)::int AS n FROM votos WHERE resena = ${id}) v WHERE r.id = ${id}`;
+export const recuentaResp = id => sql`UPDATE respuestas r SET arriba = v.a, abajo = v.b
+  FROM (SELECT count(*) FILTER (WHERE valor = 1)::int AS a, count(*) FILTER (WHERE valor = -1)::int AS b FROM votos_resp WHERE respuesta = ${id}) v WHERE r.id = ${id}`;

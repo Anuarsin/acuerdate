@@ -59,3 +59,25 @@ export function vota(rasgos, juicio, c) {
   if (mania === 'contrario') x = -x * .8;
   return azar(s + ':voto') < 1 / (1 + Math.exp(-x)) ? 1 : -1;
 }
+
+// una respuesta la lee cerca de un tercio de los bots, y solo los que ya vieron la reseña
+export const TOTAL_RESP = 300;
+export const llegaronResp = ms => Math.floor(llegaron(ms) * TOTAL_RESP / TOTAL);
+// igual que vota(), pero pesa lo que él votó en la reseña: apoya a quien piensa como él.
+// juicio: { postura: apoya | contradice | aparte (respecto a la reseña), apoyo } · c: { bot, respuesta, dia, resena: su voto en la reseña, arriba, abajo }
+export function votaResp(rasgos, juicio, c) {
+  const { animo, ganas, mania } = rasgos, s = `${c.bot}:r${c.respuesta}`;
+  const humor = (azar(`${c.bot}:dia:${c.dia}`) - .5) * (mania === 'cambiante' ? 3 : .8);
+  let interes = ganas * .8 + (c.resena ? .25 : -.1);
+  if (juicio.postura === 'aparte') interes -= .3;
+  if (mania === 'callado') interes *= .25;
+  if (mania === 'metido') interes = Math.max(interes, .8);
+  if (azar(s + ':interes') > Math.min(interes, .95)) return 0;
+  const ap = Math.min(Math.max(juicio.apoyo, 4), 94) / 100;
+  let x = Math.log(ap / (1 - ap)) * .85 + humor + animo * .3 + (azar(`r${c.respuesta}:suerte`) - .5) * .6;
+  if (juicio.postura === 'apoya') x += c.resena * 1.5;
+  if (juicio.postura === 'contradice') x -= c.resena * 1.5;
+  if (mania === 'seguidor' && c.arriba + c.abajo >= 10) x += (c.arriba / (c.arriba + c.abajo) - .5) * 5;
+  if (mania === 'contrario') x = -x * .8;
+  return azar(s + ':voto') < 1 / (1 + Math.exp(-x)) ? 1 : -1;
+}

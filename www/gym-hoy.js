@@ -10,6 +10,7 @@ const GR = [
 ];
 const GRI = {}; GR.forEach(g => { GRI[g[0]] = g; });
 const icoG = g => icoMusculo(g, 'g-ico');
+const musG = g => `<i class="h-mg">${icoG(g)}${GRI[g][1]}</i>`;   // músculo con su dibujo, siempre juntos
 const grupoDeMus = m => (GR.find(g => g[3].includes(m)) || [])[0];
 const grupoDeEj = id => { const e = EJI[id]; return e ? (e.c === 'cardio' ? 'cardio' : grupoDeMus(e.m[0])) : null; };
 const DSEMG = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
@@ -492,15 +493,15 @@ function tarjetaPlan() {
     <div class="pie"><button class="btn btn-tinta" data-h="plan">Armar mi rutina</button></div></article>`;
   if (enOrden()) { const sig = proximoCiclo(), hoyS = diaLibre(hoyF()), hoyI = hoyS && hoyS.rut != null ? hoyS.rut : sig;
     return `<button class="tarjeta h-plan-card" data-h="plan"><div class="h-fila-tit"><b>${icoDuo('repetir')} Mi rutina por orden</b><span>Editar <svg class="ff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></div>
-      <ul class="h-semplan">${C.map((p, i) => `<li class="${i === hoyI ? 'hoy' : ''}"><b>${String.fromCharCode(65 + i)}</b><span>${p.n ? esc(p.n) + ': ' : ''}${(p.mus || []).map(g => icoG(g) + ' ' + GRI[g][1]).join(' ')}${i === hoyI ? ' <em>· te toca</em>' : ''}</span></li>`).join('')}</ul></button>`; }
+      <ul class="h-semplan">${C.map((p, i) => `<li class="${i === hoyI ? 'hoy' : ''}"><b>${String.fromCharCode(65 + i)}</b><span>${p.n ? esc(p.n) + ': ' : ''}${(p.mus || []).map(musG).join(' ')}${i === hoyI ? ' <em class="h-tt">Te toca</em>' : ''}</span></li>`).join('')}</ul></button>`; }
   const d0 = diaSem(hoyF());
   return `<button class="tarjeta h-plan-card" data-h="plan"><div class="h-fila-tit"><b>${icoDuo('calendario')} Mi rutina</b><span>Editar <svg class="ff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></div>
-    <ul class="h-semplan">${DSEMG.map((n, i) => { const p = P[i]; return `<li class="${i === d0 ? 'hoy' : ''}"><b>${n.slice(0, 3)}</b><span>${p && (p.mus || []).length ? (p.n ? esc(p.n) + ': ' : '') + p.mus.map(g => icoG(g) + ' ' + GRI[g][1]).join(' ') : '<em>Descanso</em>'}</span></li>`; }).join('')}</ul></button>`;
+    <ul class="h-semplan">${DSEMG.map((n, i) => { const p = P[i]; return `<li class="${i === d0 ? 'hoy' : ''}"><b>${n.slice(0, 3)}</b><span>${p && (p.mus || []).length ? (p.n ? esc(p.n) + ': ' : '') + p.mus.map(musG).join(' ') : '<em>Descanso</em>'}</span></li>`; }).join('')}</ul></button>`;
 }
 function plan() {
   G.plan = G.plan || {}; G.ciclo = G.ciclo || [];
   const fila = (p, i) => `<li><button data-hpd="${i}"><b>${slotNom(i)}</b>
-      <span>${p && (p.mus || []).length ? (p.n ? `<em>${esc(p.n)}</em> ` : '') + p.mus.map(g => icoG(g) + ' ' + GRI[g][1]).join(', ') : 'Descanso'}</span>
+      <span>${p && (p.mus || []).length ? (p.n ? `<em>${esc(p.n)}</em> ` : '') + p.mus.map(musG).join('') : 'Descanso'}</span>
       <small>${p && (p.ej || []).length ? p.ej.length + ' ejercicios: ' + p.ej.slice(0, 3).map(id => EJI[id] ? EJI[id].n : '').join(', ') + (p.ej.length > 3 ? '…' : '') : p && (p.mus || []).length ? 'Sin ejercicios fijos' : ''}</small></button>
       ${enOrden() ? `<div class="h-orden"><button data-hsube="${i}" aria-label="Subir" ${i ? '' : 'disabled'}>↑</button><button data-hbaja="${i}" aria-label="Bajar" ${i < G.ciclo.length - 1 ? '' : 'disabled'}>↓</button></div>` : ''}</li>`;
   const html = () => `<div class="chips h-modo"><button class="chip${!enOrden() ? ' on' : ''}" data-hmodo="semana">Por días de la semana<small>lunes pecho, martes espalda…</small></button>

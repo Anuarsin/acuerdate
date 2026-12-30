@@ -183,7 +183,6 @@ function ordenar(l) {
 
 // ---------- pantallas ----------
 let vista = 'hoy';
-const AURA = { hoy: '#F1E7D8', hechas: '#F1E7D8', gym: '#F4D3CD', mente: '#E2DAF2', logros: '#EEE4D2', resenas: '#D9E6F2', ajustes: '#F3F2F0' };
 const VISTAS = { hoy: 'vHoy', hechas: 'vHechas', ajustes: 'vAjustes', logros: 'vLogros', mente: 'vMente', gym: 'vGym', resenas: 'vResenas' };
 /* secciones de la barra de abajo que se pueden apagar en Ajustes. Pendientes y Reseñas siempre están. Se guarda en el celular, como el tema */
 const SECCIONES = [['gym', 'Gym', 'Entrenos, pasos, comida y peso'], ['mente', 'Mente', 'Juegos de memoria'], ['logros', 'Logros', 'Puntos, niveles y premios']];
@@ -333,11 +332,10 @@ function pintaHechas() {
 // marcas que traen su propio "inicio automático" (si está apagado, las alarmas no despiertan la app)
 const autoinicio = () => { try { return /xiaomi|redmi|poco|oppo|realme|oneplus|vivo|iqoo|huawei|honor|tecno|infinix|itel|asus/.test(N.marca ? N.marca() : ''); } catch (e) { return false; } };
 /* ---------- modo oscuro: automático (de 7 pm a 6:30 am), siempre claro o siempre oscuro ---------- */
-const AURA_OSC = { hoy: '#2A2420', hechas: '#2A2420', gym: '#3A1F1F', mente: '#2A2440', logros: '#2E2818', ajustes: '#111218' };
 const temaElegido = () => localStorage.getItem('tema') || 'auto';
 const esOscuro = () => { const t = temaElegido(); if (t !== 'auto') return t === 'oscuro'; const d = new Date(), m = d.getHours() * 60 + d.getMinutes(); return m >= 19 * 60 || m < 6 * 60 + 30; };
 function pintaBarras() {
-  const o = document.documentElement.dataset.tema === 'oscuro', c = (o ? AURA_OSC : AURA)[vista] || (o ? '#111218' : '#F3F2F0');
+  const o = document.documentElement.dataset.tema === 'oscuro', c = o ? '#111218' : '#F3F2F0';   // del mismo color que el fondo
   if (N.tema) N.tema(c, o);
   else if (N.barra) N.barra(o ? '#8E8A99' : c);   // app vieja: íconos oscuros fijos, barra intermedia para que se vean
   const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = c;
