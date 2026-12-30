@@ -1309,6 +1309,7 @@ html[data-tema="oscuro"] .g-barras i.ok { background: var(--hilo); }
 
 /* ---------- reseñas (resenas.js) ---------- */
 .tabs { grid-template-columns: repeat(5, 1fr); }
+.tabs button[hidden], .puntos[hidden] { display: none; }
 body[data-vista="resenas"] { --aura: #D9E6F2; }
 html[data-tema="oscuro"] body[data-vista="resenas"] { --aura: #1D2835; }
 .rz-top { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }

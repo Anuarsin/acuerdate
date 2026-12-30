@@ -74,7 +74,7 @@ const pintaAjustesBase = pintaAjustes;
 pintaAjustes = function () {
   pintaAjustesBase();
   if (!G) gLeer();
-  if (!G.perfil) return;
+  if (!G.perfil || seccionesOff().includes('gym')) return;
   const o = ocultos();
   $('vAjustes').insertAdjacentHTML('beforeend', `<div class="tarjeta aj-gym"><div class="h-fila-tit"><b>Gym: qué ver</b></div>
     <p class="texto-tenue">Apaga lo que no te interesa y deja de salir en el gym. Lo puedes volver a prender cuando quieras.</p>

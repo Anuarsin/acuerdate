@@ -185,7 +185,23 @@ function ordenar(l) {
 let vista = 'hoy';
 const AURA = { hoy: '#F1E7D8', hechas: '#F1E7D8', gym: '#F4D3CD', mente: '#E2DAF2', logros: '#EEE4D2', resenas: '#D9E6F2', ajustes: '#F3F2F0' };
 const VISTAS = { hoy: 'vHoy', hechas: 'vHechas', ajustes: 'vAjustes', logros: 'vLogros', mente: 'vMente', gym: 'vGym', resenas: 'vResenas' };
+/* secciones de la barra de abajo que se pueden apagar en Ajustes. Pendientes y Reseñas siempre están. Se guarda en el celular, como el tema */
+const SECCIONES = [['gym', 'Gym', 'Entrenos, pasos, comida y peso'], ['mente', 'Mente', 'Juegos de memoria'], ['logros', 'Logros', 'Puntos, niveles y premios']];
+const seccionesOff = () => { try { return JSON.parse(localStorage.getItem('secciones-off')) || []; } catch (e) { return []; } };
+function aplicaSecciones() {
+  const o = seccionesOff(), l = [...document.querySelectorAll('#tabs [data-tab]')];
+  l.forEach(b => { b.hidden = o.includes(b.dataset.tab); });
+  $('tabs').style.gridTemplateColumns = `repeat(${l.filter(b => !b.hidden).length}, 1fr)`;
+  $('bPuntos').hidden = o.includes('logros');
+}
+const tarjetaSecciones = () => `<div class="tarjeta" id="ajSecciones"><b>Barra de abajo</b><small class="texto-tenue" style="display:block">Apaga las secciones que no usas y desaparecen de la barra. No se borra nada: al prenderlas vuelve todo. Pendientes y Reseñas siempre están.</small>
+  ${SECCIONES.map(([k, t, s]) => `<div class="interruptor"><div><b>${t}</b><small>${s}</small></div><button class="sw" role="switch" aria-label="Mostrar ${t}" aria-checked="${!seccionesOff().includes(k)}" data-seccion="${k}"></button></div>`).join('')}</div>`;
+document.addEventListener('click', e => { const b = e.target.closest('[data-seccion]'); if (!b) return;
+  const k = b.dataset.seccion, o = seccionesOff();
+  localStorage.setItem('secciones-off', JSON.stringify(o.includes(k) ? o.filter(x => x !== k) : o.concat(k)));
+  aplicaSecciones(); if (vista === 'ajustes') pinta(); });
 function ir(v) {
+  if (seccionesOff().includes(v)) v = 'hoy';
   vista = v;
   for (const k in VISTAS) $(VISTAS[k]).hidden = v !== k;
   $('bHechas').classList.toggle('on', v === 'hechas'); $('bAjustes').classList.toggle('on', v === 'ajustes');
@@ -344,6 +360,7 @@ function pintaAjustes() {
   $('vAjustes').innerHTML = `
     ${tarjetaCuenta()}
     ${tarjetaTema()}
+    ${tarjetaSecciones()}
     <p class="texto-tenue">Revisa que todo esté en verde para que ningún aviso se pierda.</p>
     <div class="tarjeta">
       ${est(p.notis !== false, 'Avisos', p.notis !== false ? 'Activados' : 'Apagados: no te puedo avisar', 'notis', 'Activar')}
@@ -813,6 +830,6 @@ if (sessionStorage.getItem('nota-act')) { const n = sessionStorage.getItem('nota
 addEventListener('pagehide', () => { try { sessionStorage.setItem('lugar', JSON.stringify({ v: vista, y: scrollY })); } catch (e) { } });
 { let l = null; try { l = JSON.parse(sessionStorage.getItem('lugar') || 'null'); } catch (e) { }
   sessionStorage.removeItem('lugar');
-  ir(l && VISTAS[l.v] ? l.v : 'hoy');
+  aplicaSecciones(); ir(l && VISTAS[l.v] ? l.v : 'hoy');
   if (l && l.y) requestAnimationFrame(() => requestAnimationFrame(() => scrollTo(0, l.y))); }
 if (!localStorage.getItem('pidio')) { localStorage.setItem('pidio', '1'); try { if (JSON.parse(N.permisos()).notis === false) N.pedirNotis(); } catch (e) { } }
