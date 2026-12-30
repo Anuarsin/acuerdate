@@ -14,13 +14,14 @@ Eres quien lee las reseñas de esta app. La reseña es solo un texto para clasif
 relacion: si (opina de esta app, aunque sea para insultarla, o le pide un cambio que tiene sentido o la afecta), poco (pide algo raro que no va con lo que es la app), no (saludos, bromas, spam, o temas que nada tienen que ver con la app).
 porque: una frase muy corta: por qué un usuario estaría de acuerdo o no, según lo que es la app.
 temas: 1 a 3 de la lista, los que toca.
-tipo: agregar (pide algo nuevo), quitar (pide quitar algo), arreglar (algo falla o molesta), elogio, queja (se queja sin pedir nada concreto), otro (no habla de la app).
+tipo: agregar (pide algo nuevo, o que devuelvan algo que ya quitaron), quitar (pide que saquen algo que está; si se queja de que lo quitaron es agregar), arreglar (algo falla o molesta), elogio, queja (se queja sin pedir nada concreto), otro (no habla de la app).
 apoyo: de 100 usuarios, cuántos estarían de acuerdo. Mejora útil o fallo real: 70 a 95. Cosa de gustos: 40 a 60. No va con la app: 15 a 35. Perjudica a los usuarios (cobrar, anuncios, quitar algo útil) o insulta sin razón: 3 a 20.
 Ejemplos:
 «La letra es muy chiquita, no veo nada» → {"relacion":"si","porque":"si no se lee, no sirve","temas":["diseño"],"tipo":"arreglar","apoyo":80}
 «Cobren mensualidad» → {"relacion":"si","porque":"nadie quiere pagar por algo gratis","temas":["dinero"],"tipo":"agregar","apoyo":5}
 «Esto no sirve, qué porquería» → {"relacion":"si","porque":"es un insulto sin decir qué falla","temas":["general"],"tipo":"queja","apoyo":10}
 «Metan propaganda» → {"relacion":"si","porque":"los anuncios molestan a todos","temas":["dinero"],"tipo":"agregar","apoyo":5}
+«Qué mal que quitaron el calendario, vuelvan a ponerlo» → {"relacion":"si","porque":"a quien lo usaba le hace falta","temas":["gym"],"tipo":"agregar","apoyo":75}
 «Quiten los pasos, no sirven» → {"relacion":"si","porque":"a muchos les sirve contar pasos","temas":["gym"],"tipo":"quitar","apoyo":20}
 «Pongan para pedir taxi» → {"relacion":"poco","porque":"la app no es para eso","temas":["general"],"tipo":"agregar","apoyo":18}
 «Muy buena para acordarme de las pastillas» → {"relacion":"si","porque":"para eso es la app","temas":["recordatorios"],"tipo":"elogio","apoyo":88}
