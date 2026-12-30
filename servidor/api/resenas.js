@@ -1,6 +1,7 @@
 // Reseñas de la app. GET ?foto=<id> → la imagen (el id no se puede adivinar).
 // Todo lo demás es POST { a: acción, ... } con la ficha de la cuenta:
 //   lista {orden, desde} · ver {id} · votantes {id, valor, desde} · perfil {id?} · nombre {nombre, bio, color}
+//   vivo {ids, id?} → solo números, para refrescar cada 3 s (y los últimos votos de la reseña abierta)
 //   publicar {tipo, texto, foto?, mini?} · votar {id, valor} · responder {id, padre?, texto} · borrar {que, id} · reportar {que, id}
 import crypto from 'node:crypto';
 import { sql, quien, cuerpo, responde } from './_base.js';
@@ -45,6 +46,14 @@ const ACCIONES = {
     const resp = await sql`SELECT x.id, x.padre, x.texto, x.creado, x.autor, p.nombre, p.color FROM respuestas x JOIN perfiles p ON p.id = x.autor
       WHERE x.resena = ${r.id} AND NOT x.oculta ORDER BY x.id LIMIT 300`;
     return { resena: carta(c), respuestas: resp.map(x => ({ id: String(x.id), padre: x.padre && String(x.padre), texto: x.texto, creado: x.creado, autor: persona(x.autor, x.nombre, x.color, false) })) };
+  },
+  async vivo(yo, b) {
+    const ids = (Array.isArray(b.ids) ? b.ids : []).map(num).filter(Boolean).slice(0, 40), id = num(b.id);
+    const l = ids.length ? await sql`SELECT r.id, r.arriba, r.abajo, r.vistas, r.listo IS NOT NULL AS leida,
+        (SELECT count(*)::int FROM respuestas x WHERE x.resena = r.id AND NOT x.oculta) AS respuestas FROM resenas r WHERE r.id = ANY(${ids}::bigint[]) AND NOT r.oculta` : [];
+    const u = id && l.some(r => String(r.id) === id) ? await sql`SELECT p.id, p.nombre, p.color, p.bot, v.valor FROM votos v JOIN perfiles p ON p.id = v.perfil
+      WHERE v.resena = ${id} AND v.valor <> 0 ORDER BY v.creado DESC, p.id DESC LIMIT 5` : [];
+    return { resenas: l.map(r => ({ ...r, id: String(r.id) })), ultimos: u.map(p => ({ ...persona(p.id, p.nombre, p.color, p.bot), valor: p.valor })) };
   },
   async votantes(yo, b) {
     const r = await hayResena(num(b.id)), valor = [1, -1, 0].includes(b.valor) ? b.valor : 1;
@@ -123,7 +132,7 @@ const ACCIONES = {
     return { ok: true };
   },
 };
-const LIBRES = ['lista', 'ver', 'votantes', 'perfil', 'nombre'];   // las demás piden haber elegido nombre
+const LIBRES = ['lista', 'ver', 'vivo', 'votantes', 'perfil', 'nombre'];   // las demás piden haber elegido nombre
 
 export default async function handler(req, res) {
   try {

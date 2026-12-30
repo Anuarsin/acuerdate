@@ -55,9 +55,9 @@ function rzCarta(r, entera) {
       <button class="rz-voto rz-si${r.voto === 1 ? ' on' : ''}" data-rz="votar:${r.id}:1" ${mio ? 'disabled' : ''} aria-pressed="${r.voto === 1}" aria-label="De acuerdo">${rzI('arriba')}<b>${rzNum(r.arriba)}</b></button>
       <button class="rz-voto rz-no${r.voto === -1 ? ' on' : ''}" data-rz="votar:${r.id}:-1" ${mio ? 'disabled' : ''} aria-pressed="${r.voto === -1}" aria-label="No estoy de acuerdo">${rzI('abajo')}<b>${rzNum(r.abajo)}</b></button>
       ${entera ? '' : `<button class="rz-resp" data-rz="ver:${r.id}" aria-label="Respuestas">${rzI('comentario')}<b>${r.respuestas}</b></button>`}
-      <span class="rz-vistas">${rzI('ojo')}${rzNum(r.vistas)}</span>
+      <span class="rz-vistas">${rzI('ojo')}<b>${rzNum(r.vistas)}</b></span>
     </footer>
-    ${vot ? `<div class="rz-barra" aria-hidden="true"><i style="width:${(r.arriba / vot * 100).toFixed(1)}%"></i></div>` : ''}
+    <div class="rz-barra" aria-hidden="true" ${vot ? '' : 'hidden'}><i style="width:${vot ? (r.arriba / vot * 100).toFixed(1) : 50}%"></i></div>
     ${entera ? `<button class="rz-quienes" data-rz="votantes:${r.id}:1">${r.leida ? 'Ver quién votó' : 'Los bots todavía la están leyendo'}<svg class="ff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>` : ''}
   </article>`;
 }
@@ -75,7 +75,7 @@ function pintaResenas() {
       ${RZ.l ? RZ.l.map(r => rzCarta(r)).join('') || `<div class="vacio">${vacia}</div>` : RZ.fallo ? '<div class="vacio"><h2>No se pudo cargar</h2><p>Revisa tu internet.</p><div class="pie"><button class="btn btn-tinta" data-rz="recargar">Intentar otra vez</button></div></div>' : '<p class="rz-carga">Cargando…</p>'}
       ${RZ.l && RZ.mas ? '<div class="pie"><button class="btn btn-claro" data-rz="mas">Ver más</button></div>' : ''}`;
   }
-  if (h !== rzHtml || !v.firstChild) { rzHtml = h; v.innerHTML = h; }   // sin cambios no se toca (se refresca sola)
+  if (h !== rzHtml || !v.firstChild) { const f = v.querySelector('.rz-orden'), x = f ? f.scrollLeft : 0; rzHtml = h; v.innerHTML = h; if (x && v.querySelector('.rz-orden')) v.querySelector('.rz-orden').scrollLeft = x; }   // sin cambios no se toca (se refresca sola)
 }
 const rzPinta = () => { if (vista === 'resenas' && !pilaPanel.length) pintaResenas(); };
 async function rzCarga(mas, callado) {
@@ -89,7 +89,31 @@ async function rzCarga(mas, callado) {
   RZ.l = (mas ? RZ.l : []).concat(r.resenas.filter(x => !vistos.has(x.id)));
   rzPinta();
 }
-// mientras se mira la lista, los votos de los bots van subiendo solos
+// ---------- en vivo: cada 3 s suben los números de lo que se está viendo ----------
+let rzVivoYa = false, rzAlVivo = null;
+function rzSalta(el, n) {   // cambia un número con un saltito
+  const t = rzNum(n); if (!el || el.textContent === t) return;
+  el.textContent = t; el.classList.remove('salta'); void el.offsetWidth; el.classList.add('salta');
+}
+async function rzVivo() {
+  if (rzVivoYa || document.hidden || !N.resenas || vista !== 'resenas' || !conectado()) return;
+  const cartas = [...(pilaPanel.length ? $('panel') : $('vResenas')).querySelectorAll('.rz-carta')];
+  if (!cartas.length) return;
+  rzVivoYa = true;
+  const abierta = $('rzDet') && cartas[0] ? cartas[0].dataset.id : null;
+  const r = await rzPide('vivo', { ids: [...new Set(cartas.map(c => c.dataset.id))].slice(0, 40), id: abierta }, true);
+  rzVivoYa = false; if (!r) return;
+  r.resenas.forEach(x => {
+    [(RZ.l || []).find(y => y.id === x.id), rzVista[x.id]].forEach(y => { if (y) Object.assign(y, x); });
+    document.querySelectorAll(`.rz-carta[data-id="${x.id}"]`).forEach(c => {
+      rzSalta(c.querySelector('.rz-si b'), x.arriba); rzSalta(c.querySelector('.rz-no b'), x.abajo); rzSalta(c.querySelector('.rz-resp b'), x.respuestas); rzSalta(c.querySelector('.rz-vistas b'), x.vistas);
+      const v = x.arriba + x.abajo, b = c.querySelector('.rz-barra'); b.hidden = !v; if (v) b.firstElementChild.style.width = (x.arriba / v * 100).toFixed(1) + '%';
+    });
+  });
+  if (rzAlVivo) rzAlVivo(r, abierta);
+}
+setInterval(rzVivo, 3000);
+// las reseñas nuevas de otros aparecen solas
 setInterval(() => { if (!document.hidden && vista === 'resenas' && libre() && N.resenas && conectado() && RZ.l && RZ.l.length <= 20 && !RZ.cargando) rzCarga(false, true); }, 20000);
 
 // ---------- nombre ----------
@@ -155,7 +179,8 @@ function rzNueva() {
 
 // ---------- una reseña con sus respuestas ----------
 function rzVer(id) {
-  let d = null, padre = null;
+  let d = null, padre = null, ult = [], nresp = null;
+  const tira = nuevos => ult.map(p => `<li class="${nuevos.has(p.id) ? 'entra' : ''}"><button data-rz="perfil:${p.id}">${rzAvatar(p, 'chico')}<span>${esc(p.nombre)}${rzBot(p)}</span><i class="${p.valor > 0 ? 'rz-si' : 'rz-no'}">${rzI(p.valor > 0 ? 'arriba' : 'abajo')}</i></button></li>`).join('');
   const html = () => {
     if (!d) return '<p class="rz-carga">Cargando…</p>';
     const hijas = {}; d.respuestas.forEach(x => (hijas[x.padre || 0] = hijas[x.padre || 0] || []).push(x));
@@ -165,6 +190,7 @@ function rzVer(id) {
         <span class="rz-acc"><button data-resp="${x.id}">Responder</button>${rzMio(x.autor) ? `<button data-borra="${x.id}">Borrar</button>` : `<button data-rep="${x.id}">Reportar</button>`}</span></div></div>
       ${hijas[x.id] && n < 40 ? `<ul class="${n < 2 ? '' : 'plano'}">${hijas[x.id].map(y => una(y, n + 1)).join('')}</ul>` : ''}</li>`;
     return `${rzCarta(d.resena, true)}
+      <ul class="rz-tira" id="rzTira" aria-label="Últimos votos">${tira(new Set())}</ul>
       <section class="grupo rz-resps"><h3>Respuestas <span>${d.respuestas.length || ''}</span></h3>
         ${d.respuestas.length ? `<ul>${raiz.map(x => una(x, 0)).join('')}</ul>` : '<p class="rz-carga">Nadie ha respondido todavía.</p>'}</section>
       ${rzMio(d.resena.autor) ? '<button class="enlace rojo" id="rzBorra">Borrar mi reseña</button>' : '<button class="enlace rojo" id="rzRep">Reportar esta reseña</button>'}`;
@@ -174,7 +200,16 @@ function rzVer(id) {
     const repinta = () => { if ($('rzDet')) $('rzDet').innerHTML = html(); };
     const aQuien = x => { padre = x ? x.id : null; $('rzA').hidden = !x; $('rzA').innerHTML = x ? `Respondes a <b>${esc(x.autor.nombre)}</b> <button type="button" id="rzNo">Quitar</button>` : ''; if (x) { $('rzNo').onclick = () => aQuien(null); $('rzIn').focus(); } };
     const trae = () => rzPide('ver', { id }).then(r => { if (r) { d = r; rzPone(r.resena); repinta(); } else if (!d && $('rzDet')) $('rzDet').innerHTML = '<div class="vacio"><p>No se pudo abrir esta reseña.</p></div>'; });
-    trae(); rzAlVotar = x => { if (d && d.resena.id === x.id) { d.resena = x; repinta(); } };
+    trae(); rzVivo();
+    rzAlVivo = (r, abierta) => {
+      if (!d || abierta !== id || !$('rzTira')) return;
+      const x = r.resenas[0]; if (!x) return;
+      if ((nresp !== null && x.respuestas !== nresp) || (x.leida && $('rzDet').querySelector('.rz-quienes').textContent !== 'Ver quién votó')) { trae(); }
+      nresp = x.respuestas;
+      const antes = new Set(ult.map(p => p.id + p.valor)), nuevos = new Set(r.ultimos.filter(p => !antes.has(p.id + p.valor)).map(p => p.id));
+      if (nuevos.size || r.ultimos.length !== ult.length) { ult = r.ultimos; $('rzTira').innerHTML = tira(nuevos); }
+    };
+    rzAlVotar = x => { if (d && d.resena.id === x.id) { d.resena = x; repinta(); } };
     $('rzComp').onsubmit = e => { e.preventDefault(); const texto = $('rzIn').value.trim(); if (!texto) return;
       rzConNombre(async () => { const b = c.querySelector('.rz-comp .enviar'); if (b.disabled) return; b.disabled = true; const r = await rzPide('responder', { id, padre, texto }); b.disabled = false;
         if (r) { d = r; rzPone(r.resena); if ($('rzIn')) { $('rzIn').value = ''; $('rzIn').blur(); aQuien(null); } repinta(); } }); };
@@ -204,6 +239,9 @@ async function rzVota(id, valor) {
 }
 const rzVista = {};   // reseñas abiertas desde un perfil (pueden no estar en la lista)
 
+/** repite algo cada 3 s mientras ese panel siga a la vista */
+function rzCada(c, hacer) { rzAlVivo = null; const t = setInterval(async () => { if (!c.isConnected) return clearInterval(t); if (!document.hidden) hacer(); }, 3000); }
+
 // ---------- quién votó ----------
 function rzVotantes(id, valor) {
   let l = null, mas = false;
@@ -215,6 +253,8 @@ function rzVotantes(id, valor) {
     const trae = async sigue => { const v = valor, r = await rzPide('votantes', { id, valor, desde: sigue ? l.length : 0 }); if (!r || v !== valor) return;
       const ya = new Set(sigue ? l.map(p => p.id) : []); l = (sigue ? l : []).concat(r.gente.filter(p => !ya.has(p.id))); mas = r.mas; if (c.isConnected) c.innerHTML = html(); };
     if (!l) trae();
+    rzCada(c, async () => { if (!l || l.length > 60 || $('panel').scrollTop > 40) return; const v = valor, r = await rzPide('votantes', { id, valor }, true);
+      if (r && v === valor && l.length <= 60 && c.isConnected && r.gente.map(p => p.id).join() !== l.map(p => p.id).join()) { l = r.gente; mas = r.mas; const x = c.querySelector('.rz-orden').scrollLeft; c.innerHTML = html(); c.querySelector('.rz-orden').scrollLeft = x; } });
     c.onclick = e => { const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.v) { valor = +b.dataset.v; l = null; mas = false; c.innerHTML = html(); trae(); } else if (b.dataset.mas) { b.disabled = true; trae(true); } };
   });
@@ -242,6 +282,8 @@ function rzPerfil(id) {
     const trae = () => rzPide('perfil', { id }).then(r => { if (!r) { if (!d && c.isConnected) c.innerHTML = '<div class="vacio"><p>No se pudo abrir este perfil.</p></div>'; return; }
       d = r; r.resenas.forEach(x => rzVista[x.id] = x); if (c.isConnected) { c.innerHTML = html(); lista(); } });
     lista(); trae();
+    rzCada(c, async () => { if (!d || hojaAbierta || $('panel').scrollTop > 40) return; const r = await rzPide('perfil', { id }, true);
+      if (r && c.isConnected && JSON.stringify(r) !== JSON.stringify(d)) { d = r; r.resenas.forEach(x => rzVista[x.id] = x); c.innerHTML = html(); lista(); } });
   });
 }
 
