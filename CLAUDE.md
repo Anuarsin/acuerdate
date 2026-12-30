@@ -16,5 +16,12 @@ App Android de recordatorios (+ gym, mente, logros). Carpetas: `android/` (Java 
 - Se despliega solo: el servidor revisa `main` cada 2 min y reconstruye si cambió `servidor/`.
 - Ya no se usan Vercel ni Neon.
 
+## Reseñas (`www/resenas.js`, `servidor/api/resenas.js`)
+- La gente publica (texto + foto), vota ↑/↓ y responde. Los 1000 bots SOLO votan: nunca escriben, y siempre llevan la marca "Bot".
+- `servidor/bots.mjs` (contenedor `bots`): la IA local (Ollama, red `wast_default` del servidor) lee cada reseña una sola vez: describe la foto (~3 min en CPU) y saca tema, tipo y apoyo. Con eso cada bot decide según sus gustos (`api/_bots.js`), sin IA. Pedirle votos persona por persona sale lento e ilógico (probado).
+- Llegan de a poco: 8 % a los 10 min, 21 % a la hora, 50 % a las 6 h, 80 % al día, todos a los 8 días.
+- Con 3 reportes de personas distintas, una reseña o respuesta deja de verse.
+- La app habla por `N.resenas` y elige fotos con `onShowFileChooser`: hace falta la APK que los trae; con una vieja sale "Falta actualizar".
+
 ## Cómo trabajamos
 - Cambios en ramas y PR a `main`; Actions compila la APK en cada PR para ver que no se rompe.

@@ -183,8 +183,8 @@ function ordenar(l) {
 
 // ---------- pantallas ----------
 let vista = 'hoy';
-const AURA = { hoy: '#F1E7D8', hechas: '#F1E7D8', gym: '#F4D3CD', mente: '#E2DAF2', logros: '#EEE4D2', ajustes: '#F3F2F0' };
-const VISTAS = { hoy: 'vHoy', hechas: 'vHechas', ajustes: 'vAjustes', logros: 'vLogros', mente: 'vMente', gym: 'vGym' };
+const AURA = { hoy: '#F1E7D8', hechas: '#F1E7D8', gym: '#F4D3CD', mente: '#E2DAF2', logros: '#EEE4D2', resenas: '#D9E6F2', ajustes: '#F3F2F0' };
+const VISTAS = { hoy: 'vHoy', hechas: 'vHechas', ajustes: 'vAjustes', logros: 'vLogros', mente: 'vMente', gym: 'vGym', resenas: 'vResenas' };
 function ir(v) {
   vista = v;
   for (const k in VISTAS) $(VISTAS[k]).hidden = v !== k;
@@ -203,12 +203,12 @@ function pinta() {
   const ahora = new Date();
   $('fecha').textContent = DSEM[ahora.getDay()] + ' ' + ahora.getDate() + ' de ' + MESES[ahora.getMonth()];
   const p = pendientes(), atr = p.filter(t => t.cuando && t.cuando <= Date.now()).length;
-  $('saludo').textContent = vista === 'hechas' ? 'Lo que ya hiciste' : vista === 'ajustes' ? 'Ajustes' : vista === 'logros' ? 'Logros y premios' : vista === 'mente' ? 'Entrena tu memoria' : vista === 'gym' ? 'Gimnasio'
+  $('saludo').textContent = vista === 'hechas' ? 'Lo que ya hiciste' : vista === 'ajustes' ? 'Ajustes' : vista === 'logros' ? 'Logros y premios' : vista === 'mente' ? 'Entrena tu memoria' : vista === 'gym' ? 'Gimnasio' : vista === 'resenas' ? 'Reseñas'
     : !p.length ? 'Todo al día' : atr ? (atr === 1 ? 'Se te pasó 1 cosa' : 'Se te pasaron ' + atr) : p.length === 1 ? 'Tienes 1 pendiente' : 'Tienes ' + p.length + ' pendientes';
   pintaPuntos();
   { const c = cuentaDe(); $('bCuenta').classList.toggle('sin-cuenta', !c.conectada); $('bCuenta').setAttribute('aria-label', c.conectada ? 'Mi cuenta: ' + (c.correo || '') : 'Crear cuenta o entrar'); }
   if (vista === 'hoy') pintaHoy(); else if (vista === 'hechas') pintaHechas(); else if (vista === 'logros') pintaLogros();
-  else if (vista === 'mente') pintaMente(); else if (vista === 'gym') pintaGym(); else pintaAjustes();
+  else if (vista === 'mente') pintaMente(); else if (vista === 'gym') pintaGym(); else if (vista === 'resenas') pintaResenas(); else pintaAjustes();
   revisarLogros();
 }
 

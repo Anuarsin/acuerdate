@@ -10,6 +10,7 @@ const RUTAS = {
   cuenta: () => import('./api/cuenta.js'),
   datos: () => import('./api/datos.js'),
   dispositivos: () => import('./api/dispositivos.js'),
+  resenas: () => import('./api/resenas.js'),
 };
 const MAX = 5 * 1024 * 1024; // tope del cuerpo de una petición
 
