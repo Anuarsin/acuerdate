@@ -1,7 +1,7 @@
 {
- "web": 46,
- "apk": 17,
- "nota": "Gym ronda 2: repetir último día, resumen semanal, rutina protegida",
+ "web": 47,
+ "apk": 18,
+ "nota": "Mejoras",
  "archivos": [
   "alerta.css",
   "alerta.html",
@@ -24,7 +24,8 @@
   "isla.css",
   "isla.html",
   "isla.js",
-  "juegos.js"
+  "juegos.js",
+  "resenas.js"
  ],
  "necesitaApk": 0
 }
