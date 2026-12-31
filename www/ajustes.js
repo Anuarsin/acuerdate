@@ -114,6 +114,6 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const ds = b.dataset;
   if (b.closest('#ajCuerpo')) setTimeout(refrescaAj);   // también cuando se abrió desde el gym
   if (ds.ajAbrir) abreAj(ds.ajAbrir);
-  else if (ds.inicio) { localStorage.setItem('inicio', ds.inicio); refrescaAj(); }
-  else if (ds.letra) { localStorage.setItem('letra', ds.letra); document.documentElement.style.zoom = ds.letra; document.documentElement.style.setProperty('--z', ds.letra); refrescaAj(); pinta(); }
+  else if (ds.inicio) { guardaPref('inicio', ds.inicio); refrescaAj(); }
+  else if (ds.letra) { guardaPref('letra', ds.letra); aplicaLetra(); refrescaAj(); pinta(); }
 });

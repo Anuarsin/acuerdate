@@ -15,6 +15,7 @@ App Android de recordatorios (+ gym, mente, logros). Carpetas: `android/` (Java 
 - API: `https://acuerdate.duckdns.org/api/` (`android/.../Cuenta.java`). Código en `servidor/` (Node + Postgres en Docker).
 - Se despliega solo: el servidor revisa `main` cada 2 min y reconstruye si cambió `servidor/`.
 - Ya no se usan Vercel ni Neon.
+- Preferencias (tema, letra, inicio, secciones): cambiarlas siempre con `guardaPref` (`www/app.js`), que las guarda en `D.aj.pref` y así viajan con la cuenta. Permisos y avisos cerrados son de cada celular.
 
 ## Reseñas (`www/resenas.js`, `servidor/api/resenas.js`)
 - La gente publica (texto + foto), vota ↑/↓ y responde. Los 1000 bots SOLO votan: nunca escriben, y siempre llevan la marca "Bot".
