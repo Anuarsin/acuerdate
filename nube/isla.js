@@ -876,7 +876,7 @@ function simulador() {
 (async () => {
   try {
     await Promise.race([
-      Promise.all([document.fonts.load("650 19px 'Bricolage'"), document.fonts.load("700 14px 'Atkinson'"), document.fonts.load("400 13px 'Atkinson'")]),
+      Promise.all([document.fonts.load("650 19px 'Figtree'"), document.fonts.load("700 14px 'Figtree'"), document.fonts.load("400 13px 'Figtree'")]),
       new Promise(r => setTimeout(r, 700)),
     ]);
   } catch (e) { }

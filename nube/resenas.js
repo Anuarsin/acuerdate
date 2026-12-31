@@ -58,7 +58,7 @@ function rzCarta(r, entera) {
       <span class="rz-vistas">${rzI('ojo')}<b>${rzNum(r.vistas)}</b></span>
     </footer>
     <div class="rz-barra" aria-hidden="true" ${vot ? '' : 'hidden'}><i style="width:${vot ? (r.arriba / vot * 100).toFixed(1) : 50}%"></i></div>
-    ${entera ? `<button class="rz-quienes" data-rz="votantes:${r.id}:1">${r.leida ? 'Ver quién votó' : 'Los bots todavía la están leyendo'}<svg class="ff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>` : ''}
+    ${entera ? `<button class="rz-quienes" data-rz="votantes:${r.id}:1">${r.leida ? 'Ver quién votó' : 'Todavía no hay votos'}<svg class="ff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>` : ''}
   </article>`;
 }
 let rzHtml = '';
@@ -70,7 +70,7 @@ function pintaResenas() {
   else {
     if (!RZ.l && !RZ.cargando && !RZ.fallo) rzCarga();
     const vacia = RZ.orden === 'mias' ? '<h2>No has publicado nada</h2><p>Cuéntanos qué cambiarías.</p>' : '<h2>Todavía no hay reseñas</h2><p>Sé la primera persona en opinar.</p>';
-    h = `<div class="rz-top"><button class="btn btn-tinta" data-rz="nueva">Escribir reseña</button>${RZ.yo ? `<button class="rz-yo" data-rz="perfil:${RZ.yo.id}" aria-label="Mi perfil">${rzAvatar(RZ.yo)}</button>` : ''}</div>
+    h = `<div class="tarjeta rz-top">${RZ.yo ? `<button class="rz-yo" data-rz="perfil:${RZ.yo.id}" aria-label="Mi perfil">${rzAvatar(RZ.yo)}</button>` : ''}<button class="rz-escribe" data-rz="nueva"><span>¿Qué te gusta o qué cambiarías?</span>${icoLinea('pen-to-square')}</button></div>
       <div class="chips rz-orden">${RZ_ORDEN.map(([k, t]) => `<button class="chip${RZ.orden === k ? ' on' : ''}" data-rz="orden:${k}">${t}</button>`).join('')}</div>
       ${RZ.l ? RZ.l.map(r => rzCarta(r)).join('') || `<div class="vacio">${vacia}</div>` : RZ.fallo ? '<div class="vacio"><h2>No se pudo cargar</h2><p>Revisa tu internet.</p><div class="pie"><button class="btn btn-tinta" data-rz="recargar">Intentar otra vez</button></div></div>' : '<p class="rz-carga">Cargando…</p>'}
       ${RZ.l && RZ.mas ? '<div class="pie"><button class="btn btn-claro" data-rz="mas">Ver más</button></div>' : ''}`;
@@ -83,11 +83,11 @@ async function rzCarga(mas, callado) {
   const r = await rzPide('lista', { orden, desde: mas ? RZ.l.length : 0 }, callado || !mas);
   RZ.cargando = false;
   if (orden !== RZ.orden) return rzCarga();   // cambió de pestaña mientras cargaba
-  if (!r) { if (!RZ.l) { RZ.fallo = true; rzPinta(); } return; }
+  if (!r) { if (!RZ.l) { RZ.fallo = true; rzPinta(); } return false; }
   RZ.fallo = false; RZ.yo = r.yo; RZ.sugerido = r.sugerido || ''; RZ.mas = r.mas;
   const vistos = new Set(mas ? RZ.l.map(x => x.id) : []);
   RZ.l = (mas ? RZ.l : []).concat(r.resenas.filter(x => !vistos.has(x.id)));
-  rzPinta();
+  rzPinta(); return true;
 }
 // ---------- en vivo: cada 3 s suben los números de lo que se está viendo ----------
 let rzVivoYa = false, rzAlVivo = null;
@@ -154,7 +154,7 @@ function rzNueva() {
     <div id="rzPrev"></div>
     <label class="btn btn-claro rz-elige">${rzI('foto')}<span id="rzEt">Agregar imagen</span><input type="file" accept="image/*" id="rzF"></label>
     <div class="pie"><button class="btn btn-tinta" id="rzPub">Publicar</button></div>
-    <p class="sub">La ven todos los que usan la app. También la leen 1000 bots que votan según sus gustos; no escriben.</p>`, c => {
+    <p class="sub">La ven todos los que usan la app.</p>`, c => {
     c.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { tipo = b.dataset.t; c.querySelectorAll('[data-t]').forEach(x => x.classList.toggle('on', x === b)); });
     const quita = () => { foto = mini = null; $('rzPrev').innerHTML = ''; $('rzEt').textContent = 'Agregar imagen'; $('rzF').value = ''; };
     $('rzF').onchange = () => {
@@ -187,7 +187,8 @@ function rzVer(id) {
     const ids = new Set(d.respuestas.map(x => x.id)), raiz = d.respuestas.filter(x => !x.padre || !ids.has(x.padre));
     const una = (x, n) => `<li><div class="rz-r"><button data-rz="perfil:${x.autor.id}" aria-label="Perfil de ${esc(x.autor.nombre)}">${rzAvatar(x.autor, 'chico')}</button><div>
         <b>${esc(x.autor.nombre)}</b><small>${rzHace(x.creado)}</small><p>${esc(x.texto)}</p>
-        <span class="rz-acc"><button data-resp="${x.id}">Responder</button>${rzMio(x.autor) ? `<button data-borra="${x.id}">Borrar</button>` : `<button data-rep="${x.id}">Reportar</button>`}</span></div></div>
+        <span class="rz-acc" data-rid="${x.id}">${x.arriba === undefined ? '' : [[1, 'si', 'arriba', 'De acuerdo'], [-1, 'no', 'abajo', 'No estoy de acuerdo']].map(([v, k, i, t]) =>
+          `<button class="rz-vr rz-${k}${x.voto === v ? ' on' : ''}" data-vota="${x.id}:${v}" ${rzMio(x.autor) ? 'disabled' : ''} aria-pressed="${x.voto === v}" aria-label="${t}">${rzI(i)}<b>${rzNum(x[i])}</b></button>`).join('')}<button data-resp="${x.id}">Responder</button>${rzMio(x.autor) ? `<button data-borra="${x.id}">Borrar</button>` : `<button data-rep="${x.id}">Reportar</button>`}</span></div></div>
       ${hijas[x.id] && n < 40 ? `<ul class="${n < 2 ? '' : 'plano'}">${hijas[x.id].map(y => una(y, n + 1)).join('')}</ul>` : ''}</li>`;
     return `${rzCarta(d.resena, true)}
       <ul class="rz-tira" id="rzTira" aria-label="Últimos votos">${tira(new Set())}</ul>
@@ -206,6 +207,8 @@ function rzVer(id) {
       const x = r.resenas[0]; if (!x) return;
       if ((nresp !== null && x.respuestas !== nresp) || (x.leida && $('rzDet').querySelector('.rz-quienes').textContent !== 'Ver quién votó')) { trae(); }
       nresp = x.respuestas;
+      (r.respuestas || []).forEach(y => { const z = d.respuestas.find(q => q.id === y.id), el = $('rzDet').querySelector(`[data-rid="${y.id}"]`); if (!z || !el) return;
+        z.arriba = y.arriba; z.abajo = y.abajo; rzSalta(el.querySelector('.rz-si b'), y.arriba); rzSalta(el.querySelector('.rz-no b'), y.abajo); });
       const antes = new Set(ult.map(p => p.id + p.valor)), nuevos = new Set(r.ultimos.filter(p => !antes.has(p.id + p.valor)).map(p => p.id));
       if (nuevos.size || r.ultimos.length !== ult.length) { ult = r.ultimos; $('rzTira').innerHTML = tira(nuevos); }
     };
@@ -214,7 +217,9 @@ function rzVer(id) {
       rzConNombre(async () => { const b = c.querySelector('.rz-comp .enviar'); if (b.disabled) return; b.disabled = true; const r = await rzPide('responder', { id, padre, texto }); b.disabled = false;
         if (r) { d = r; rzPone(r.resena); if ($('rzIn')) { $('rzIn').value = ''; $('rzIn').blur(); aQuien(null); } repinta(); } }); };
     c.onclick = async e => { const b = e.target.closest('button'); if (!b) return; const s = b.dataset;
-      if (s.resp) aQuien(d.respuestas.find(x => x.id === s.resp));
+      if (s.vota) rzConNombre(async () => { const [rid, v] = s.vota.split(':'), x = d.respuestas.find(q => q.id === rid); if (!x) return;
+        const n = await rzPide('votar', { que: 'respuesta', id: rid, valor: x.voto === +v ? 0 : +v }); if (n) { Object.assign(d.respuestas.find(q => q.id === rid) || {}, n); repinta(); } });
+      else if (s.resp) aQuien(d.respuestas.find(x => x.id === s.resp));
       else if (s.borra) rzSeguro('¿Borrar tu respuesta?', 'También se borran las respuestas que le hicieron.', 'Borrar', async () => { if (await rzPide('borrar', { que: 'respuesta', id: s.borra })) trae(); });
       else if (s.rep) rzReporta('respuesta', s.rep);
       else if (b.id === 'rzRep') rzReporta('resena', id);

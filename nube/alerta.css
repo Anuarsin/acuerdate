@@ -1,11 +1,9 @@
-@font-face { font-family: 'Bricolage'; src: url(fonts/Bricolage.ttf) format('truetype'); font-weight: 200 800; font-stretch: 75% 100%; font-display: block; }
-@font-face { font-family: 'Atkinson'; src: url(fonts/Atkinson-Regular.ttf) format('truetype'); font-weight: 400; font-display: block; }
-@font-face { font-family: 'Atkinson'; src: url(fonts/Atkinson-Bold.ttf) format('truetype'); font-weight: 700; font-display: block; }
+@font-face { font-family: 'Figtree'; src: url(letra/figtree.woff2) format('woff2'); font-weight: 400 800; font-display: block; }   /* Figtree, licencia OFL */
 
 :root { --tinta: #0E0E10; --hilo: #E2483B; --claro: #6E6D73; --abajo: env(safe-area-inset-bottom, 0px); }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body { margin: 0; min-height: 100%; background: linear-gradient(180deg, #F2C4BC 0, #F6E1DC 45%, #F3F2F0 80%) no-repeat, #F3F2F0; color: var(--tinta); }
-body { font: 400 17px/1.45 'Atkinson', system-ui, sans-serif; overflow-x: hidden; }
+html, body { margin: 0; min-height: 100%; background: #F3F2F0; color: var(--tinta); }
+body { font: 400 17px/1.45 'Figtree', system-ui, sans-serif; overflow-x: hidden; }
 button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
 svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 :focus-visible { outline: 3px solid var(--tinta); outline-offset: 3px; border-radius: 12px; }
@@ -18,7 +16,7 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 
 .que { margin: 26px 0 4px; color: var(--claro); font-size: 17px; }
 .alerta.tarde .que { color: var(--hilo); font-weight: 700; }
-h1 { margin: 0 0 12px; font: 700 52px/1 'Bricolage'; font-stretch: 80%; letter-spacing: -0.035em; overflow-wrap: anywhere; }
+h1 { margin: 0 0 12px; font: 700 52px/1 'Figtree'; font-stretch: 80%; letter-spacing: -0.035em; overflow-wrap: anywhere; }
 .cuando { margin: 0; font-size: 18px; }
 .plan { margin: 16px 0 0; padding: 12px 14px; border-left: 3px solid var(--hilo); background: rgba(255, 255, 255, .6); border-radius: 0 14px 14px 0; }
 .plan b { display: block; font-size: 14px; color: var(--claro); font-weight: 400; }
@@ -28,12 +26,12 @@ h1 { margin: 0 0 12px; font: 700 52px/1 'Bricolage'; font-stretch: 80%; letter-s
 .premio { background: #fff; border-radius: 16px; padding: 12px 14px; box-shadow: 0 8px 24px -18px rgba(14,14,16,.35); }
 
 .botones { margin-top: auto; padding-top: 28px; }
-.hecho { width: 100%; min-height: 68px; border-radius: 22px; background: var(--tinta); color: #fff; font: 700 21px 'Atkinson';
+.hecho { width: 100%; min-height: 68px; border-radius: 22px; background: var(--tinta); color: #fff; font: 700 21px 'Figtree';
   display: flex; align-items: center; justify-content: center; gap: 10px; box-shadow: 0 16px 34px -18px rgba(14, 14, 16, .8); }
 .hecho svg { width: 26px; height: 26px; stroke-width: 3; }
-.haciendo { width: 100%; margin-top: 10px; min-height: 58px; border-radius: 20px; background: #fff; color: var(--tinta); font: 700 18px 'Atkinson';
+.haciendo { width: 100%; margin-top: 10px; min-height: 58px; border-radius: 20px; background: #fff; color: var(--tinta); font: 700 18px 'Figtree';
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 8px 12px; box-shadow: 0 1px 2px rgba(14,14,16,.06); border: 2px solid var(--tinta); }
-.haciendo small { font: 400 13px 'Atkinson'; color: var(--claro); }
+.haciendo small { font: 400 13px 'Figtree'; color: var(--claro); }
 .pregunta { margin: 20px 0 8px; color: var(--claro); font-size: 15px; text-align: center; }
 .luego { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .luego button { min-height: 56px; border-radius: 18px; background: #fff; font-weight: 700; box-shadow: 0 1px 2px rgba(14,14,16,.05); }
@@ -50,7 +48,7 @@ h1 { margin: 0 0 12px; font: 700 52px/1 'Bricolage'; font-stretch: 80%; letter-s
 .candado .cuenta { height: 5px; border-radius: 3px; background: rgba(14,14,16,.1); overflow: hidden; margin-bottom: 14px; }
 .candado .cuenta i { display: block; height: 100%; width: 100%; background: var(--tinta); transform-origin: left; animation: baja 10s linear forwards; }
 @keyframes baja { to { transform: scaleX(0); } }
-.soltar { position: relative; overflow: hidden; width: 100%; min-height: 66px; border-radius: 22px; background: var(--tinta); color: #fff; font: 700 19px 'Atkinson'; touch-action: none; user-select: none; -webkit-user-select: none; }
+.soltar { position: relative; overflow: hidden; width: 100%; min-height: 66px; border-radius: 22px; background: var(--tinta); color: #fff; font: 700 19px 'Figtree'; touch-action: none; user-select: none; -webkit-user-select: none; }
 .soltar .relleno { position: absolute; inset: 0; background: #E5483D; transform: scaleX(0); transform-origin: left; }
 .soltar.llenando .relleno { transform: scaleX(1); transition: transform .8s linear; }
 .soltar .t { position: relative; }
@@ -60,10 +58,10 @@ h1 { margin: 0 0 12px; font: 700 52px/1 'Bricolage'; font-stretch: 80%; letter-s
 @keyframes sacude { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
 
 .logrado { position: fixed; inset: 0; background: #F3F2F0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; animation: aparece .2s; }
-.logrado b { font: 800 110px/1 'Bricolage'; font-stretch: 78%; color: var(--tinta); animation: salta .5s cubic-bezier(.2, 1.6, .4, 1); }
+.logrado b { font: 800 110px/1 'Figtree'; font-stretch: 78%; color: var(--tinta); animation: salta .5s cubic-bezier(.2, 1.6, .4, 1); }
 .logrado.suave b { font-size: 76px; }
 .logrado.suave span { display: none; }
-.logrado span { font: 700 22px 'Bricolage'; color: #A8844F; }
+.logrado span { font: 700 22px 'Figtree'; color: #A8844F; }
 .logrado small { margin-top: 14px; color: var(--claro); font-size: 16px; max-width: 280px; }
 @keyframes salta { from { transform: scale(.4); opacity: 0; } }
 @keyframes aparece { from { opacity: 0; } }

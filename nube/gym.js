@@ -291,7 +291,7 @@ function tarjetaPasos() {
   const ps = gPasosCache, hoy = ymd(Date.now()), pasos = pasosDe(hoy), meta = G.metas.pasos || 8000, pct = Math.min(100, pasos / meta * 100);
   if (pasos >= meta && ps.perm) setTimeout(() => premioUnaVez('pasos-' + hoy, 15, 'gPasos', 'Llegaste a tu meta de pasos'), 0);
   if (!ps.sensor) return '<p class="sub">Este celular no tiene contador de pasos.</p>';
-  if (!ps.perm) return `<div class="g-pasos-off"><p><b>Cuenta tus pasos</b><small>Usa el contador de pasos del celular, el mismo de Samsung Health o Google Fit. No cuenta las sacudidas, solo cuando caminas.</small></p><button class="btn btn-tinta chico" data-g="pasos">Activar</button></div>`;
+  if (!ps.perm) return `<div class="g-pasos-off"><p><b>Cuenta tus pasos</b><small>Usa el contador del celular, solo cuando caminas.</small></p><button class="btn btn-tinta chico" data-g="pasos">Activar</button></div>`;
   const sem = [...Array(7)].map((_, i) => { const d = ymd(Date.now() - (6 - i) * DIA); return [d, pasosDe(d)]; }), mx = Math.max(meta, ...sem.map(x => x[1]));
   return `<button class="g-pasos-in" data-g="pasosHist" aria-label="Ver mis pasos por día">
     <div class="g-pasos-top"><span class="mini-anillo grande coral" style="--p:${pct}">${icoSvg('pasos')}</span>
@@ -345,7 +345,7 @@ function muestraPanel() {
   $('pAtras').onclick = cierraPanel;
   if (p.alAbrir) p.alAbrir($('pCuerpo'));
 }
-function cierraPanel() { pilaPanel.pop(); muestraPanel(); if (!pilaPanel.length && vista === 'gym' && $('sesion').hidden) pinta(); }
+function cierraPanel() { pilaPanel.pop(); muestraPanel(); if (!pilaPanel.length && (vista === 'gym' || vista === 'ajustes') && $('sesion').hidden) pinta(); }
 
 // ---------- biblioteca y elegir ejercicio ----------
 function biblioteca(alElegir, titulo = 'Ejercicios') {
@@ -473,6 +473,7 @@ function pintaSesionU() {
           <button class="enlace" data-mas="${i}">+ Agregar serie</button>
           ${todos ? `<div class="s-esf"><span>¿Cómo se sintió?</span>${[['facil', 'Fácil'], ['justo', 'Justo'], ['duro', 'Al límite']].map(([k, t]) => `<button class="chip${x.esf === k ? ' on' : ''}" data-esf="${i}.${k}">${t}</button>`).join('')}</div>` : ''}
         </article>`; }).join('')}
+      ${htmlSwReposo()}
       <button class="btn btn-tinta ancho" id="sAgregar">+ Agregar ejercicio</button>
       ${a.cardio && a.cardio.length ? `<div class="tarjeta">${a.cardio.map(c => `<p>${G_CI[c.a][1]}: ${c.min} min${c.km ? ', ' + c.km + ' km' : ''}, ${c.kcal} kcal</p>`).join('')}</div>` : ''}
       <button class="enlace" id="sCardio">+ Agregar cardio a este entrenamiento</button>
@@ -513,7 +514,7 @@ function sesEventoU(e) {
     if (!s.ok) {   // si dejó vacío, usa lo sugerido (el texto gris)
       if (s.kg == null) { const ph = parseFloat(fila.querySelector('[data-kg]').placeholder); s.kg = isNaN(ph) ? 0 : deU(ph); }
       if (s.r == null) { const ph = parseInt(fila.querySelector('[data-r]').placeholder, 10); if (isNaN(ph)) { toast('Escribe cuántas repeticiones hiciste'); fila.querySelector('[data-r]').focus(); return; } s.r = ph; }
-      s.ok = true; const seg = descansoDe(EJI[x.id]); descanso = { fin: Date.now() + seg * 1000, total: seg };
+      s.ok = true; const seg = descansoDe(EJI[x.id]); if (!G.sinReposo) descanso = { fin: Date.now() + seg * 1000, total: seg };
       // propaga el peso a las series siguientes vacías
       x.s.slice(j + 1).forEach(z => { if (z.kg == null && !z.ok) z.kg = s.kg; });
     } else s.ok = false;

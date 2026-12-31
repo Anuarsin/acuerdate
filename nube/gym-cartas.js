@@ -114,7 +114,7 @@ function pase() {
 }
 function tarjetaPase() {
   const p = xpDe(), [ic, txt] = siguientePaso(p); setTimeout(revisaNivel, 600);
-  return `<button class="tarjeta pz-card" data-ka="pase"><div class="h-fila-tit"><b>${icoSvg('estrella')} Pase de cartas</b><span>Nivel ${p.nivel} <svg class="ff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></div>
+  return `<button class="tarjeta pz-card" data-ka="pase"><div class="h-fila-tit"><b>${icoDuo('corona')} Pase de cartas</b><span>Nivel ${p.nivel} <svg class="ff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></div>
     <div class="pz-barra"><i style="width:${Math.round(p.cur / XP_NIVEL * 100)}%"></i></div>
     <p class="pz-linea"><span>${p.cur}/${XP_NIVEL} XP · siguiente sobre en ${XP_NIVEL - p.cur} XP</span></p>
     <p class="pz-tip">${icoSvg(ic)} ${txt}</p></button>`;
@@ -316,7 +316,7 @@ const tieneAmigo = (a, id) => (a.stats.al || []).includes(id) || (a.stats.rp || 
 function tarjetaAlbum() {
   const C = cartasDe(), n = totalPegadas(), porPegar = C.nuevas.length;
   const muestra = Object.keys(C.pegadas).sort((a, b) => C.pegadas[b] - C.pegadas[a]).slice(0, 4);
-  return `<button class="tarjeta k-card" data-ka="album"><div class="h-fila-tit"><b>${icoSvg('album')} Mi álbum</b><span>${n}/${TOTAL_CARTAS} <svg class="ff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></div>
+  return `<button class="tarjeta k-card" data-ka="album"><div class="h-fila-tit"><b>${icoDuo('album')} Mi álbum</b><span>${n}/${TOTAL_CARTAS} <svg class="ff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></div>
     <div class="k-abanico">${muestra.length ? muestra.map(id => `<img class="r${CI[id].r}" src="${CI[id].img}" alt="" loading="lazy">`).join('') : CARTAS.map(c => `<span class="k-dorso-mini k-${c.id}"></span>`).join('')}</div>
     <p class="k-resumen">${C.sobres ? `<b class="k-badge">${C.sobres} ${C.sobres === 1 ? 'sobre' : 'sobres'} por abrir</b>` : ''}${porPegar ? `<b class="k-badge claro">${porPegar} por pegar</b>` : ''}${!C.sobres && !porPegar ? 'Pokémon, One Piece, Dragon Ball, Naruto y fútbol de los Mundiales. Gana sobres subiendo de nivel en tu pase.' : ''}</p></button>`;
 }

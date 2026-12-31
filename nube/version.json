@@ -1,13 +1,16 @@
 {
- "web": 47,
+ "web": 48,
  "apk": 18,
- "nota": "Mejoras",
+ "nota": "Rediseño: más fácil de navegar, letra nueva, votos en las respuestas y halar para recargar",
  "archivos": [
+  "ajustes.js",
   "alerta.css",
   "alerta.html",
   "alerta.js",
   "app.css",
   "app.js",
+  "diseno.css",
+  "duo.js",
   "gym/cartas.js",
   "gym/comida.js",
   "gym/ejercicios.js",
@@ -19,12 +22,14 @@
   "gym-hoy.js",
   "gym-kevin.js",
   "gym.js",
+  "halar.js",
   "index.html",
   "isla-demo.html",
   "isla.css",
   "isla.html",
   "isla.js",
   "juegos.js",
+  "letra/figtree.woff2",
   "resenas.js"
  ],
  "necesitaApk": 0
