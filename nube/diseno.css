@@ -191,6 +191,28 @@ html[data-tema="oscuro"] .nv-n { color: #111218; }
 .rz-escribe { flex: 1; min-height: 48px; padding: 0 14px; border-radius: 15px; background: var(--gris); color: var(--tenue); display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; font-size: 15.5px; }
 .rz-carta { border-radius: 22px; padding: 16px; }
 .rz-voto, .rz-resp { min-height: 44px; }
+/* lo que escriben los bots: borde naranja brillante */
+:root { --bot: #FF8A1F; --bot-txt: #A84A00; } html[data-tema="oscuro"] { --bot: #FF9A3D; --bot-txt: #FFB066; }
+.rz-carta.de-bot, .rz-r.de-bot { border: 2px solid var(--bot); box-shadow: 0 0 10px -2px var(--bot); }
+.rz-r.de-bot { border-radius: 16px; padding: 10px 12px 2px; margin: 8px 0 6px; background: var(--hoja); }
+.de-bot .rz-bot { background: var(--bot); color: #231000; }
+.rz-tono { display: block; margin-top: 6px; color: var(--bot-txt); font-size: 14px; font-weight: 700; } .rz-r .rz-tono { margin-top: 1px; font-size: 13px; }
+.rz-gente .rz-op { margin-left: auto; font-style: normal; font-weight: 700; font-variant-numeric: tabular-nums; } .rz-op.bien { color: var(--hecho); } .rz-op.mal { color: var(--hilo); }
+.rz-gente button > span:nth-child(2) { flex: 1; display: grid; min-width: 0; } .rz-gente small { overflow-wrap: anywhere; }
+.rz-par > .rz-bandos:nth-child(2) { display: flex; gap: 2px; height: 14px; border-radius: 7px; overflow: hidden; margin: 10px 0 12px; } .rz-bandos i { min-width: 3px; }
+i.fan { background: var(--hecho); } i.agrado { background: color-mix(in srgb, var(--hecho) 50%, var(--hoja)); } i.neutro { background: var(--linea); } i.desagrado { background: color-mix(in srgb, var(--hilo) 50%, var(--hoja)); } i.hater { background: var(--hilo); }
+.rz-dijo button span:last-child { -webkit-line-clamp: 5; } .rz-dijo small { display: block; color: var(--tenue); font-size: 13px; }
+.rz-urna { display: grid; gap: 8px; margin-top: 12px; } .rz-urna small { color: var(--tenue); font-size: 13px; }
+.rz-urna button { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 46px; padding: 0 14px; border-radius: 14px; border: 2px solid var(--linea); text-align: left; font-weight: 600; }
+.rz-urna button > :not(i) { position: relative; } .rz-urna i { position: absolute; inset: 0 auto 0 0; background: color-mix(in srgb, var(--bot) 22%, transparent); transition: width .4s; }
+.rz-urna .on { border-color: var(--bot); } .rz-urna .gana span { font-weight: 800; } .rz-urna b { font-variant-numeric: tabular-nums; }
+#bNotis i { position: relative; } #nNotis { position: absolute; top: -5px; right: -9px; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 10px; background: var(--hilo); color: #fff; font: 700 12px/19px 'Figtree'; text-align: center; } #nNotis[hidden] { display: none; }
+.rz-noti > span:last-child { display: grid; gap: 2px; } .rz-noti > span > span { color: var(--tenue); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; } .rz-noti.nueva { background: color-mix(in srgb, var(--bot) 11%, transparent); }
+.rz-de { font-style: normal; font-weight: 700; margin-right: 8px; padding: 2px 7px; border-radius: 6px; border: 1.5px solid var(--bot); color: var(--bot-txt); font-size: 12px; } .rz-de.gym { border-color: var(--hecho); color: var(--hecho); }
+.rz-av.aire svg.duo { fill: currentColor; stroke: none; }
+.rz-av.aire { background: var(--gris); color: var(--tinta); }
+.rz-leyenda { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; } .rz-leyenda li { display: flex; align-items: center; gap: 10px; } .rz-leyenda b { margin-left: auto; font-variant-numeric: tabular-nums; }
+.rz-leyenda i { width: 12px; height: 12px; border-radius: 4px; }
 @media (max-width: 340px) { .seg button { font-size: 13px; } .g-menu { grid-template-columns: 1fr 1fr; } .top .saludo { font-size: 26px; } }
 .top .puntos { order: 5; flex: 1 0 100%; width: 100%; min-height: 44px; margin-top: 6px; } .top .puntos .barra { flex: 1; }
 .h-fila-tit { padding: 0 0 10px; }

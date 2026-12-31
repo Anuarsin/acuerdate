@@ -1,7 +1,7 @@
 {
- "web": 52,
+ "web": 53,
  "apk": 19,
- "nota": "Gym: botón \"Ya terminé la rutina\"",
+ "nota": "Bots con vida: opinan, publican, responden y votan; campana de Avisos",
  "archivos": [
   "ajustes.js",
   "alerta.css",

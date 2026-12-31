@@ -1,6 +1,6 @@
 'use strict';
 /* Reseñas de la app: la gente dice qué le gusta, qué no y qué quiere (con foto), los demás votan ↑ o ↓ y responden.
-   Además hay 1000 bots, siempre marcados como "Bot": solo leen y votan, van llegando de a poco (servidor/bots.mjs).
+   Además hay 1000 bots, siempre marcados como "Bot" y con borde naranja: votan, publican y responden según lo que sienten por cada persona (servidor/bots.mjs).
    Viaja por N.resenas(pedido, json) → alResenas(pedido, respuesta). */
 
 // íconos de fontfine
@@ -12,6 +12,8 @@ const RZ_ICO = {
   foto: '<rect x="3" y="4.5" width="18" height="15" rx="2"/><circle cx="8.5" cy="9.5" r="1.75"/><path d="M3.5 17l5-5 4 4 2.5-2.5 5.5 5.5"/>',
   reportar: '<path d="M5 21V4M5 4.5h11.5l-2 4 2 4H5"/>',
   borrar: '<path d="M4 7h16"/><path d="M10 3.5h4"/><path d="M6 7l1 12.5a1.5 1.5 0 0 0 1.5 1.5h7a1.5 1.5 0 0 0 1.5-1.5L18 7"/><path d="M10 11v6M14 11v6"/>',
+  urna: '<path d="M5 20V11M12 20V4M19 20v-6"/>',
+  aire: '<path d="M3 9h11a2.5 2.5 0 1 0-2.5-2.5M3 13h15a2.5 2.5 0 1 1-2.5 2.5M3 17h7a2 2 0 1 1-2 2"/>',
   responder: '<path d="M9.5 6L4 11.5l5.5 5.5M4 11.5h9.5a6.5 6.5 0 0 1 6.5 6.5v1"/>',
   ojo: '<path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   editar: '<path d="M4 20l1-4L16 5a2.1 2.1 0 0 1 3 3L8 19z"/><path d="M14 7l3 3"/>',
@@ -41,16 +43,70 @@ const rzNum = n => n >= 10000 ? Math.round(n / 1000) + ' mil' : String(n);
 const rzHace = t => haceCuanto(new Date(t).getTime());
 const rzAvatar = (p, cls = '') => `<span class="rz-av ${cls}" style="--c:${RZ_COLOR[p.color] || RZ_COLOR[0]}">${p.bot ? rzI('bot') : esc([...p.nombre][0].toUpperCase())}</span>`;
 const rzBot = p => p.bot ? '<em class="rz-bot">Bot</em>' : '';
+// lo que siente un bot por alguien (servidor/api/_alma.js)
+const RZ_LAZO = { enamorado: n => 'Se derrite por ' + n, intenso: n => 'No supera a ' + n, rebelde: n => 'En rebelión contra ' + n, fan: n => 'Fan de ' + n, agrado: n => n === 'ti' ? 'Le caes bien' : 'Le cae bien ' + n, neutro: n => n === 'ti' ? 'Neutral contigo' : 'Neutral con ' + n, desagrado: n => n === 'ti' ? 'Le caes mal' : 'Le cae mal ' + n, hater: n => 'Hater de ' + n };
+const RZ_TI = { fan: 'Es tu fan', hater: 'Es tu hater', intenso: 'No te supera' };
+const rzLazo = (l, n) => n === 'ti' && RZ_TI[l] ? RZ_TI[l] : RZ_LAZO[l] ? RZ_LAZO[l](n) : '';
+const rzTono = x => x.tono && x.sobre ? `<span class="rz-tono">${esc(rzLazo(x.tono, x.sobre))}</span>` : '';
+const RZ_BANDO = [['fan', 'Fans'], ['agrado', 'A favor'], ['neutro', 'Neutrales'], ['desagrado', 'En contra'], ['hater', 'Haters']];
 const rzMio = p => !!RZ.yo && RZ.yo.id === p.id;
+
+// votación de un bot: los resultados se ven al votar, y se puede cambiar
+function rzUrna(r) {
+  const v = r.votacion; if (!v) return '';
+  const t = v.votos.reduce((a, b) => a + b, 0), ya = v.mia !== null, gana = Math.max(...v.votos);
+  return `<div class="rz-urna${ya ? ' ya' : ''}" role="group" aria-label="Votación">${v.opciones.map((o, i) => { const p = t ? Math.round(v.votos[i] / t * 100) : 0;
+    return `<button data-rz="elegir:${r.id}:${i}" aria-pressed="${v.mia === i}" class="${v.mia === i ? 'on' : ''}${ya && v.votos[i] === gana ? ' gana' : ''}">${ya ? `<i style="width:${p}%"></i>` : ''}<span>${esc(o)}</span>${ya ? `<b>${p} %</b>` : ''}</button>`; }).join('')}
+    <small>${t === 1 ? '1 voto' : rzNum(t) + ' votos'}${ya ? '' : '. Vota para ver cómo va'}</small></div>`;
+}
+async function rzElige(id, opcion) {
+  const r = await rzPide('elegir', { id, opcion }); if (!r) return;
+  rzPone(r.resena); rzHtml = '';
+  document.querySelectorAll(`.rz-carta[data-id="${id}"] .rz-urna`).forEach(u => u.outerHTML = rzUrna(r.resena));
+  if (rzAlVotar) rzAlVotar(r.resena);
+}
+
+// ---------- avisos (la campana de arriba) ----------
+const RZ_AIRE = { tenso: 'Tenso', animado: 'Animado', dividido: 'Dividido', callado: 'Callado', tranquilo: 'Tranquilo' };
+const RZ_NOTI = { comentario: 'respondió a tu comentario', resena: 'respondió a tu reseña', sobre_mi: 'publicó algo sobre ti', amigo: 'publicó una reseña', votacion: 'abrió una votación' };
+const RZ_CAMBIO = { fan: 'ahora es tu fan', hater: 'ahora es tu hater', enamorado: 'se está derritiendo por ti', intenso: 'no deja de pensar en ti', rebelde: 'se rebeló contra ti' };
+const rzVistas = () => localStorage.getItem('notis-vistas') || new Date(Date.now() - 2 * 864e5).toISOString();
+const rzNotiPon = n => { const b = $('nNotis'); b.hidden = !n; b.textContent = n > 9 ? '9+' : n; $('bNotis').setAttribute('aria-label', n ? `Avisos: ${n} nuevos` : 'Avisos'); };
+async function rzNotiCuenta() { if (document.hidden || !N.resenas) return; if (!conectado()) return rzNotiPon(0); const r = await rzPide('notis', { desde: rzVistas() }, true); if (r && 'nuevas' in r) rzNotiPon(r.nuevas); }
+setTimeout(rzNotiCuenta, 2500); setInterval(rzNotiCuenta, 30000);
+const rzMarca = (n, u) => u === 'r' ? n + (n === 1 ? ' repetición' : ' repeticiones') : gU() === 'lb' ? Math.round(n * LB) + ' lb' : String(n).replace('.', ',') + ' kg';
+const rzGym = x => { const e = typeof EST === 'object' && EST[x.ej] ? EST[x.ej][0].toLowerCase() : 'un ejercicio', d = x.datos || {}, con = d.n ? rzMarca(d.n, d.u) + (d.r ? ` × ${d.r}` : '') : '';
+  const dif = d.tuyo ? +(d.n - d.tuyo).toFixed(1) : 0, frente = dif > 0 ? ` Te supera por ${rzMarca(dif, d.u)}.` : dif < 0 ? ` Está a ${rzMarca(-dif, d.u)} de ti.` : d.tuyo ? ' Te igualó.' : d.antes ? ` Antes hacía ${rzMarca(d.antes, d.u)}.` : '';
+  return { supero: [`hizo PR en ${e} y te superó`, con + '.' + frente], marca: ['hizo PR en ' + e, con + '.' + frente], ranking: ['te pasó en el ranking', `Va con ${d.t} puntos y tú con ${d.tuyo}.`],
+    solicitud: ['quiere ser tu amigo en el gym', ''], cartas: ['te ofrece un intercambio de cartas', ''] }[x.que] || ['', '']; };
+const rzEsGym = x => x.de === 'gym';
+function rzNotis() {
+  if (!conectado()) return hojaCuenta('crear');
+  if (!N.resenas) return toast('Falta actualizar la app');
+  const antes = rzVistas(); let d = null, solo = '';
+  const fila = x => { const nueva = new Date(x.creado) > new Date(antes) ? ' nueva' : '', g = rzEsGym(x), aire = x.que === 'ambiente', [t, sub] = g ? rzGym(x) : aire ? ['Ambiente: ' + (RZ_AIRE[x.estado] || '').toLowerCase(), x.texto] : [x.que === 'lazo' ? RZ_CAMBIO[x.lazo] || '' : RZ_NOTI[x.que], x.texto];
+    const va = g ? 'gym' : aire ? (x.sobre ? 'perfil:' + x.sobre : '') : x.que === 'lazo' ? 'perfil:' + x.quien.id : 'ver:' + x.resena;
+    return `<li><button class="rz-noti${nueva}" ${va ? `data-rz="${va}"` : ''}>${g || aire ? `<span class="rz-av aire">${g ? icoDuo('pesa') : rzI('aire')}</span>` : rzAvatar(x.quien)}<span><b>${g ? esc(x.alias) + ' ' : aire ? '' : esc(x.quien.nombre) + rzBot(x.quien) + ' '}${esc(t)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}<small><em class="rz-de${g ? ' gym' : ''}">${g ? 'Gym' : 'Reseñas'}</em>${rzHace(x.creado)}</small></span></button></li>`; };
+  const html = () => { if (!d) return '<p class="rz-carga">Cargando…</p>';
+    const l = d.notis.filter(x => !solo || rzEsGym(x) === (solo === 'gym'));
+    return `<div class="chips rz-orden">${[['', 'Todo'], ['gym', 'Gym'], ['resenas', 'Reseñas']].map(([k, t]) => `<button class="chip${solo === k ? ' on' : ''}" data-de="${k}">${t}</button>`).join('')}</div>` +
+      (l.length ? `<ul class="rz-gente">${l.map(fila).join('')}</ul>` : `<div class="vacio"><h2>Nada por ahora</h2><p>${solo === 'gym' ? 'Aquí sale cuando un amigo te supera o hace una nueva marca.' : 'Aquí sale quién te responde, qué hacen tus amigos y cómo está el ambiente entre los bots.'}</p></div>`); };
+  abrePanel('Avisos', html, c => { rzAlVivo = null;
+    c.onclick = e => { const b = e.target.closest('[data-de]'); if (b) { solo = b.dataset.de; c.innerHTML = html(); } };
+    if (d) return;
+    rzPide('notis', {}).then(r => { if (!r) { if (c.isConnected) c.innerHTML = '<div class="vacio"><p>No se pudieron cargar.</p></div>'; return; } d = r; localStorage.setItem('notis-vistas', r.ahora); rzNotiPon(0); if (c.isConnected) c.innerHTML = html(); }); });
+}
+$('bNotis').onclick = rzNotis;
 
 // ---------- lista ----------
 function rzCarta(r, entera) {
   const vot = r.arriba + r.abajo;
-  return `<article class="rz-carta" data-id="${r.id}">
-    <header><button class="rz-quien" data-rz="perfil:${r.autor.id}">${rzAvatar(r.autor)}<span><b>${esc(r.autor.nombre)}</b><small>${rzHace(r.creado)}</small></span></button>
-      <span class="rz-tipo ${r.tipo}">${rzI(r.tipo)}${RZ_TIPO[r.tipo] || ''}</span></header>
+  return `<article class="rz-carta${r.autor.bot ? ' de-bot' : ''}" data-id="${r.id}">
+    <header><button class="rz-quien" data-rz="perfil:${r.autor.id}">${rzAvatar(r.autor)}<span><b>${esc(r.autor.nombre)}${rzBot(r.autor)}</b><small>${rzHace(r.creado)}</small></span></button>
+      ${r.autor.bot ? '' : `<span class="rz-tipo ${r.tipo}">${rzI(r.tipo)}${RZ_TIPO[r.tipo] || ''}</span>`}</header>${rzTono(r)}
     ${entera ? `<p class="rz-txt">${esc(r.texto)}</p>` : `<button class="rz-txt corto" data-rz="ver:${r.id}">${esc(r.texto)}</button>`}
     ${r.foto ? `<button class="rz-foto" data-rz="${entera ? 'foto:' + r.foto : 'ver:' + r.id}" aria-label="Ver la imagen"><img src="${RZ_FOTO}${r.foto}" alt="Imagen de la reseña" loading="lazy"></button>` : ''}
+    ${rzUrna(r)}
     <footer>
       <button class="rz-voto rz-si${r.voto === 1 ? ' on' : ''}" data-rz="votar:${r.id}:1" aria-pressed="${r.voto === 1}" aria-label="De acuerdo">${rzI('arriba')}<b>${rzNum(r.arriba)}</b></button>
       <button class="rz-voto rz-no${r.voto === -1 ? ' on' : ''}" data-rz="votar:${r.id}:-1" aria-pressed="${r.voto === -1}" aria-label="No estoy de acuerdo">${rzI('abajo')}<b>${rzNum(r.abajo)}</b></button>
@@ -189,8 +245,8 @@ function rzVer(id) {
     if (!d) return '<p class="rz-carga">Cargando…</p>';
     const hijas = {}; d.respuestas.forEach(x => (hijas[x.padre || 0] = hijas[x.padre || 0] || []).push(x));
     const ids = new Set(d.respuestas.map(x => x.id)), raiz = d.respuestas.filter(x => !x.padre || !ids.has(x.padre));
-    const una = (x, n) => `<li><div class="rz-r"><button data-rz="perfil:${x.autor.id}" aria-label="Perfil de ${esc(x.autor.nombre)}">${rzAvatar(x.autor, 'chico')}</button><div>
-        <b>${esc(x.autor.nombre)}</b><small>${rzHace(x.creado)}</small><p>${esc(x.texto)}</p>
+    const una = (x, n) => `<li><div class="rz-r${x.autor.bot ? ' de-bot' : ''}"><button data-rz="perfil:${x.autor.id}" aria-label="Perfil de ${esc(x.autor.nombre)}">${rzAvatar(x.autor, 'chico')}</button><div>
+        <b>${esc(x.autor.nombre)}${rzBot(x.autor)}</b><small>${rzHace(x.creado)}</small>${rzTono(x)}<p>${esc(x.texto)}</p>
         <span class="rz-acc" data-rid="${x.id}">${x.arriba === undefined ? '' : [[1, 'si', 'arriba', 'De acuerdo'], [-1, 'no', 'abajo', 'No estoy de acuerdo']].map(([v, k, i, t]) =>
           `<button class="rz-vr rz-${k}${x.voto === v ? ' on' : ''}" data-vota="${x.id}:${v}" aria-pressed="${x.voto === v}" aria-label="${t}">${rzI(i)}<b>${rzNum(x[i])}</b></button>`).join('')}<button data-resp="${x.id}">Responder</button>${rzMio(x.autor) ? `<button data-borra="${x.id}">Borrar</button>` : `<button data-rep="${x.id}">Reportar</button>`}</span></div></div>
       ${hijas[x.id] && n < 40 ? `<ul class="${n < 2 ? '' : 'plano'}">${hijas[x.id].map(y => una(y, n + 1)).join('')}</ul>` : ''}</li>`;
@@ -225,8 +281,8 @@ function rzVer(id) {
         const n = await rzPide('votar', { que: 'respuesta', id: rid, valor: x.voto === +v ? 0 : +v }); if (n) { Object.assign(d.respuestas.find(q => q.id === rid) || {}, n); repinta(); } });
       else if (s.resp) aQuien(d.respuestas.find(x => x.id === s.resp));
       else if (s.borra) rzSeguro('¿Borrar tu respuesta?', 'También se borran las respuestas que le hicieron.', 'Borrar', async () => { if (await rzPide('borrar', { que: 'respuesta', id: s.borra })) trae(); });
-      else if (s.rep) rzReporta('respuesta', s.rep);
-      else if (b.id === 'rzRep') rzReporta('resena', id);
+      else if (s.rep) rzReporta('respuesta', s.rep, trae);
+      else if (b.id === 'rzRep') rzReporta('resena', id, () => { RZ.l = (RZ.l || []).filter(x => x.id !== id); cierraPanel(); rzPinta(); });
       else if (b.id === 'rzBorra') rzSeguro('¿Borrar tu reseña?', 'Se borra con sus votos y respuestas. No se puede deshacer.', 'Borrar', async () => { if (await rzPide('borrar', { que: 'resena', id })) { RZ.l = (RZ.l || []).filter(x => x.id !== id); cierraPanel(); rzPinta(); toast('Borrada'); } });
     };
   });
@@ -237,7 +293,7 @@ function rzSeguro(tit, sub, si, hacer) {
   abreHoja(`<h2>${tit}</h2><p class="sub">${sub}</p><div class="pie"><button class="btn btn-claro" id="rzN">Cancelar</button><button class="btn btn-rojo" id="rzS">${si}</button></div>`, () => {
     $('rzN').onclick = cierraHoja; $('rzS').onclick = () => { cierraHoja(); hacer(); }; });
 }
-const rzReporta = (que, id) => rzConNombre(() => rzSeguro('¿Reportar?', 'Para insultos, spam o fotos que no van. Si varias personas lo reportan, deja de verse.', 'Reportar', async () => { if (await rzPide('reportar', { que, id })) toast('Gracias, quedó reportado'); }));
+const rzReporta = (que, id, hecho) => rzConNombre(() => rzSeguro('¿Reportar?', 'Para insultos, spam o fotos que no van. Si varias personas lo reportan, deja de verse. Si es un bot hablando de ti, se quita enseguida.', 'Reportar', async () => { const r = await rzPide('reportar', { que, id }); if (!r) return; toast(r.quitada ? 'Listo, se quitó' : 'Gracias, quedó reportado'); if (r.quitada) hecho(); }));
 
 async function rzVota(id, valor) {
   const r = (RZ.l || []).find(x => x.id === id) || rzVista[id]; if (!r) return;
@@ -277,13 +333,22 @@ function rzPerfil(id) {
   const html = () => {
     if (!d) return '<p class="rz-carga">Cargando…</p>';
     const p = d.perfil, r = d.recibio, up = r.bots_arriba + r.gente_arriba, ab = r.bots_abajo + r.gente_abajo, dio = d.dio.arriba + d.dio.abajo;
+    const fila = (x, t) => `<li><button data-rz="perfil:${x.id}">${rzAvatar(x)}<span><b>${esc(t)}</b>${x.porque ? `<small>${x.porque.voto > 0 ? 'Le gustó' : 'No le gustó'} «${esc(x.porque.texto)}»</small>` : ''}</span><i class="rz-op ${x.op < 0 ? 'mal' : 'bien'}" aria-label="Opinión: ${x.op} de 100">${x.op > 0 ? '+' : ''}${x.op}</i></button></li>`;
+    const grupo = (tit, l) => l && l.length ? `<section class="grupo"><h3>${tit}</h3><ul class="rz-gente">${l.join('')}</ul></section>` : '';
+    const sentir = grupo('Su opinión de cada persona', (d.siente || []).map(x => fila(x, rzMio(x) ? rzLazo(x.lazo, 'ti') : rzLazo(x.lazo, x.nombre)))) + grupo('Con otros bots', (d.bots || []).map(x => fila(x, (x.op > 0 ? 'Se lleva bien con ' : 'Se pelea con ') + x.nombre)));
+    const B = d.bandos, bandos = !B ? '' : `<div class="rz-par"><h3>${p.soyYo ? 'Qué piensan de ti los bots' : 'Qué piensan los bots'}</h3>
+      <div class="rz-bandos" aria-hidden="true">${RZ_BANDO.map(([k]) => B[k] ? `<i class="${k}" style="flex:${B[k]}"></i>` : '').join('')}</div>
+      <ul class="rz-leyenda">${RZ_BANDO.map(([k, t]) => `<li><i class="${k}"></i>${t}<b>${B[k]}</b></li>`).join('')}</ul>
+      <small>Cambia con lo que ${p.soyYo ? 'publicas, respondes y votas' : 'publica, responde y vota'}.</small></div>` + grupo('Los que más se notan', (d.destacados || []).map(x => fila(x, x.nombre + ' · ' + rzLazo(x.lazo, p.soyYo ? 'ti' : p.nombre))));
     return `<div class="rz-cab">${rzAvatar(p, 'grande')}<h2>${esc(p.nombre)}${rzBot(p)}</h2>${p.bio ? `<p>${esc(p.bio)}</p>` : ''}
-        <small>${p.bot ? 'Cuenta ficticia: lee las reseñas y vota según sus gustos' : 'En las reseñas desde el ' + new Date(p.creado).toLocaleDateString('es', { day: 'numeric', month: 'long', year: 'numeric' })}</small>
+        <small>${p.bot ? 'No es una persona: opina, responde y cambia de parecer según lo que publicas' : 'En las reseñas desde el ' + new Date(p.creado).toLocaleDateString('es', { day: 'numeric', month: 'long', year: 'numeric' })}</small>
         ${p.soyYo ? `<button class="btn btn-claro chico" id="rzEd">${rzI('editar')} Editar</button>` : ''}</div>
-      ${p.bot ? '' : par('Votos que recibió', up, ab, up + ab ? `De bots: ${r.bots_arriba} a favor y ${r.bots_abajo} en contra. De personas: ${r.gente_arriba} y ${r.gente_abajo}.` : 'Todavía no le han votado nada.')}
+      ${p.bot ? sentir : bandos}
+      ${p.bot && !(up + ab) ? '' : par('Votos que recibió', up, ab, up + ab ? `De bots: ${r.bots_arriba} a favor y ${r.bots_abajo} en contra. De personas: ${r.gente_arriba} y ${r.gente_abajo}.` : 'Todavía no le han votado nada.')}
       ${par('Votos que dio', d.dio.arriba, d.dio.abajo, dio ? `Apoya el ${Math.round(d.dio.arriba / dio * 100)} % de lo que vota. Vio ${d.dio.nada} sin votar.` : 'Todavía no ha votado.')}
-      ${p.bot ? '' : `<div class="cifras g-cifras"><div><b>${d.hizo.resenas}</b><small>${d.hizo.resenas === 1 ? 'reseña' : 'reseñas'}</small></div><div><b>${d.hizo.respuestas}</b><small>${d.hizo.respuestas === 1 ? 'respuesta' : 'respuestas'}</small></div></div>`}
-      ${d.resenas.length ? `<section class="grupo"><h3>Sus reseñas</h3>${d.resenas.map(x => rzCarta(x)).join('')}</section>` : ''}
+      ${p.bot && !(d.hizo.resenas + d.hizo.respuestas) ? '' : `<div class="cifras g-cifras"><div><b>${d.hizo.resenas}</b><small>${d.hizo.resenas === 1 ? 'reseña' : 'reseñas'}</small></div><div><b>${d.hizo.respuestas}</b><small>${d.hizo.respuestas === 1 ? 'respuesta' : 'respuestas'}</small></div></div>`}
+      ${d.resenas.length ? `<section class="grupo"><h3>${p.bot ? 'Lo que ha publicado' : 'Sus reseñas'}</h3>${d.resenas.map(x => rzCarta(x)).join('')}</section>` : ''}
+      ${(d.dijo || []).length ? `<section class="grupo"><h3>Lo que ha respondido</h3><ul class="rz-votadas rz-dijo">${d.dijo.map(x => `<li><button data-rz="ver:${x.resena}"><span><small>A ${x.aMi ? 'ti' : esc(x.aQuien)} · ${rzHace(x.creado)}</small>${esc(x.texto)}</span></button></li>`).join('')}</ul></section>` : ''}
       ${d.votadas.length ? `<section class="grupo"><h3>Lo último que votó</h3><ul class="rz-votadas">${d.votadas.map(v => `<li><button data-rz="ver:${v.id}"><span class="${v.valor > 0 ? 'rz-si' : 'rz-no'}">${rzI(v.valor > 0 ? 'arriba' : 'abajo')}</span><span>${esc(v.texto)}</span></button></li>`).join('')}</ul></section>` : ''}`;
   };
   abrePanel('Perfil', html, c => {
@@ -308,8 +373,10 @@ document.addEventListener('click', e => {
   else if (a === 'votar') rzConNombre(() => rzVota(x, +y));
   else if (a === 'votantes') rzVotantes(x, +y);
   else if (a === 'perfil') rzPerfil(x);
+  else if (a === 'gym') { cierraPanel(); ir('gym'); ranking(); }
+  else if (a === 'elegir') rzConNombre(() => rzElige(x, +y));
   else if (a === 'foto') abrePanel('Imagen', `<img class="rz-grande" alt="Imagen de la reseña" src="${RZ_FOTO}${x}">`);
 });
 // al salir o cambiar de cuenta no queda nada de la anterior
 const rzCuentaAntes = window.alCuenta;
-window.alCuenta = r => { RZ.l = RZ.yo = null; RZ.fallo = false; rzHtml = ''; return rzCuentaAntes(r); };
+window.alCuenta = r => { localStorage.removeItem('notis-vistas'); rzNotiPon(0); RZ.l = RZ.yo = null; RZ.fallo = false; rzHtml = ''; return rzCuentaAntes(r); };
