@@ -35,7 +35,6 @@ async function votarResp(yo, b) {
   const id = num(b.id), valor = [1, -1, 0].includes(b.valor) ? b.valor : 0;
   const [x] = id ? await sql`SELECT x.id, x.autor FROM respuestas x JOIN resenas r ON r.id = x.resena WHERE x.id = ${id} AND NOT x.oculta AND NOT r.oculta` : [];
   if (!x) throw new Mal('Esa respuesta ya no está.', 404);
-  if (String(x.autor) === String(yo.id)) throw new Mal('No puedes votar tu propia respuesta.');
   await sql`INSERT INTO votos_resp (respuesta, perfil, valor) VALUES (${id}, ${yo.id}, ${valor}) ON CONFLICT (respuesta, perfil) DO UPDATE SET valor = EXCLUDED.valor, creado = now()`;
   await recuentaResp(id);
   const [c] = await sql`SELECT arriba, abajo FROM respuestas WHERE id = ${id}`;
@@ -123,8 +122,9 @@ const ACCIONES = {
   async votar(yo, b) {
     if (b.que === 'respuesta') return votarResp(yo, b);
     const r = await hayResena(num(b.id)), valor = [1, -1, 0].includes(b.valor) ? b.valor : 0;
-    if (String(r.autor) === String(yo.id)) throw new Mal('No puedes votar tu propia reseña.');
-    await sql`INSERT INTO votos (resena, perfil, valor) VALUES (${r.id}, ${yo.id}, ${valor}) ON CONFLICT (resena, perfil) DO UPDATE SET valor = EXCLUDED.valor, creado = now()`;
+    // se puede votar lo propio; al quitarlo se borra, para que uno no salga entre los que la ignoraron
+    if (!valor && String(r.autor) === String(yo.id)) await sql`DELETE FROM votos WHERE resena = ${r.id} AND perfil = ${yo.id}`;
+    else await sql`INSERT INTO votos (resena, perfil, valor) VALUES (${r.id}, ${yo.id}, ${valor}) ON CONFLICT (resena, perfil) DO UPDATE SET valor = EXCLUDED.valor, creado = now()`;
     await recuenta(r.id);
     const [c] = await sql`SELECT arriba, abajo, vistas FROM resenas WHERE id = ${r.id}`;
     return { ...c, voto: valor };
