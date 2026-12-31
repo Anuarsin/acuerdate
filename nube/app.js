@@ -175,6 +175,27 @@ function entender(texto) {
 const pendientes = () => D.tareas.filter(t => !t.hecha);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 function usar(json) { if (json) { D = JSON.parse(json); ver = D.ver; } pinta(); }
+/* tema, letra, pantalla de inicio y secciones apagadas: se leen de localStorage (hacen falta antes de pintar) y su copia va en
+   D.aj.pref, que viaja con la cuenta. Los permisos y avisos ya cerrados son de cada celular: esos no viajan. */
+const PREFS = ['tema', 'letra', 'inicio', 'secciones-off'];
+function guardaPref(k, v) {
+  localStorage.setItem(k, v);
+  D = JSON.parse(N.guardarAjustes(JSON.stringify({ pref: Object.assign({}, D.aj.pref, { [k]: v }) }))); ver = D.ver;
+}
+/** pone aquí las de la cuenta si cambiaron */
+function bajaPrefs() {
+  const p = D.aj.pref || {}, n = PREFS.filter(k => typeof p[k] === 'string' && p[k] !== localStorage.getItem(k));
+  if (!n.length) return;
+  n.forEach(k => localStorage.setItem(k, p[k]));
+  aplicaTema(); aplicaSecciones(); aplicaLetra();
+  if (seccionesOff().includes(vista)) ir('hoy');
+}
+/** las que ya estaban en el celular y la cuenta no tiene. Solo después de sincronizar: antes taparía lo más nuevo de otro celular */
+function subePrefs() {
+  const p = D.aj.pref || {}, f = PREFS.filter(k => p[k] === undefined && localStorage.getItem(k) !== null);
+  if (f.length) { D = JSON.parse(N.guardarAjustes(JSON.stringify({ pref: Object.assign({}, p, Object.fromEntries(f.map(k => [k, localStorage.getItem(k)]))) }))); ver = D.ver; }
+}
+function aplicaLetra() { const z = localStorage.getItem('letra') || '1', e = document.documentElement.style; e.zoom = z; e.setProperty('--z', z); }
 function guarda(t) { usar(N.guardarTarea(JSON.stringify(t))); }
 
 function ordenar(l) {
@@ -184,7 +205,7 @@ function ordenar(l) {
 // ---------- pantallas ----------
 let vista = 'hoy';
 const VISTAS = { hoy: 'vHoy', hechas: 'vHechas', ajustes: 'vAjustes', logros: 'vLogros', mente: 'vMente', gym: 'vGym', resenas: 'vResenas' };
-/* secciones de la barra de abajo que se pueden apagar en Ajustes. Pendientes y Reseñas siempre están. Se guarda en el celular, como el tema */
+/* secciones de la barra de abajo que se pueden apagar en Ajustes. Pendientes y Reseñas siempre están. Se guarda con guardaPref, como el tema */
 const SECCIONES = [['gym', 'Gym', 'Entrenos, pasos, comida y peso'], ['mente', 'Mente', 'Juegos de memoria'], ['logros', 'Logros', 'Puntos, niveles y premios']];
 const seccionesOff = () => { try { return JSON.parse(localStorage.getItem('secciones-off')) || []; } catch (e) { return []; } };
 function aplicaSecciones() {
@@ -195,7 +216,7 @@ function aplicaSecciones() {
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-seccion]'); if (!b) return;
   const k = b.dataset.seccion, o = seccionesOff();
-  localStorage.setItem('secciones-off', JSON.stringify(o.includes(k) ? o.filter(x => x !== k) : o.concat(k)));
+  guardaPref('secciones-off', JSON.stringify(o.includes(k) ? o.filter(x => x !== k) : o.concat(k)));
   aplicaSecciones(); pinta(); });
 let antesAjustes = 'hoy';   // a dónde vuelve la flecha de Ajustes
 function ir(v) {
@@ -350,7 +371,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) apli
 const selectorTema = () => `<div class="temas">${[['auto', 't-auto', 'Automático', 'oscuro de noche', 'reloj'], ['claro', 't-claro', 'Claro', 'siempre', 'sun'], ['oscuro', 't-osc', 'Oscuro', 'siempre', 'moon']]
     .map(([k, c, t, sub, ic]) => `<button class="${c}${temaElegido() === k ? ' on' : ''}" data-tema="${k}" aria-pressed="${temaElegido() === k}"><i>${icoSvg(ic)}</i>${t}<small>${sub}</small></button>`).join('')}</div>`;
 document.addEventListener('click', e => { const b = e.target.closest('.temas [data-tema]'); if (!b) return;
-  localStorage.setItem('tema', b.dataset.tema); aplicaTema(); if (vista === 'ajustes') pinta(); });
+  guardaPref('tema', b.dataset.tema); aplicaTema(); if (vista === 'ajustes') pinta(); });
 
 // ---------- hojas ----------
 let hojaAbierta = null, hojaFija = false;
@@ -586,7 +607,7 @@ window.atras = () => {
 // si algo cambió desde un aviso (Hecho / Posponer), se ve al instante
 function refrescar(forzar) {
   const v = +N.version();
-  if (forzar || v !== ver) { D = JSON.parse(N.datos()); ver = D.ver; if (libre()) pinta(); }
+  if (forzar || v !== ver) { D = JSON.parse(N.datos()); ver = D.ver; bajaPrefs(); if (libre()) pinta(); }
 }
 setInterval(() => { if (!document.hidden) refrescar(); }, 1500);
 const libre = () => !hojaAbierta && $('juego').hidden && $('panel').hidden && $('sesion').hidden;
@@ -698,6 +719,7 @@ window.alCelulares = r => {
   if (hojaAbierta && $('cListo')) { $('hoja').innerHTML = html; montar($('hoja')); } else abreHoja(html, montar);
 };
 window.alNube = r => {
+  if (!r.error && cuentaDe().conectada) { D = JSON.parse(N.datos()); ver = D.ver; bajaPrefs(); subePrefs(); }
   if (r.llego) { recargar = true; sessionStorage.setItem('nota-act', 'llegaron cambios de tu cuenta'); }
   else if (vista === 'ajustes' && libre()) pinta();
 };
@@ -807,6 +829,6 @@ if (sessionStorage.getItem('nota-act')) { const n = sessionStorage.getItem('nota
 addEventListener('pagehide', () => { try { sessionStorage.setItem('lugar', JSON.stringify({ v: vista, y: scrollY })); } catch (e) { } });
 { let l = null; try { l = JSON.parse(sessionStorage.getItem('lugar') || 'null'); } catch (e) { }
   sessionStorage.removeItem('lugar');
-  aplicaSecciones(); ir(l && VISTAS[l.v] ? l.v : localStorage.getItem('inicio') || 'hoy');
+  bajaPrefs(); aplicaSecciones(); ir(l && VISTAS[l.v] ? l.v : localStorage.getItem('inicio') || 'hoy');
   if (l && l.y) requestAnimationFrame(() => requestAnimationFrame(() => scrollTo(0, l.y))); }
 if (!localStorage.getItem('pidio')) { localStorage.setItem('pidio', '1'); try { if (JSON.parse(N.permisos()).notis === false) N.pedirNotis(); } catch (e) { } }

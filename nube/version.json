@@ -1,7 +1,7 @@
 {
- "web": 48,
+ "web": 49,
  "apk": 18,
- "nota": "Rediseño: más fácil de navegar, letra nueva, votos en las respuestas y halar para recargar",
+ "nota": "Tema, letra, inicio y secciones se guardan en tu cuenta",
  "archivos": [
   "ajustes.js",
   "alerta.css",
