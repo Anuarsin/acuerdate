@@ -181,7 +181,7 @@ function pintaGym() {
     <button class="tarjeta h-semana" data-h="calendario">
       <div class="h-fila-tit"><b>Mi semana</b><span>${nDias} de ${metaSem} días <svg class="ff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></div>
       <div class="h-dias">${dias}</div>
-      ${resumenSemana()}
+      ${resumenSemana()}${casaSemana()}
     </button>
 
     ${tarjetaPlan()}
@@ -231,13 +231,14 @@ function tarjetaDia(f, enPanel) {
     ${hechos.length ? `<ul class="h-lista">${hechos.map(fila).join('')}</ul>` : ''}
     ${otras.map(o => `<button class="h-otra" data-gses="${G.ses.indexOf(o)}">${icoSvg('reloj')} ${esc(o.nom || 'Entrenamiento en vivo')}: ${(o.ej || []).length} ejercicios, ${Math.round((o.fin - o.ini) / 60000)} min</button>`).join('')}
     ${s && (s.cardio || []).length ? `<div class="h-cardio">${s.cardio.map((c, i) => `<span>${icoSvg('cardio')} ${G_CI[c.a][1]} ${c.min} min · ${c.kcal} kcal <button data-hcq="${i}" data-f="${f}" aria-label="Quitar">×</button></span>`).join('')}</div>` : ''}
+    ${casaDia(f)}
     ${pendientes.length ? `<p class="h-sub">${extra.length && !(plan && (plan.ej || []).length) ? (hechos.length ? 'Te falta' : 'Lo mismo que la última vez, con un poco más') : hechos.length ? 'Te falta de tu rutina' : G.rutModo === 'orden' ? 'Te toca ' + letra(plan.i) : 'Tu rutina de ' + DSEMG[diaSem(f)].toLowerCase()}</p>
       <ul class="h-lista pend">${pendientes.map(id => `<li><button class="h-ej" data-hej="${id}" data-f="${f}">${gFoto(id, 'g-mini')}<span><b>${esc(EJI[id].n)}</b><small>${primeraVez(id) ? 'Primera vez' : esc(conU(uPesas(), () => sugCorta(sugerirAntes(id, f))))}</small></span><em>Anotar</em></button>
         <button class="h-x" data-hquita="${id}" data-f="${f}" aria-label="No lo hice hoy">×</button></li>`).join('')}</ul>` : ''}
     ${rep ? `<button class="h-repite" data-hrepite="${rep.ses.id}">${icoSvg('nuevo')}<span><b>Repetir lo ${(fl => fl === 'ayer' ? 'de ayer' : 'del ' + fl)(fechaLarga(ymd(rep.ses.ini)).toLowerCase())}</b><small>${rep.ids.length} ${rep.ids.length === 1 ? 'ejercicio' : 'ejercicios'}: ${rep.ids.slice(0, 3).map(id => esc(EJI[id].n)).join(', ')}${rep.ids.length > 3 ? '…' : ''}. Con el peso para subir.</small></span></button>` : ''}
-    ${!hechos.length && !pendientes.length && !gs.length && !rep ? `<p class="h-vacio">${f === hoyF() ? 'Cuando vayas al gym, anota aquí lo que levantas: a las 9 am, a las 9 pm o cuando quieras.' : 'Este día no anotaste nada.'}</p>` : ''}
+    ${!hechos.length && !pendientes.length && !gs.length && !rep && !casaDe(f).length ? `<p class="h-vacio">${f === hoyF() ? 'Cuando vayas al gym, anota aquí lo que levantas: a las 9 am, a las 9 pm o cuando quieras.' : 'Este día no anotaste nada.'}</p>` : ''}
     ${pasado ? `<button class="h-agregar" data-hnuevo="${f}" aria-label="Agregar un ejercicio a este día">${icoSvg('plus')}</button>` : listo ? rutinaLista(s, f) : `<div class="h-btns"><button class="btn btn-tinta" data-hnuevo="${f}">+ Anotar ejercicio</button>
-      <button class="btn btn-claro" data-hmas="${f}" aria-label="Más: músculos o cardio">Más</button></div>${f === hoyF() && hayAlgo(s) ? `<button class="btn h-termine" data-hlisto="${f}">${icoSvg('check')} Ya terminé la rutina</button>` : ''}`}
+      <button class="btn btn-claro" data-hmas="${f}" aria-label="Más: músculos, cardio o en casa">Más</button></div>${f === hoyF() && hayAlgo(s) ? `<button class="btn h-termine" data-hlisto="${f}">${icoSvg('check')} Ya terminé la rutina</button>` : ''}`}
     ${quita.length && !listo ? `<button class="enlace h-dev" data-hdev="${f}">Volver a mostrar ${quita.length === 1 ? '1 ejercicio quitado' : quita.length + ' ejercicios quitados'}</button>` : ''}
     ${s && (hechos.length || marcados.length || (s.cardio || []).length) ? `<button class="enlace rojo h-borrar" data-hborra="${f}">${icoSvg('basura')} Borrar todo lo de este día</button>` : ''}`;
 }
@@ -716,11 +717,12 @@ function hojaMas() {
     <button class="chip" data-mas="ej">${icoSvg('pesa')}<span>Ejercicio<small>pesos y repeticiones de hoy</small></span></button>
     <button class="chip" data-mas="mus">${icoSvg('calendario')}<span>Solo músculos<small>registro rápido del día</small></span></button>
     <button class="chip" data-mas="cardio">${icoSvg('cardio')}<span>Cardio<small>correr, bici, nadar…</small></span></button>
+    <button class="chip" data-mas="casa">${icoSvg('casa')}<span>En casa<small>unas flexiones, abdominales… no cuenta como día de gym</small></span></button>
     <button class="chip" data-mas="comida">${icoSvg('utensils')}<span>Comida<small>desayuno, almuerzo, cena, extras</small></span></button>
     <button class="chip" data-mas="peso">${icoSvg('bascula')}<span>Mi peso de hoy<small>con todo tu historial</small></span></button>
     ${G.activa ? `<button class="chip" data-mas="vivo">${icoSvg('reloj')}<span>Entrenamiento en vivo abierto<small>toca para seguirlo o terminarlo</small></span></button>` : ''}</div>`, h => {
     h.onclick = e => { const b = e.target.closest('[data-mas]'); if (!b) return; cierraHoja(); const f = hoyF();
-      ({ ej: () => elegirEj(f), mus: () => hojaMusculos(f), cardio: () => cardioDia(f), peso: () => pesoHist(), comida: () => comida(), vivo: () => G.activa ? abreSesion() : hojaEmpezar() })[b.dataset.mas](); };
+      ({ ej: () => elegirEj(f), mus: () => hojaMusculos(f), cardio: () => cardioDia(f), casa: () => hojaCasa(f), peso: () => pesoHist(), comida: () => comida(), vivo: () => G.activa ? abreSesion() : hojaEmpezar() })[b.dataset.mas](); };
   });
 }
 function cardioDia(f) { hojaCardio(c => { const x = diaLibre(f, true); x.cardio = (x.cardio || []).concat(c); cierraDia(x); gGuardar(); refrescaDia(f); toast('Cardio anotado: ' + c.kcal + ' kcal'); }); }
@@ -743,8 +745,9 @@ document.addEventListener('click', e => {
   else if (d.hmas) { const f = d.hmas;
     abreHoja(`<h2>Agregar a ${f === hoyF() ? 'hoy' : fechaLarga(f).toLowerCase()}</h2><div class="chips grandes h-mas">
       <button class="chip" data-x="mus">${icoSvg('calendario')}<span>Solo músculos<small>si no quieres anotar cada ejercicio</small></span></button>
-      <button class="chip" data-x="cardio">${icoSvg('cardio')}<span>Cardio<small>caminadora, bici, correr…</small></span></button></div>`, h => {
-      h.onclick = e => { const x = e.target.closest('[data-x]'); if (!x) return; cierraHoja(); x.dataset.x === 'mus' ? hojaMusculos(f) : cardioDia(f); }; }); }
+      <button class="chip" data-x="cardio">${icoSvg('cardio')}<span>Cardio<small>caminadora, bici, correr…</small></span></button>
+      <button class="chip" data-x="casa">${icoSvg('casa')}<span>En casa<small>unas flexiones, abdominales… no cuenta como día de gym</small></span></button></div>`, h => {
+      h.onclick = e => { const x = e.target.closest('[data-x]'); if (!x) return; cierraHoja(); ({ mus: () => hojaMusculos(f), cardio: () => cardioDia(f), casa: () => hojaCasa(f) })[x.dataset.x](); }; }); }
   else if (d.hcar) cardioDia(d.hcar);
   else if (d.hquita) { const x = diaLibre(d.f, true); x.quita = (x.quita || []).concat(d.hquita); cierraDia(x); gGuardar(); refrescaDia(d.f); toast('Quitado solo de ' + fechaLarga(d.f).toLowerCase()); }
   else if (d.hlisto) terminaRutina(d.hlisto);
