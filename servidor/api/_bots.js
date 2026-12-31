@@ -1,4 +1,5 @@
 // Los 1000 bots: cómo es cada uno, cuándo llega a una reseña y qué vota. Todo se calcula aquí, sin base de datos ni IA.
+// Lo que sienten por cada persona está en _alma.js y cómo hablan en _voz.js.
 import crypto from 'node:crypto';
 
 export const TOTAL = 1000;
@@ -33,51 +34,59 @@ export function llegaron(ms) {
   return h >= 72 ? TOTAL : Math.min(TOTAL, Math.floor(TOTAL * (1 - Math.exp(-((h / 2.48) ** .6625)))));
 }
 
+// Lo que pesa al votar, en orden: qué tan buena es la idea (juicio de la IA), sus gustos y lo que siente por quien la escribió.
+// El azar solo desempata: algo bueno sube y algo malo baja, aunque cada bot tenga su propio criterio.
+const inclina = ap => { const p = Math.min(Math.max(ap, 4), 96) / 100; return Math.log(p / (1 - p)) * 1.2; };
+const animoDelDia = (mania, c) => (azar(`${c.bot}:dia:${c.dia}`) - .5) * (mania === 'cambiante' ? 1.6 : .4);
+function decide(x, mania, s, c) {
+  if (mania === 'seguidor' && c.arriba + c.abajo >= 10) x += (c.arriba / (c.arriba + c.abajo) - .5) * 4;
+  if (mania === 'contrario' && azar(s + ':contra') < .5) x = -x * .6;
+  return azar(s + ':voto') < 1 / (1 + Math.exp(-x)) ? 1 : -1;
+}
+// si el texto habla de alguien (los bots lo hacen), pesa lo que siente por esa persona: a favor le gusta a sus fans, en contra a sus haters
+const porQuien = (juicio, c) => ({ favor: 1, contra: -1 }[juicio.hacia] || 0) * (c.sobre || 0) / 100 * 2.6;
+
 // juicio de la IA (una vez por reseña) + forma de ser del bot → 1 arriba, -1 abajo, 0 la ignora.
-// c: { bot, resena, dia, largo, foto, arriba, abajo }, lo que el bot ve al llegar. Todo son cuentas: 1000 bots tardan milisegundos.
+// c: { bot, resena, dia, largo, foto, arriba, abajo, autor, sobre }; autor y sobre: su opinión (-100 a 100) de quien escribe y de quien se habla
 export function vota(rasgos, juicio, c) {
   const { temas, animo, novedad, ganas, mania } = rasgos, leGusta = juicio.temas.some(t => temas.includes(t)), s = `${c.bot}:${c.resena}`;
-  const humor = (azar(`${c.bot}:dia:${c.dia}`) - .5) * (mania === 'cambiante' ? 3 : .8);   // unos días está de buenas y otros no
+  const op = c.autor || 0, fuerte = Math.max(Math.abs(op), juicio.hacia && juicio.hacia !== 'nada' ? Math.abs(c.sobre || 0) : 0) / 100;
 
-  let interes = ganas + (leGusta ? .35 : 0) + (juicio.temas.includes('dinero') ? .2 : 0) + humor * .1;
-  if (juicio.relacion === 'poco') interes -= .3;
+  let interes = ganas + (leGusta ? .35 : 0) + (juicio.temas.includes('dinero') ? .2 : 0) + fuerte * .4;
+  if (juicio.relacion === 'poco') interes -= .2;
+  if (juicio.relacion === 'no') interes -= .15;   // charla: también se lee, pero menos
   if (c.largo > 350) interes -= mania === 'flojo' ? .6 : .08;
   if (mania === 'callado') interes *= .25;
   if (mania === 'metido') interes = Math.max(interes, .85);
-  if (juicio.relacion === 'no') interes = mania === 'metido' ? .55 : mania === 'callado' ? 0 : .04;   // fuera de lugar: casi todos la ignoran
+  if (juicio.tipo === 'spam') interes *= .15;
+  if (juicio.repite) interes *= .4;   // eso ya lo leyeron
   if (azar(s + ':interes') > Math.min(interes, .95)) return 0;
 
-  const ap = Math.min(Math.max(juicio.apoyo, 4), 94) / 100;
-  let x = Math.log(ap / (1 - ap)) * .85 + humor + (azar(`${c.resena}:suerte`) - .5) * .6;
-  if (juicio.tipo === 'agregar') x += novedad * 1.1;
-  if (juicio.tipo === 'quitar') x -= novedad * .9 + (leGusta ? .8 : 0);
-  if (juicio.tipo === 'arreglar') x += (leGusta ? .5 : 0) - animo * .4;
-  if (juicio.tipo === 'elogio') x += animo * 1.2 + (leGusta ? .4 : 0);
-  if (juicio.tipo === 'queja') x -= animo * 1.4;
-  if (mania === 'desconfiado' && (juicio.tipo === 'arreglar' || juicio.tipo === 'queja')) x += c.foto ? .9 : -1.6;
-  if (mania === 'seguidor' && c.arriba + c.abajo >= 10) x += (c.arriba / (c.arriba + c.abajo) - .5) * 5;
-  if (mania === 'contrario') x = -x * .8;
-  return azar(s + ':voto') < 1 / (1 + Math.exp(-x)) ? 1 : -1;
+  let x = inclina(juicio.apoyo) + animoDelDia(mania, c) + op / 100 * 1.2 + porQuien(juicio, c);
+  if (juicio.tipo === 'agregar') x += novedad * .7;
+  if (juicio.tipo === 'quitar') x -= novedad * .6 + (leGusta ? .8 : 0);
+  if (juicio.tipo === 'arreglar') x += (leGusta ? .5 : 0) - animo * .3;
+  if (juicio.tipo === 'elogio') x += animo * .7 + (leGusta ? .4 : 0);
+  if (juicio.tipo === 'queja') x -= animo * .8;
+  if (mania === 'desconfiado' && (juicio.tipo === 'arreglar' || juicio.tipo === 'queja')) x += c.foto ? .6 : -.9;
+  return decide(x, mania, s, c);
 }
 
 // una respuesta la lee cerca de un tercio de los bots, y solo los que ya vieron la reseña
 export const TOTAL_RESP = 300;
 export const llegaronResp = ms => Math.floor(llegaron(ms) * TOTAL_RESP / TOTAL);
-// igual que vota(), pero pesa lo que él votó en la reseña: apoya a quien piensa como él.
-// juicio: { postura: apoya | contradice | aparte (respecto a la reseña), apoyo } · c: { bot, respuesta, dia, resena: su voto en la reseña, arriba, abajo }
+// igual que vota(), pero pesa lo que él votó en aquello que contesta: apoya a quien piensa como él.
+// juicio: { postura: apoya | contradice | aparte, apoyo, trato, hacia } · c: { bot, respuesta, dia, previo: su voto en lo que contesta, arriba, abajo, autor, sobre }
 export function votaResp(rasgos, juicio, c) {
-  const { animo, ganas, mania } = rasgos, s = `${c.bot}:r${c.respuesta}`;
-  const humor = (azar(`${c.bot}:dia:${c.dia}`) - .5) * (mania === 'cambiante' ? 3 : .8);
-  let interes = ganas * .8 + (c.resena ? .25 : -.1);
-  if (juicio.postura === 'aparte') interes -= .3;
+  const { ganas, mania } = rasgos, s = `${c.bot}:r${c.respuesta}`, op = c.autor || 0;
+  let interes = ganas * .8 + (c.previo ? .25 : -.1) + Math.abs(op) / 100 * .3;
+  if (juicio.postura === 'aparte') interes -= .15;
+  if (juicio.repite) interes *= .4;
   if (mania === 'callado') interes *= .25;
   if (mania === 'metido') interes = Math.max(interes, .8);
   if (azar(s + ':interes') > Math.min(interes, .95)) return 0;
-  const ap = Math.min(Math.max(juicio.apoyo, 4), 94) / 100;
-  let x = Math.log(ap / (1 - ap)) * .85 + humor + animo * .3 + (azar(`r${c.respuesta}:suerte`) - .5) * .6;
-  if (juicio.postura === 'apoya') x += c.resena * 1.5;
-  if (juicio.postura === 'contradice') x -= c.resena * 1.5;
-  if (mania === 'seguidor' && c.arriba + c.abajo >= 10) x += (c.arriba / (c.arriba + c.abajo) - .5) * 5;
-  if (mania === 'contrario') x = -x * .8;
-  return azar(s + ':voto') < 1 / (1 + Math.exp(-x)) ? 1 : -1;
+  let x = inclina(juicio.apoyo) + animoDelDia(mania, c) + op / 100 * 1.2 + porQuien(juicio, c);
+  if (juicio.postura === 'apoya') x += c.previo * 1.5;
+  if (juicio.postura === 'contradice') x -= c.previo * 1.5;
+  return decide(x, mania, s, c);
 }
