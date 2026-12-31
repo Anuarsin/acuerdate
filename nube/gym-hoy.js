@@ -30,9 +30,11 @@ function diaLibre(f, crear) {
   }
   return s;
 }
+const hayAlgo = s => !!s && !!(s.ej.length || (s.mus || []).length || (s.cardio || []).length);
 function cierraDia(s) {   // calcula nombre, calorías y volumen; borra el día si quedó vacío
   s.ej = s.ej.filter(x => x.s.length); s.mus = s.mus || []; s.quita = s.quita || [];
   if (!s.ej.length && !(s.cardio || []).length && !s.mus.length && !s.quita.length) { G.ses.splice(G.ses.indexOf(s), 1); return; }
+  if (!hayAlgo(s)) delete s.listo;
   const series = s.ej.reduce((t, x) => t + x.s.length, 0), minC = (s.cardio || []).reduce((t, c) => t + c.min, 0);
   if (ymd(s.ini) === hoyF()) s.fin = Math.max(s.fin || 0, Date.now());
   s.min = Math.round(series * 3 + minC);   // ~3 min por serie con descanso
@@ -213,7 +215,8 @@ function tarjetaDia(f, enPanel) {
   const hechos = s ? s.ej : [], ids = hechos.map(x => x.id);
   const pasado = f < hoyF();
   const extra = G.repite && G.repite.f === f ? G.repite.ids : [];
-  const pendientes = pasado ? [] : [...new Set([...(plan && plan.ej ? plan.ej : []), ...extra])].filter(id => EJI[id] && !ids.includes(id) && !quita.includes(id));
+  const listo = f === hoyF() && !!(s && s.listo) && hayAlgo(s);   // tocó "Ya terminé la rutina"
+  const pendientes = pasado || listo ? [] : [...new Set([...(plan && plan.ej ? plan.ej : []), ...extra])].filter(id => EJI[id] && !ids.includes(id) && !quita.includes(id));
   const rep = !pasado && f === hoyF() && !hechos.length && !pendientes.length ? ultimoDia(plan) : null;
   const gs = gruposDia(f), marcados = (s && s.mus) || [];
   const fila = x => `<li><button class="h-ej" data-hej="${x.id}" data-f="${f}">${gFoto(x.id, 'g-mini')}<span><b>${esc(EJI[x.id] ? EJI[x.id].n : x.id)}</b>
@@ -233,10 +236,22 @@ function tarjetaDia(f, enPanel) {
         <button class="h-x" data-hquita="${id}" data-f="${f}" aria-label="No lo hice hoy">×</button></li>`).join('')}</ul>` : ''}
     ${rep ? `<button class="h-repite" data-hrepite="${rep.ses.id}">${icoSvg('nuevo')}<span><b>Repetir lo ${(fl => fl === 'ayer' ? 'de ayer' : 'del ' + fl)(fechaLarga(ymd(rep.ses.ini)).toLowerCase())}</b><small>${rep.ids.length} ${rep.ids.length === 1 ? 'ejercicio' : 'ejercicios'}: ${rep.ids.slice(0, 3).map(id => esc(EJI[id].n)).join(', ')}${rep.ids.length > 3 ? '…' : ''}. Con el peso para subir.</small></span></button>` : ''}
     ${!hechos.length && !pendientes.length && !gs.length && !rep ? `<p class="h-vacio">${f === hoyF() ? 'Cuando vayas al gym, anota aquí lo que levantas: a las 9 am, a las 9 pm o cuando quieras.' : 'Este día no anotaste nada.'}</p>` : ''}
-    ${pasado ? `<button class="h-agregar" data-hnuevo="${f}" aria-label="Agregar un ejercicio a este día">${icoSvg('plus')}</button>` : `<div class="h-btns"><button class="btn btn-tinta" data-hnuevo="${f}">+ Anotar ejercicio</button>
-      <button class="btn btn-claro" data-hmas="${f}" aria-label="Más: músculos o cardio">Más</button></div>`}
-    ${quita.length ? `<button class="enlace h-dev" data-hdev="${f}">Volver a mostrar ${quita.length === 1 ? '1 ejercicio quitado' : quita.length + ' ejercicios quitados'}</button>` : ''}
+    ${pasado ? `<button class="h-agregar" data-hnuevo="${f}" aria-label="Agregar un ejercicio a este día">${icoSvg('plus')}</button>` : listo ? rutinaLista(s, f) : `<div class="h-btns"><button class="btn btn-tinta" data-hnuevo="${f}">+ Anotar ejercicio</button>
+      <button class="btn btn-claro" data-hmas="${f}" aria-label="Más: músculos o cardio">Más</button></div>${f === hoyF() && hayAlgo(s) ? `<button class="btn h-termine" data-hlisto="${f}">${icoSvg('check')} Ya terminé la rutina</button>` : ''}`}
+    ${quita.length && !listo ? `<button class="enlace h-dev" data-hdev="${f}">Volver a mostrar ${quita.length === 1 ? '1 ejercicio quitado' : quita.length + ' ejercicios quitados'}</button>` : ''}
     ${s && (hechos.length || marcados.length || (s.cardio || []).length) ? `<button class="enlace rojo h-borrar" data-hborra="${f}">${icoSvg('basura')} Borrar todo lo de este día</button>` : ''}`;
+}
+/* hoy ya terminado: resumen de lo hecho y la salida por si faltaba algo */
+function rutinaLista(s, f) {
+  const n = s.ej.length, sets = s.ej.reduce((t, x) => t + x.s.length, 0);
+  const datos = [n && `${n} ${n === 1 ? 'ejercicio' : 'ejercicios'}`, sets && `${sets} ${sets === 1 ? 'serie' : 'series'}`].filter(Boolean).join(' · ');
+  return `<div class="h-listo" role="status">${icoSvg('check')}<span><b>Rutina terminada</b>${datos ? `<small>${datos}</small>` : ''}</span><button data-hsigue="${f}">Seguir anotando</button></div>`;
+}
+function terminaRutina(f) {
+  const s = diaLibre(f); if (!hayAlgo(s)) return;
+  if (G.rutModo === 'orden' && s.rut == null) { const pl = planDe(f); if (pl) s.rut = pl.i; }   // para que la próxima vez toque la siguiente
+  s.listo = Date.now(); reposo = null; tickReposo();
+  cierraDia(s); gGuardar(); refrescaDia(f); toast('¡Rutina terminada!');
 }
 /* borrar un día completo, con doble confirmación */
 function borrarDia(f) {
@@ -732,6 +747,8 @@ document.addEventListener('click', e => {
       h.onclick = e => { const x = e.target.closest('[data-x]'); if (!x) return; cierraHoja(); x.dataset.x === 'mus' ? hojaMusculos(f) : cardioDia(f); }; }); }
   else if (d.hcar) cardioDia(d.hcar);
   else if (d.hquita) { const x = diaLibre(d.f, true); x.quita = (x.quita || []).concat(d.hquita); cierraDia(x); gGuardar(); refrescaDia(d.f); toast('Quitado solo de ' + fechaLarga(d.f).toLowerCase()); }
+  else if (d.hlisto) terminaRutina(d.hlisto);
+  else if (d.hsigue) { const x = diaLibre(d.hsigue); if (x) { delete x.listo; gGuardar(); } refrescaDia(d.hsigue); }
   else if (d.hborra) borrarDia(d.hborra);
   else if (d.hrut) hojaRut(d.hrut);
   else if (d.hdev) { const x = diaLibre(d.hdev); if (x) { x.quita = []; cierraDia(x); gGuardar(); } refrescaDia(d.hdev); }

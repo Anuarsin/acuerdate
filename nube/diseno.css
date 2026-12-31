@@ -330,3 +330,11 @@ html[data-tema="oscuro"] .h-hoy, html[data-tema="oscuro"] .h-logro, html[data-te
 .h-dias .hoy i { outline-offset: 0; }
 .hoja .dos { align-items: end; } .hoja .chips + .campo { margin-top: 20px; }
 .hoja .h-paso { padding: 0; }
+
+/* gym: "Ya terminé la rutina" */
+.h-hoy .h-termine { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin-top: 10px; background: transparent; color: var(--tinta); border: 2px solid var(--hecho); }
+.h-termine .ico-l, .h-listo .ico-l { width: 22px; height: 22px; flex: none; color: var(--hecho); }
+.h-listo { display: flex; align-items: center; gap: 12px; margin-top: 16px; padding: 12px 14px; border: 2px solid var(--hecho); border-radius: 16px; color: var(--tinta); }
+.h-listo span { flex: 1; min-width: 0; } .h-listo b, .h-listo small { display: block; } .h-listo small { color: var(--tenue); font-size: 14px; }
+.h-listo button { flex: none; min-height: 44px; padding: 0 4px; color: var(--tinta); font-size: 14px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.h-termine + .enlace, .h-listo + .enlace { margin-top: 8px; }

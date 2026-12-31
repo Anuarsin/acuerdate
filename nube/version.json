@@ -1,7 +1,7 @@
 {
- "web": 51,
+ "web": 52,
  "apk": 19,
- "nota": "Ya puedes votar tus propias reseñas y respuestas",
+ "nota": "Gym: botón \"Ya terminé la rutina\"",
  "archivos": [
   "ajustes.js",
   "alerta.css",
