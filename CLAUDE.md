@@ -2,13 +2,6 @@
 
 App Android de recordatorios (+ gym, mente, logros). Carpetas: `android/` (Java nativo), `www/` (pantalla en WebView), `nube/` (lo que bajan los celulares), `servidor/` (API de cuentas), `fuente/` (armadores y datos). Ver LEEME.txt.
 
-## PENDIENTE: publicar las reseñas (nota de Kevin, 30-dic-2026, corregida)
-- Actions está en cola por una falla de GitHub, no por la cuenta de Anuarsin ni por el código. GitHub confirmó a las 20:53 UTC que también afecta a las máquinas normales (`ubuntu-latest`) y que se recupera de a poco: https://www.githubstatus.com
-- La primera versión de esta nota culpaba a la cuenta porque el mismo commit sí compiló en `kevvj/acuerdate`; eso solo muestra que el retraso no les pega a todos los repos por igual. No hay que tocar Billing ni ajustes.
-- Qué hacer: esperar la compilación en cola (52839825992). No cancelarla ni lanzar otras: arma APK y pantalla juntas. No publicar a mano ni tocar `nube/`.
-- Solo si GitHub da la falla por resuelta y sigue en cola: cancelarla, correr `gh workflow run apk.yml --ref main` y, si tampoco arranca, ahí sí mirar la cuenta.
-- Listo cuando `nube/version.json` tenga apk 18 y web 47 o más. Entonces borrar esta sección.
-
 ## Cómo se publica (todo automático desde `main`)
 - Cada push a `main` que toque la app es una **versión nueva**. Actions (`.github/workflows/apk.yml`) la publica sola en `nube/`; no hace falta correr `fuente/publicar.py`.
 - Las versiones son **números** en `nube/version.json`, y solo suben:
@@ -41,6 +34,6 @@ App Android de recordatorios (+ gym, mente, logros). Carpetas: `android/` (Java 
 - Íconos de Fontfine: trazo fino en general; dos tonos (`icoDuo`, `www/duo.js`) en títulos, Ajustes y pestaña activa.
 
 ## Cómo trabajamos
-- Temporal, mientras GitHub Actions falla: la app aparte "Acuérdate prueba" baja sola la pantalla de `dev` desde el servidor (`servidor/prueba.sh`, ruta `/prueba/`), en ~1 min. La app de verdad no pasa por ahí.
+- La app aparte "Acuérdate prueba" baja sola la pantalla de `dev` desde el servidor (`servidor/prueba.sh`, ruta `/prueba/`), en ~1 min. La app de verdad no pasa por ahí.
 - Lo que se está haciendo va a la rama `dev` (no publica la app de verdad ni toca la API); cuando está probado pasa a `main`.
 - Cambios en ramas y PR a `main`; Actions compila la APK en cada PR para ver que no se rompe.
