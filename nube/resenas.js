@@ -45,15 +45,15 @@ const rzMio = p => !!RZ.yo && RZ.yo.id === p.id;
 
 // ---------- lista ----------
 function rzCarta(r, entera) {
-  const mio = rzMio(r.autor), vot = r.arriba + r.abajo;
+  const vot = r.arriba + r.abajo;
   return `<article class="rz-carta" data-id="${r.id}">
     <header><button class="rz-quien" data-rz="perfil:${r.autor.id}">${rzAvatar(r.autor)}<span><b>${esc(r.autor.nombre)}</b><small>${rzHace(r.creado)}</small></span></button>
       <span class="rz-tipo ${r.tipo}">${rzI(r.tipo)}${RZ_TIPO[r.tipo] || ''}</span></header>
     ${entera ? `<p class="rz-txt">${esc(r.texto)}</p>` : `<button class="rz-txt corto" data-rz="ver:${r.id}">${esc(r.texto)}</button>`}
     ${r.foto ? `<button class="rz-foto" data-rz="${entera ? 'foto:' + r.foto : 'ver:' + r.id}" aria-label="Ver la imagen"><img src="${RZ_FOTO}${r.foto}" alt="Imagen de la reseña" loading="lazy"></button>` : ''}
     <footer>
-      <button class="rz-voto rz-si${r.voto === 1 ? ' on' : ''}" data-rz="votar:${r.id}:1" ${mio ? 'disabled' : ''} aria-pressed="${r.voto === 1}" aria-label="De acuerdo">${rzI('arriba')}<b>${rzNum(r.arriba)}</b></button>
-      <button class="rz-voto rz-no${r.voto === -1 ? ' on' : ''}" data-rz="votar:${r.id}:-1" ${mio ? 'disabled' : ''} aria-pressed="${r.voto === -1}" aria-label="No estoy de acuerdo">${rzI('abajo')}<b>${rzNum(r.abajo)}</b></button>
+      <button class="rz-voto rz-si${r.voto === 1 ? ' on' : ''}" data-rz="votar:${r.id}:1" aria-pressed="${r.voto === 1}" aria-label="De acuerdo">${rzI('arriba')}<b>${rzNum(r.arriba)}</b></button>
+      <button class="rz-voto rz-no${r.voto === -1 ? ' on' : ''}" data-rz="votar:${r.id}:-1" aria-pressed="${r.voto === -1}" aria-label="No estoy de acuerdo">${rzI('abajo')}<b>${rzNum(r.abajo)}</b></button>
       ${entera ? '' : `<button class="rz-resp" data-rz="ver:${r.id}" aria-label="Respuestas">${rzI('comentario')}<b>${r.respuestas}</b></button>`}
       <span class="rz-vistas">${rzI('ojo')}<b>${rzNum(r.vistas)}</b></span>
     </footer>
@@ -192,7 +192,7 @@ function rzVer(id) {
     const una = (x, n) => `<li><div class="rz-r"><button data-rz="perfil:${x.autor.id}" aria-label="Perfil de ${esc(x.autor.nombre)}">${rzAvatar(x.autor, 'chico')}</button><div>
         <b>${esc(x.autor.nombre)}</b><small>${rzHace(x.creado)}</small><p>${esc(x.texto)}</p>
         <span class="rz-acc" data-rid="${x.id}">${x.arriba === undefined ? '' : [[1, 'si', 'arriba', 'De acuerdo'], [-1, 'no', 'abajo', 'No estoy de acuerdo']].map(([v, k, i, t]) =>
-          `<button class="rz-vr rz-${k}${x.voto === v ? ' on' : ''}" data-vota="${x.id}:${v}" ${rzMio(x.autor) ? 'disabled' : ''} aria-pressed="${x.voto === v}" aria-label="${t}">${rzI(i)}<b>${rzNum(x[i])}</b></button>`).join('')}<button data-resp="${x.id}">Responder</button>${rzMio(x.autor) ? `<button data-borra="${x.id}">Borrar</button>` : `<button data-rep="${x.id}">Reportar</button>`}</span></div></div>
+          `<button class="rz-vr rz-${k}${x.voto === v ? ' on' : ''}" data-vota="${x.id}:${v}" aria-pressed="${x.voto === v}" aria-label="${t}">${rzI(i)}<b>${rzNum(x[i])}</b></button>`).join('')}<button data-resp="${x.id}">Responder</button>${rzMio(x.autor) ? `<button data-borra="${x.id}">Borrar</button>` : `<button data-rep="${x.id}">Reportar</button>`}</span></div></div>
       ${hijas[x.id] && n < 40 ? `<ul class="${n < 2 ? '' : 'plano'}">${hijas[x.id].map(y => una(y, n + 1)).join('')}</ul>` : ''}</li>`;
     return `${rzCarta(d.resena, true)}
       <ul class="rz-tira" id="rzTira" aria-label="Últimos votos">${tira(new Set())}</ul>

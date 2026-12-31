@@ -1,7 +1,7 @@
 {
- "web": 50,
+ "web": 51,
  "apk": 19,
- "nota": "Te avisa cuando alguien responde a tu reseña o a tu comentario",
+ "nota": "Ya puedes votar tus propias reseñas y respuestas",
  "archivos": [
   "ajustes.js",
   "alerta.css",
