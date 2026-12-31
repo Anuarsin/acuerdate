@@ -1,7 +1,7 @@
 {
- "web": 49,
- "apk": 18,
- "nota": "Tema, letra, inicio y secciones se guardan en tu cuenta",
+ "web": 50,
+ "apk": 19,
+ "nota": "Te avisa cuando alguien responde a tu reseña o a tu comentario",
  "archivos": [
   "ajustes.js",
   "alerta.css",

@@ -113,6 +113,10 @@ async function rzVivo() {
   if (rzAlVivo) rzAlVivo(r, abierta);
 }
 setInterval(rzVivo, 3000);
+// avisos de que te respondieron: los manda el celular (Respuestas.java); aquí solo se le pide que mire y se le dice qué reseña se está viendo
+let rzAbierta = '';
+function rzMira() { if (!document.hidden && N.mirarRespuestas && conectado()) N.mirarRespuestas($('rzDet') && pilaPanel.length ? rzAbierta : ''); }
+setInterval(rzMira, 30000);
 // las reseñas nuevas de otros aparecen solas
 setInterval(() => { if (!document.hidden && vista === 'resenas' && libre() && N.resenas && conectado() && RZ.l && RZ.l.length <= 20 && !RZ.cargando) rzCarga(false, true); }, 20000);
 
@@ -201,7 +205,7 @@ function rzVer(id) {
     const repinta = () => { if ($('rzDet')) $('rzDet').innerHTML = html(); };
     const aQuien = x => { padre = x ? x.id : null; $('rzA').hidden = !x; $('rzA').innerHTML = x ? `Respondes a <b>${esc(x.autor.nombre)}</b> <button type="button" id="rzNo">Quitar</button>` : ''; if (x) { $('rzNo').onclick = () => aQuien(null); $('rzIn').focus(); } };
     const trae = () => rzPide('ver', { id }).then(r => { if (r) { d = r; rzPone(r.resena); repinta(); } else if (!d && $('rzDet')) $('rzDet').innerHTML = '<div class="vacio"><p>No se pudo abrir esta reseña.</p></div>'; });
-    trae(); rzVivo();
+    rzAbierta = id; trae(); rzVivo(); rzMira();
     rzAlVivo = (r, abierta) => {
       if (!d || abierta !== id || !$('rzTira')) return;
       const x = r.resenas[0]; if (!x) return;
