@@ -202,9 +202,9 @@ public final class Isla {
     private static void fuentes(Context c) {
         if (fTitulo != null) return;
         try {
-            fTitulo = new Typeface.Builder(c.getAssets(), "www/fonts/Bricolage.ttf").setFontVariationSettings("'wght' 700, 'wdth' 88").build();
-            fNegrita = Typeface.createFromAsset(c.getAssets(), "www/fonts/Atkinson-Bold.ttf");
-            fTexto = Typeface.createFromAsset(c.getAssets(), "www/fonts/Atkinson-Regular.ttf");
+            fTitulo = new Typeface.Builder(c.getAssets(), "www/fonts/Figtree.ttf").setFontVariationSettings("'wght' 700").build();
+            fNegrita = fTitulo;
+            fTexto = new Typeface.Builder(c.getAssets(), "www/fonts/Figtree.ttf").setFontVariationSettings("'wght' 400").build();
         } catch (Exception e) { fTitulo = null; }
         if (fTitulo == null) fTitulo = Typeface.DEFAULT_BOLD;
         if (fNegrita == null) fNegrita = Typeface.DEFAULT_BOLD;

@@ -23,11 +23,12 @@ App Android de recordatorios (+ gym, mente, logros). Carpetas: `android/` (Java 
 - Las respuestas también se votan ↑/↓ (`votos_resp`). La IA dice si la respuesta apoya, contradice o va aparte de la reseña; votan hasta 300 bots, solo los que ya vieron la reseña, y pesa lo que votaron en ella (`votaResp`). Los bots siguen sin escribir.
 - Llegan de a poco: 15 % a los 10 min, 42 % a la hora, 83 % a las 6 h, 99 % al día, todos a los 3 días.
 - En vivo: la pantalla pide solo los números (`vivo`) cada 3 s mientras se ven reseñas, y los bots entran cada 3 s.
+- Avisos de «te respondieron» (`Respuestas.java`, acción `avisos`): sin push; pregunta `Vigia` cada ~15 min con la app cerrada y la pantalla cada 30 s. Respeta el silencio nocturno y se apaga con `aj.respuestas`.
 - Con 3 reportes de personas distintas, una reseña o respuesta deja de verse.
 - La app habla por `N.resenas` y elige fotos con `onShowFileChooser`: hace falta la APK que los trae; con una vieja sale "Falta actualizar".
 
 ## Diseño (dic 2026)
-- `www/diseno.css` se carga al final y manda sobre `app.css`: lo visual nuevo va ahí. Se mantienen colores y logo. Letra única: Figtree (`www/letra/`, viaja con la pantalla; `www/fonts/` solo la usa `Isla.java`).
+- `www/diseno.css` se carga al final y manda sobre `app.css`: lo visual nuevo va ahí. Se mantienen colores y logo. Letra única: Figtree (`www/letra/`, viaja con la pantalla; `www/fonts/Figtree.ttf` es la misma para `Isla.java`).
 - Sin degradados. Tarjetas todas lisas del mismo color y los íconos sin fondo: el color va solo en el ícono o en un borde, y solo si dice algo (rojo = principal/urgente, verde = hecho, bronce = avance).
 - La navegación es lo primero: cada sección se parte en pestañas (`segmentos()` en `www/ajustes.js`); las tarjetas del gym dicen su pestaña en `PARTES_GYM` y deben ser hijas directas de `#vGym`.
 - Ajustes es una lista corta de temas (`AJ` en `www/ajustes.js`); cada tema abre su pantalla. Lo avanzado se esconde, no se quita.

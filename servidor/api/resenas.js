@@ -2,6 +2,7 @@
 // Todo lo demás es POST { a: acción, ... } con la ficha de la cuenta:
 //   lista {orden, desde} · ver {id} · votantes {id, valor, desde} · perfil {id?} · nombre {nombre, bio, color}
 //   vivo {ids, id?} → solo números, para refrescar cada 3 s (y los últimos votos de la reseña abierta)
+//   avisos {desde?} → respuestas a lo mío después de esa (sin desde, solo por dónde va)
 //   publicar {tipo, texto, foto?, mini?} · votar {id, valor, que?: 'respuesta'} · responder {id, padre?, texto} · borrar {que, id} · reportar {que, id}
 import crypto from 'node:crypto';
 import { sql, quien, cuerpo, responde } from './_base.js';
@@ -67,6 +68,13 @@ const ACCIONES = {
       WHERE v.resena = ${id} AND v.valor <> 0 ORDER BY v.creado DESC, p.id DESC LIMIT 5` : [];
     const resp = id && l.some(r => String(r.id) === id) ? await sql`SELECT id, arriba, abajo FROM respuestas WHERE resena = ${id} AND NOT oculta ORDER BY id LIMIT 300` : [];
     return { resenas: l.map(r => ({ ...r, id: String(r.id) })), respuestas: resp.map(x => ({ ...x, id: String(x.id) })), ultimos: u.map(p => ({ ...persona(p.id, p.nombre, p.color, p.bot), valor: p.valor })) };
+  },
+  async avisos(yo, b) {
+    const d = num(b.desde), [{ ultima }] = await sql`SELECT coalesce(max(id), 0)::text AS ultima FROM respuestas`;
+    const l = yo && d ? await sql`SELECT x.resena, x.texto, p.nombre, a.autor IS NOT DISTINCT FROM ${yo.id}::bigint AS mia
+      FROM respuestas x JOIN resenas r ON r.id = x.resena JOIN perfiles p ON p.id = x.autor LEFT JOIN respuestas a ON a.id = x.padre
+      WHERE x.id > ${d} AND x.id <= ${ultima} AND x.autor <> ${yo.id} AND NOT x.oculta AND NOT r.oculta AND (r.autor = ${yo.id} OR a.autor = ${yo.id}) ORDER BY x.id DESC LIMIT 20` : [];
+    return { ultima, nuevas: l.reverse().map(x => ({ resena: String(x.resena), nombre: x.nombre, texto: x.texto.slice(0, 200), mia: x.mia })) };
   },
   async votantes(yo, b) {
     const r = await hayResena(num(b.id)), valor = [1, -1, 0].includes(b.valor) ? b.valor : 1;
@@ -146,7 +154,7 @@ const ACCIONES = {
     return { ok: true };
   },
 };
-const LIBRES = ['lista', 'ver', 'vivo', 'votantes', 'perfil', 'nombre'];   // las demás piden haber elegido nombre
+const LIBRES = ['lista', 'ver', 'vivo', 'avisos', 'votantes', 'perfil', 'nombre'];   // las demás piden haber elegido nombre
 
 export default async function handler(req, res) {
   try {

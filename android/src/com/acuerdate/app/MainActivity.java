@@ -183,6 +183,10 @@ public class MainActivity extends Activity implements SensorEventListener {
                 runOnUiThread(new Runnable() { public void run() { web.evaluateJavascript("window.alResenas && alResenas(" + pedido + "," + s + ")", null); } });
             } }).start();
         }
+        /** mira si te respondieron y avisa, menos de la reseña que se está viendo ("" si ninguna) */
+        @JavascriptInterface public void mirarRespuestas(final String abierta) {
+            new Thread(new Runnable() { public void run() { Respuestas.mirar(MainActivity.this, abierta); } }).start();
+        }
         private JSONObject error(String t) { JSONObject r = new JSONObject(); try { r.put("error", t); } catch (Exception ignored) { } return r; }
         @JavascriptInterface public void cuentaSalir() { Cuenta.salir(MainActivity.this); }
         @JavascriptInterface public void cuentaSync() { sincronizarAhora(); }

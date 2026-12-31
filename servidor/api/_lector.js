@@ -6,7 +6,7 @@ const SABEN = `Acuérdate es una app gratis de Android para no olvidar las cosas
 - Pendientes: anotas o dictas algo con su hora y te avisa; si no lo haces, insiste cada vez más. Pantalla completa, widget, plan del día y repaso de la noche. De noche no insiste.
 - Gym: rutinas, series y pesos, marcas, pasos, cardio, comida y calorías, peso, ranking y duelos con amigos, álbum de cartas que se ganan entrenando y se intercambian.
 - Mente: juegos cortos de memoria.
-- Logros: puntos, niveles y premios. También cuenta en la nube, modo oscuro y reseñas.
+- Logros: puntos, niveles y premios. También cuenta en la nube, modo oscuro y reseñas (te avisa si te responden).
 Es para ayudar con recordatorios, ejercicio, comida y memoria. No es red social para charlar, ni tienda, ni banco, ni app de noticias, citas o videos. No cobra ni tiene anuncios, y a la gente le gusta así.`;
 export const SISTEMA = `${SABEN}
 

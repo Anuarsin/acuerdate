@@ -10,7 +10,7 @@ import android.content.Context;
 /**
  * Vigilante de respaldo: Android lo despierta cada ~15 minutos aunque la app esté cerrada.
  * Si una alarma se perdió (algunos celulares las borran para ahorrar batería), lanza los avisos atrasados
- * y vuelve a programar la próxima. Sobrevive a reinicios.
+ * y vuelve a programar la próxima. Sobrevive a reinicios. También mira si te respondieron en las reseñas.
  */
 public class Vigia extends JobService {
     static final int ID = 7;
@@ -28,6 +28,7 @@ public class Vigia extends JobService {
         final Context c = getApplicationContext();
         new Thread(new Runnable() { public void run() {
             try { Motor.canales(c); Motor.alarma(c); } catch (Exception ignored) { }
+            Respuestas.mirar(c, null);
             jobFinished(p, false);
         } }).start();
         return true;

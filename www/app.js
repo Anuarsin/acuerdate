@@ -590,6 +590,7 @@ window.alDictar = txt => { if (txt) { $('iCaptura').value = txt; $('fCaptura').r
 window.alVolver = que => {
   refrescar(true);
   if (!que) return;
+  if (que.startsWith('resena:')) { cierraHoja(); ir('resenas'); return conectado() && N.resenas && rzVer(que.slice(7)); }
   cierraHoja(); if (vista !== 'hoy') ir('hoy');
   if (que === 'nuevo') setTimeout(() => $('iCaptura').focus(), 250);
   else if (que !== 'hoy') { const t = D.tareas.find(x => x.id === que); if (t && !t.hecha) hojaLuego(t); }

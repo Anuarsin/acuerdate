@@ -62,6 +62,7 @@ const AJ = {
     <div class="tarjeta">
       ${sw('Pantalla completa', 'El aviso ocupa la pantalla hasta que elijas «Hecho» o «Posponer»', a, 'data-aj="pantalla"')}
       ${sw('Pendientes siempre a la vista', 'Una notificación fija, sin sonido, con lo que te falta', D.aj.fija, 'data-aj="fija"')}
+      ${N.mirarRespuestas ? sw('Cuando te respondan', 'Si alguien contesta tu reseña o tu comentario. Con la app cerrada puede tardar unos 15 minutos', D.aj.respuestas !== false, 'data-aj="respuestas"') : ''}
     </div>
     <h3 class="aj-h">Probar</h3>
     <div class="tarjeta aj-bots">

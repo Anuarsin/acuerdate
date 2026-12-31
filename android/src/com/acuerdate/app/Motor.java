@@ -24,7 +24,7 @@ import java.util.Locale;
 /** El cerebro: decide cuándo avisar, insiste hasta que marques "Hecho", respeta las horas de silencio,
  *  manda el plan de la mañana y el repaso de la noche, y mantiene la notificación fija y el widget al día. */
 public final class Motor {
-    static final String CANAL_AVISO = "avisos", CANAL_IMP = "importantes", CANAL_RES = "resumen", CANAL_FIJA = "fija", CANAL_CALLADO = "callados", CANAL_RESPALDO = "callados_alto";
+    static final String CANAL_AVISO = "avisos", CANAL_IMP = "importantes", CANAL_RES = "resumen", CANAL_FIJA = "fija", CANAL_CALLADO = "callados", CANAL_RESPALDO = "callados_alto", CANAL_RESP = "respuestas";
     static final int ID_FIJA = 1, ID_RES = 2;
     static final long MIN = 60_000L;
     static final Locale ES = new Locale("es");
@@ -56,6 +56,9 @@ public final class Motor {
         h.setSound(null, null); h.enableVibration(false); h.setVibrationPattern(null);
         nm.createNotificationChannel(a); nm.createNotificationChannel(b); nm.createNotificationChannel(r); nm.createNotificationChannel(f); nm.createNotificationChannel(q);
         nm.createNotificationChannel(h);
+        NotificationChannel s = new NotificationChannel(CANAL_RESP, "Respuestas", NotificationManager.IMPORTANCE_HIGH);
+        s.setDescription("Cuando alguien responde a tu reseña o a tu comentario");
+        nm.createNotificationChannel(s);
     }
 
     // ---------- utilidades de tiempo ----------
