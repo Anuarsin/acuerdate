@@ -1,7 +1,7 @@
 {
- "web": 53,
+ "web": 54,
  "apk": 19,
- "nota": "Bots con vida: opinan, publican, responden y votan; campana de Avisos",
+ "nota": "Gym: Ejercicio en casa",
  "archivos": [
   "ajustes.js",
   "alerta.css",
@@ -17,6 +17,7 @@
   "gym/iconos.js",
   "gym-amigos.js",
   "gym-cartas.js",
+  "gym-casa.js",
   "gym-comida.js",
   "gym-cuerpo.js",
   "gym-hoy.js",
